@@ -1,0 +1,79 @@
+// Firestore adapter exposing the same small API the app was written against
+// (doc / collection / where / orderBy / limit / get / set / update / delete / add / onSnapshot).
+// Every path is scoped to users/<uid>/ so each account only sees its own data.
+import {
+  doc, collection, query, where, orderBy, limit,
+  getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, onSnapshot
+} from "firebase/firestore";
+
+function wrapDoc(s) {
+  return {
+    id: s.id,
+    exists: s.exists(),
+    data: () => s.data(),
+    metadata: { fromCache: s.metadata.fromCache, hasPendingWrites: s.metadata.hasPendingWrites }
+  };
+}
+
+function wrapQuery(s) {
+  const docs = s.docs.map(wrapDoc);
+  return {
+    docs, size: docs.length, empty: docs.length === 0,
+    docChanges: () => s.docChanges().map(c => ({ type: c.type, doc: wrapDoc(c.doc), oldIndex: c.oldIndex, newIndex: c.newIndex })),
+    metadata: { fromCache: s.metadata.fromCache, hasPendingWrites: s.metadata.hasPendingWrites }
+  };
+}
+
+function mapError(e) {
+  const map = {
+    "permission-denied": "invalid_argument",
+    "invalid-argument": "invalid_argument",
+    "resource-exhausted": "resource_exhausted",
+    "unavailable": "unavailable",
+    "unauthenticated": "revoked"
+  };
+  return { code: map[e && e.code] || "unavailable", message: (e && e.message) || "" };
+}
+
+export function createDb(firestore, uid) {
+  const base = "users/" + uid + "/";
+
+  function docRef(path) {
+    const ref = doc(firestore, base + path);
+    return {
+      id: ref.id,
+      path,
+      get: async () => wrapDoc(await getDoc(ref)),
+      set: async data => { try { await setDoc(ref, data) } catch (e) { throw mapError(e) } },
+      update: async data => { try { await updateDoc(ref, data) } catch (e) { throw mapError(e) } },
+      delete: async () => { try { await deleteDoc(ref) } catch (e) { throw mapError(e) } },
+      onSnapshot: (next, error) => onSnapshot(ref, s => next(wrapDoc(s)), e => error && error(mapError(e))),
+      collection: sub => colRef(path + "/" + sub)
+    };
+  }
+
+  function makeQuery(path, constraints) {
+    const build = () => query(collection(firestore, base + path), ...constraints);
+    return {
+      where: (f, op, v) => makeQuery(path, constraints.concat(where(f, op, v))),
+      orderBy: (f, dir) => makeQuery(path, constraints.concat(orderBy(f, dir || "asc"))),
+      limit: n => makeQuery(path, constraints.concat(limit(n))),
+      get: async () => wrapQuery(await getDocs(build())),
+      onSnapshot: (next, error) => onSnapshot(build(), s => next(wrapQuery(s)), e => error && error(mapError(e)))
+    };
+  }
+
+  function colRef(path) {
+    const q = makeQuery(path, []);
+    return Object.assign(q, {
+      path,
+      doc: id => docRef(path + "/" + (id || doc(collection(firestore, base + path)).id)),
+      add: async data => {
+        try { const r = await addDoc(collection(firestore, base + path), data); return docRef(path + "/" + r.id) }
+        catch (e) { throw mapError(e) }
+      }
+    });
+  }
+
+  return { doc: docRef, collection: colRef };
+}

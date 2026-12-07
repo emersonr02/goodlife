@@ -97,6 +97,7 @@ function Shell({ onSignOut, account }) {
               <a key={s.id} href={"#" + s.id} aria-current={screen === s.id ? "page" : undefined}>{s.short || s.label}</a>
             ))}
           </nav>
+          {account && account.testMode && <span className="pill warn small">Modo de teste</span>}
           {data.offline && data.loaded && <span className="pill warn small" title="Os registos ficam guardados e sincronizam quando voltar a rede">Sem rede</span>}
         </div>
       </header>

@@ -30,9 +30,24 @@ Personal life manager in one app:
 
 ```bash
 npm install
-cp .env.example .env   # fill with the Firebase web app config
-npm run dev
+npm run dev        # http://localhost:5173
 npm test
+```
+
+The Firebase web config ships in `src/firebaseConfig.js` (it is public by design); `.env` values override it.
+
+### Test mode (no account, no Firebase)
+
+On the login screen, **Experimentar em modo de teste** runs the whole app on a local database saved in the browser (or on the phone, in the APK). Import a backup in the first screen to test with real data. Leave it in *Ajustes → Modo de teste*.
+
+### Android
+
+Every push to `main` builds an APK and publishes it under *Releases*. To build it on your own computer you need Android Studio:
+
+```bash
+npm run build
+npx cap sync android
+npx cap open android   # then Run ▶ on a phone with USB debugging, or Build → Build APK
 ```
 
 ## Deploy

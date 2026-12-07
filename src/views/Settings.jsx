@@ -12,11 +12,26 @@ import { isNative } from "../native/bridge.js";
 
 const APK_URL = "https://github.com/emersonr02/goodlife/releases/latest";
 
+function WipeButton({ onConfirm }) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => { if (!armed) return; const t = setTimeout(() => setArmed(false), 4000); return () => clearTimeout(t) }, [armed]);
+  return <button className={"btn" + (armed ? " danger" : "")} onClick={() => (armed ? onConfirm() : setArmed(true))}>{armed ? "Tocar de novo para apagar tudo" : "Apagar os dados de teste"}</button>;
+}
+
 function AndroidApp({ account }) {
   const toast = useToast();
   const [pwd, setPwd] = useState("");
   const [busy, setBusy] = useState(false);
   if (!account) return null;
+  if (account.testMode) return (
+    <Card title="Modo de teste" className="accent-border">
+      <p className="muted small" style={{ margin: 0 }}>Os dados estão guardados só neste aparelho, sem conta nem Firebase. Para testar com os teus dados, importa a cópia de segurança aqui em baixo.</p>
+      <div className="inline-form">
+        <button className="btn" onClick={account.leave}>Sair do modo de teste</button>
+        <WipeButton onConfirm={account.wipe} />
+      </div>
+    </Card>
+  );
   return (
     <Card title="App Android">
       {!isNative() && <p className="muted small" style={{ margin: 0 }}>Descarrega a versão mais recente em <a href={APK_URL}>{APK_URL.replace("https://", "")}</a> (com a sessão do GitHub iniciada no telemóvel). Cada nova versão instala-se por cima da anterior.</p>}

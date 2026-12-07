@@ -353,3 +353,6 @@ table.yt tr.dim td{color:var(--muted)}
 table.hg td{padding:0 2px}
 .tile.warn{border-top:3px solid var(--warn)}
 .ed-row label.check{display:flex;flex-direction:row;font-size:13px;color:var(--ink)}
+.login-test{display:grid;gap:6px;justify-items:center;border-top:1px solid var(--line);padding-top:14px;margin-top:4px;width:100%}
+.login-test p{margin:0}
+.btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}

@@ -8,6 +8,7 @@ import {
 } from "firebase/auth";
 import { useEffect, useMemo, useState } from "react";
 import { createDb } from "./db.js";
+import { createLocalDb, clearLocalDb } from "./data/localDb.js";
 import { firebaseConfig } from "./firebaseConfig.js";
 import { App } from "./App.jsx";
 import { ToastProvider } from "./ui/Toast.jsx";
@@ -32,6 +33,10 @@ const AUTH_ERRORS = {
   "auth/operation-not-allowed": "O login por email ainda não está ativo no Firebase (Authentication → Sign-in method → Email/Password)."
 };
 const authError = e => AUTH_ERRORS[e && e.code] || "Não foi possível entrar." + (e && e.code ? " (" + e.code + ")" : "");
+
+const MODE_KEY = "goodlife-mode";
+const isTestMode = () => { try { return localStorage.getItem(MODE_KEY) === "local" } catch (_) { return false } };
+function setTestMode(on) { try { on ? localStorage.setItem(MODE_KEY, "local") : localStorage.removeItem(MODE_KEY) } catch (_) { /* ignore */ } location.reload() }
 
 function Login() {
   const native = isNative();
@@ -63,9 +68,19 @@ function Login() {
           </form>
         )}
         {msg && <p className="small" role="status">{msg}</p>}
+        <div className="login-test">
+          <button type="button" className="btn" onClick={() => setTestMode(true)}>Experimentar em modo de teste</button>
+          <p className="muted small">Sem conta e sem internet: os dados ficam só neste aparelho. Podes importar a tua cópia de segurança para testar com os teus dados.</p>
+        </div>
       </div>
     </section>
   );
+}
+
+function TestRoot() {
+  const db = useMemo(() => createLocalDb(), []);
+  const account = { testMode: true, leave: () => setTestMode(false), wipe: () => { clearLocalDb(); location.reload() } };
+  return <App db={db} user={{ uid: "local", email: "modo de teste", name: "Modo de teste" }} account={account} onSignOut={() => setTestMode(false)} />;
 }
 
 function Root() {
@@ -88,4 +103,4 @@ function Root() {
   return <App db={db} user={{ uid: user.uid, email: user.email, name: user.displayName }} account={account} onSignOut={() => signOut(auth)} />;
 }
 
-createRoot(document.getElementById("root")).render(<ToastProvider><Root /></ToastProvider>);
+createRoot(document.getElementById("root")).render(<ToastProvider>{isTestMode() ? <TestRoot /> : <Root />}</ToastProvider>);

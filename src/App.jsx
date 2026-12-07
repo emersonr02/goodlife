@@ -91,7 +91,7 @@ function Shell({ onSignOut, account }) {
     <div className="shell">
       <header className="top">
         <div className="top-inner">
-          <a className="brand" href="#hoje"><img src="/icon-192.png" alt="" width="26" height="26" />GoodLife</a>
+          <a className="brand" href="#hoje"><img src={import.meta.env.BASE_URL + "icon-192.png"} alt="" width="26" height="26" />GoodLife</a>
           <nav className="tabs" aria-label="Secções">
             {SCREENS.filter(s => !s.hidden).map(s => (
               <a key={s.id} href={"#" + s.id} aria-current={screen === s.id ? "page" : undefined}>{s.short || s.label}</a>

@@ -411,3 +411,5 @@ table.yt tr.dim td{color:var(--muted)}
 body:has(.sheet-backdrop) .toast,body:has(.flow) .toast,body:has(.wo) .toast{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
 @media (prefers-reduced-motion:no-preference){body:has(.sheet-backdrop) .toast:not([hidden]),body:has(.flow) .toast:not([hidden]),body:has(.wo) .toast:not([hidden]){animation:toastTop .22s cubic-bezier(.2,.8,.2,1)}@keyframes toastTop{from{transform:translate(-50%,-12px);opacity:0}to{transform:translate(-50%,0);opacity:1}}}
 input[type=search]::-webkit-search-cancel-button{filter:grayscale(1);opacity:.6}
+.card .more-item{background:var(--paper)}
+.card .more-item:hover{background:var(--panel-2)}

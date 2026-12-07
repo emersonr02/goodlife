@@ -1,0 +1,164 @@
+import { useMemo, useState } from "react";
+import { useData } from "../data/DataContext.jsx";
+import { useLatestWeight } from "../data/hooks.js";
+import { useToast } from "../ui/Toast.jsx";
+import { Card, Chips, DeleteButton, Empty, Field, MonthNav, NumInput, PageHead, Tile } from "../ui/kit.jsx";
+import { LineChart, MonthBars } from "../ui/charts.jsx";
+import { SleepForm, WeightForm } from "./forms.jsx";
+import { currentMonthKey, dayKey, fmtDate, fmtShort, monthName, shiftDay, todayKey, WEEKDAYS_SHORT, parseDay } from "../lib/dates.js";
+import { num0, num1, toNum } from "../lib/format.js";
+import { nextPlanDay, suggestFor, volume, workoutKcal } from "../lib/training.js";
+
+const blankEx = () => ({ name: "", sets: "", reps: "", kg: "" });
+
+function WorkoutLogger() {
+  const d = useData();
+  const toast = useToast();
+  const plan = (d.config && d.config.workoutPlan) || [];
+  const [draft, setDraft] = useState(() => ({ date: todayKey(), name: "", planDay: 0, durationMin: "", kcal: "", note: "", exercises: [blankEx()] }));
+  const nx = nextPlanDay(plan, d.workouts);
+  const names = useMemo(() => [...new Set(d.workouts.map(w => w.name).filter(Boolean))], [d.workouts]);
+  const set = (k, v) => setDraft(s => ({ ...s, [k]: v }));
+  const setEx = (i, k, v) => setDraft(s => ({ ...s, exercises: s.exercises.map((e, j) => j === i ? { ...e, [k]: v } : e) }));
+
+  function loadDay(i) {
+    const day = plan[i];
+    setDraft(s => ({ ...s, name: "Dia " + (i + 1) + " · " + day.name, planDay: i + 1,
+      exercises: (day.exercises || []).map(e => { const sg = suggestFor(d.workouts, e); return { name: e.name, sets: e.sets || "", reps: "", target: e.reps || "", kg: sg.kg, hint: sg.hint, up: sg.up } }) }));
+  }
+  function onName(v) {
+    set("name", v);
+    const prev = d.workouts.filter(w => w.name === v).sort((a, b) => b.date.localeCompare(a.date))[0];
+    if (prev && draft.exercises.every(x => !String(x.name).trim())) setDraft(s => ({ ...s, name: v, exercises: (prev.exercises || []).map(x => ({ name: x.name, sets: x.sets || "", reps: x.reps || "", kg: x.kg || "" })) }));
+  }
+  async function save(e) {
+    e.preventDefault();
+    if (!draft.name.trim()) return toast("Dá um nome ao treino.");
+    const exercises = draft.exercises.filter(x => String(x.name).trim()).map(x => ({
+      name: String(x.name).trim(), sets: toNum(x.sets) || 0,
+      reps: toNum(x.reps) || toNum((String(x.target || "").match(/\d+/) || [0])[0]) || 0, kg: toNum(x.kg) || 0
+    }));
+    const data = { date: draft.date, month: draft.date.slice(0, 7), name: draft.name.trim(), durationMin: toNum(draft.durationMin) || 0, kcal: toNum(draft.kcal) || 0, note: draft.note.trim(), exercises };
+    if (draft.planDay) data.planDay = draft.planDay;
+    if (await d.add("workouts", data)) { toast("Treino guardado."); setDraft({ date: todayKey(), name: "", planDay: 0, durationMin: "", kcal: "", note: "", exercises: [blankEx()] }) }
+  }
+
+  return (
+    <Card title="Registar treino">
+      {plan.length ? (
+        <div className="ed">
+          <span className="muted small">Escolhe o dia do plano{nx >= 0 && <> · o próximo é o <strong>Dia {nx + 1}</strong></>}</span>
+          <div className="subtabs">
+            {plan.map((p, i) => <button key={i} type="button" aria-pressed={draft.planDay === i + 1} className={i === nx && draft.planDay !== i + 1 ? "suggested" : ""} onClick={() => loadDay(i)}>Dia {i + 1} · {p.name}</button>)}
+          </div>
+        </div>
+      ) : <p className="muted small">Cria o plano de treino em <a href="#ajustes">Ajustes</a> para preencher os treinos com um toque.</p>}
+      <form className="f" onSubmit={save}>
+        <div className="row">
+          <Field label="Data"><input type="date" required value={draft.date} onChange={e => set("date", e.target.value)} /></Field>
+          <Field label="Treino"><input type="text" list="wo-names" maxLength={60} required value={draft.name} onChange={e => onName(e.target.value)} placeholder="ex.: Peito" /></Field>
+          <Field label="Duração (min)"><NumInput step="1" min="0" value={draft.durationMin} onChange={v => set("durationMin", v)} /></Field>
+          <Field label="kcal (relógio)" hint="vazio = estimativa"><NumInput step="1" min="0" value={draft.kcal} onChange={v => set("kcal", v)} /></Field>
+        </div>
+        <datalist id="wo-names">{names.map(n => <option key={n} value={n} />)}</datalist>
+        <div className="ex-head"><span>Exercício</span><span>Séries</span><span>Reps</span><span>Kg</span><span /></div>
+        {draft.exercises.map((x, i) => (
+          <div key={i}>
+            <div className="ex-row">
+              <input type="text" maxLength={60} aria-label={"Exercício " + (i + 1)} placeholder="exercício" value={x.name} onChange={e => setEx(i, "name", e.target.value)} />
+              <NumInput step="1" min="0" aria-label="Séries" placeholder="séries" value={x.sets} onChange={v => setEx(i, "sets", v)} />
+              <NumInput step="1" min="0" aria-label="Repetições" placeholder={x.target || "reps"} value={x.reps} onChange={v => setEx(i, "reps", v)} />
+              <NumInput step="0.5" min="0" aria-label="Carga em kg" placeholder="kg" value={x.kg} onChange={v => setEx(i, "kg", v)} />
+              <button type="button" className="del" aria-label="Remover exercício" onClick={() => setDraft(s => ({ ...s, exercises: s.exercises.length > 1 ? s.exercises.filter((_, j) => j !== i) : [blankEx()] }))}>×</button>
+            </div>
+            {x.hint && <div className={"ex-sum" + (x.up ? " up" : "")}>{x.up ? "↑ " : ""}{x.hint}</div>}
+          </div>
+        ))}
+        <div><button type="button" className="btn" onClick={() => setDraft(s => ({ ...s, exercises: [...s.exercises, blankEx()] }))}>Adicionar exercício</button></div>
+        <Field label="Nota" wide><input type="text" maxLength={120} value={draft.note} onChange={e => set("note", e.target.value)} placeholder="ex.: subi a carga no supino" /></Field>
+        <div><button className="btn primary" type="submit">Guardar treino</button> <span className="muted small">Repetições vazias contam como o mínimo do intervalo.</span></div>
+      </form>
+    </Card>
+  );
+}
+
+function ExerciseChart() {
+  const d = useData();
+  const names = useMemo(() => [...new Set(d.workouts.flatMap(w => (w.exercises || []).filter(e => e.kg).map(e => e.name)))].sort((a, b) => a.localeCompare(b, "pt")), [d.workouts]);
+  const [sel, setSel] = useState("");
+  if (!names.length) return null;
+  const name = names.includes(sel) ? sel : names[0];
+  const byDate = {};
+  d.workouts.forEach(w => (w.exercises || []).forEach(e => { if (e.name === name && e.kg) byDate[w.date] = Math.max(byDate[w.date] || 0, Number(e.kg)) }));
+  const pts = Object.keys(byDate).map(k => ({ date: k, value: byDate[k] }));
+  const best = Math.max(0, ...pts.map(p => p.value));
+  return (
+    <Card title="Evolução por exercício" aside={"recorde " + num1(best) + " kg"}>
+      <Field label="Exercício"><select value={name} onChange={e => setSel(e.target.value)}>{names.map(n => <option key={n}>{n}</option>)}</select></Field>
+      <LineChart points={pts} unit=" kg" aria={"Evolução da carga em " + name} emptyOne="Só há um treino com este exercício. O gráfico aparece a partir do segundo." />
+    </Card>
+  );
+}
+
+export function Health() {
+  const d = useData();
+  const [month, setMonth] = useState(currentMonthKey());
+  const [tab, setTab] = useState("treino");
+  const cur = useLatestWeight();
+  const ago = useLatestWeight(shiftDay(todayKey(), -30));
+  const delta = cur && ago && ago.date !== cur.date ? cur.kg - ago.kg : null;
+  const monthWo = d.workouts.filter(w => w.month === month).sort((a, b) => b.date.localeCompare(a.date));
+  const monthSleep = d.sleep.filter(x => x.month === month);
+  const avgSleep = monthSleep.length ? monthSleep.reduce((a, b) => a + b.hours, 0) / monthSleep.length : null;
+  const sleepByDay = {}; monthSleep.forEach(x => { sleepByDay[Number(x.date.slice(8))] = x.hours });
+  const goalKg = d.config && d.config.profile && Number(d.config.profile.goalWeight);
+  const ws = d.weights.slice().sort((a, b) => b.date.localeCompare(a.date));
+
+  return (
+    <>
+      <PageHead title="Treino e saúde"><MonthNav value={month} onChange={setMonth} /></PageHead>
+      <div className="tiles">
+        <Tile label="Peso atual" tone="accent" value={cur ? num1(cur.kg) + " kg" : "–"} sub={cur ? fmtDate(cur.date) + (goalKg ? " · meta " + num1(goalKg) + " kg" : "") : null} />
+        <Tile label="Variação ~30 dias" tone={delta == null ? "" : delta <= 0 ? "good" : "bad"} value={delta == null ? "–" : (delta > 0 ? "+" : "") + num1(delta) + " kg"} />
+        <Tile label={"Treinos em " + monthName(month)} tone="good" value={monthWo.length} sub={monthWo.length ? num0(monthWo.reduce((a, w) => a + volume(w), 0)) + " kg movidos" : null} />
+        <Tile label="Sono médio" tone="calm" value={avgSleep == null ? "–" : num1(avgSleep) + " h"} sub={monthSleep.length ? monthSleep.length + " noites" : null} />
+      </div>
+      <Chips label="Secção" value={tab} onChange={setTab} options={[["treino", "Treino"], ["peso", "Peso"], ["sono", "Sono"]]} />
+      {tab === "treino" && (
+        <>
+          <WorkoutLogger />
+          <ExerciseChart />
+          <Card title={"Treinos de " + monthName(month)} aside={monthWo.length + " treinos"}>
+            {!monthWo.length ? <Empty>Sem treinos registados neste mês.</Empty> : (
+              <div className="list">
+                {monthWo.map(w => (
+                  <div className="li" key={w.id}>
+                    <div className="main">
+                      <div><strong>{w.name || "Treino"}</strong> <span className="muted small num">{WEEKDAYS_SHORT[parseDay(w.date).getDay()]} {fmtShort(w.date)}{w.durationMin ? " · " + w.durationMin + " min" : ""} · ~{workoutKcal(w)} kcal</span></div>
+                      <div className="ex-sum">{(w.exercises || []).map(e => e.name + (e.sets || e.reps ? " " + (e.sets || "?") + "×" + (e.reps || "?") : "") + (e.kg ? " @ " + num1(e.kg) + " kg" : "")).join(" · ")}</div>
+                      {w.note && <div className="ex-sum">{w.note}</div>}
+                    </div>
+                    <DeleteButton label="Apagar treino" onConfirm={() => d.remove("workouts/" + w.id)} />
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        </>
+      )}
+      {tab === "peso" && (
+        <Card title="Peso">
+          <LineChart points={d.weights.map(w => ({ date: w.date, value: Number(w.kg) }))} unit=" kg" aria="Evolução do peso" target={goalKg || null} emptyOne="Regista mais um peso para ver o gráfico." emptyNone="Ainda sem pesos registados." />
+          <WeightForm />
+          {ws.length > 0 && <div className="list">{ws.slice(0, 8).map(w => <div className="li" key={w.id}><div className="main num">{fmtDate(w.date)} · {num1(w.kg)} kg</div><DeleteButton label="Apagar peso" onConfirm={() => d.remove("weights/" + w.id)} /></div>)}</div>}
+        </Card>
+      )}
+      {tab === "sono" && (
+        <Card title="Sono" aside="linha a tracejado = 7 h">
+          <MonthBars monthKey={month} byDay={sleepByDay} max={10} good={7} unit=" h" aria="Horas de sono por dia" />
+          <SleepForm />
+        </Card>
+      )}
+    </>
+  );
+}

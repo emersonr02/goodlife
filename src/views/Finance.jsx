@@ -1,0 +1,229 @@
+import { useMemo, useState } from "react";
+import { useData } from "../data/DataContext.jsx";
+import { useMonthTx } from "../data/hooks.js";
+import { useToast } from "../ui/Toast.jsx";
+import { Bar, Card, DeleteButton, Empty, Field, MonthNav, NumInput, PageHead, Pill, Tile } from "../ui/kit.jsx";
+import { TxForm } from "./forms.jsx";
+import { TYPE_LABEL, budgetAmount, budgetClass, debtStatus, missingFixed, sums, wishSaved } from "../lib/finance.js";
+import { currentMonthKey, daysIn, fmtDate, monthLabel, monthName, shiftMonth, todayKey, pad } from "../lib/dates.js";
+import { money, round2, toNum, pct } from "../lib/format.js";
+
+function downloadText(name, text, mime) {
+  const blob = new Blob([text], { type: mime });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 1000);
+}
+
+function FixedCard({ month, monthTx }) {
+  const d = useData();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const missing = missingFixed(d.config, monthTx);
+  if (!missing.length) return null;
+  const total = missing.reduce((a, b) => a + budgetAmount(b), 0);
+  async function post() {
+    setBusy(true);
+    const tk = todayKey();
+    let n = 0;
+    for (const b of missing) {
+      const day = b.payDay ? pad(Math.min(Number(b.payDay), daysIn(month))) : null;
+      const date = day ? month + "-" + day : month === currentMonthKey() ? tk : month + "-01";
+      const data = { type: "out", date, month, category: b.cat, amount: budgetAmount(b), note: "gasto fixo", fixedAuto: true };
+      if (b.splitBy) { data.splitBy = b.splitBy; data.totalAmount = round2(toNum(b.sharedTotal)) }
+      const debt = d.debts.find(x => !x.closed && x.category === b.cat);
+      if (debt) data.debtId = debt.id;
+      if (await d.add("transactions", data)) n++; else break;
+    }
+    setBusy(false);
+    if (n) toast(n + " gastos fixos lançados em " + monthLabel(month) + ".");
+  }
+  return (
+    <Card title={"Gastos fixos de " + monthName(month)} aside={money(total)} className="accent-border">
+      <p className="muted small" style={{ margin: 0 }}>Por lançar: {missing.map(b => b.cat + " (" + money(budgetAmount(b)) + (b.payDay ? ", dia " + b.payDay : "") + ")").join(" · ")}. Se algum valor mudou (o terreno depende do câmbio), corrige depois esse movimento.</p>
+      <div><button className="btn primary" disabled={busy} onClick={post}>Lançar {missing.length} gastos fixos</button></div>
+    </Card>
+  );
+}
+
+function Wishlist() {
+  const d = useData();
+  const toast = useToast();
+  const cur = currentMonthKey();
+  const [f, setF] = useState({ name: "", price: "", monthly: "" });
+  const [custom, setCustom] = useState({});
+  const open = d.wishlist.filter(w => !w.bought).sort((a, b) => (a.order || 0) - (b.order || 0));
+  const bought = d.wishlist.filter(w => w.bought);
+  const totalSaved = open.reduce((a, w) => a + wishSaved(w), 0);
+  const monthly = open.reduce((a, w) => a + (Number(w.monthly) || 0), 0);
+  async function deposit(w, amount) {
+    amount = round2(amount);
+    if (!(amount > 0)) return toast("Indica um valor maior que zero.");
+    const tk = todayKey();
+    if (await d.patch("wishlist/" + w.id, { deposits: [...(w.deposits || []), { date: tk, month: tk.slice(0, 7), amount }] })) toast(money(amount) + " reservados para «" + w.name + "».");
+  }
+  return (
+    <Card title="Wishlist" aside={"reservado " + money(totalSaved) + " · " + money(monthly) + "/mês"}>
+      {!open.length && <Empty>Ainda não tens nada na wishlist.</Empty>}
+      <div className="media">
+        {open.map(w => {
+          const saved = wishSaved(w), price = Number(w.price) || 0, remain = Math.max(0, price - saved), m = Number(w.monthly) || 0;
+          const months = m > 0 && remain > 0 ? Math.ceil(remain / m) : null;
+          const doneThisMonth = (w.deposits || []).some(x => x.month === cur);
+          return (
+            <div className="mcard wish" key={w.id}>
+              <div className="mrow"><span className="title">{w.name}</span><DeleteButton label={"Apagar " + w.name} onConfirm={() => d.remove("wishlist/" + w.id)} /></div>
+              <Bar label={money(saved) + " / " + money(price)} right={pct(saved, price) + "%"} value={saved} max={price} tone="accent" />
+              <div className="muted small">{remain <= 0 ? <strong className="good-text">Já tens o dinheiro todo.</strong> : months ? <>Faltam {money(remain)} · com {money(m)}/mês chegas lá em <strong>{monthLabel(shiftMonth(cur, months))}</strong></> : <>Faltam {money(remain)} · define quanto reservas por mês</>}</div>
+              <div className="mrow">
+                {remain > 0 && m > 0 && (doneThisMonth ? <Pill tone="in">Reservado este mês</Pill> : <button className="btn primary" onClick={() => deposit(w, Math.min(m, remain))}>Reservar {money(Math.min(m, remain))}</button>)}
+                <span className="inline-form">
+                  <NumInput step="0.01" min="0" placeholder="Outro valor" value={custom[w.id] || ""} onChange={v => setCustom(s => ({ ...s, [w.id]: v }))} aria-label={"Outro valor para " + w.name} />
+                  <button className="btn" onClick={() => { deposit(w, toNum(custom[w.id])); setCustom(s => ({ ...s, [w.id]: "" })) }}>+</button>
+                </span>
+              </div>
+              <div className="mrow">
+                <label className="small muted inline-form">Por mês <input type="number" min="0" step="1" defaultValue={m || ""} onBlur={e => { const v = round2(toNum(e.target.value)); if (v !== m) d.patch("wishlist/" + w.id, { monthly: v }) }} aria-label="Valor por mês" /> €</label>
+                <span className="inline-form">
+                  {(w.deposits || []).length > 0 && <button className="btn icon small" onClick={() => d.patch("wishlist/" + w.id, { deposits: w.deposits.slice(0, -1) })}>Desfazer última</button>}
+                  <button className="btn icon small" onClick={() => d.patch("wishlist/" + w.id, { bought: true, boughtAt: todayKey() }).then(ok => ok && toast("Boa! Marcado como comprado."))}>Comprei</button>
+                </span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <form className="f" onSubmit={async e => {
+        e.preventDefault();
+        const price = round2(toNum(f.price));
+        if (!f.name.trim() || !(price > 0)) return toast("Indica o nome e o preço.");
+        if (await d.add("wishlist", { name: f.name.trim(), price, monthly: round2(toNum(f.monthly)), deposits: [], bought: false, order: Date.now() })) { toast("«" + f.name.trim() + "» adicionado à wishlist."); setF({ name: "", price: "", monthly: "" }) }
+      }}>
+        <div className="row">
+          <Field label="O que queres comprar" wide><input type="text" maxLength={80} required value={f.name} onChange={e => setF(s => ({ ...s, name: e.target.value }))} /></Field>
+          <Field label="Preço (€)"><NumInput step="0.01" min="1" required value={f.price} onChange={v => setF(s => ({ ...s, price: v }))} /></Field>
+          <Field label="Reservar por mês (€)"><NumInput step="1" min="0" value={f.monthly} onChange={v => setF(s => ({ ...s, monthly: v }))} /></Field>
+        </div>
+        <div><button className="btn" type="submit">Adicionar à wishlist</button></div>
+      </form>
+      {bought.length > 0 && <div className="muted small">Já comprado: {bought.map(w => w.name + " (" + money(w.price) + ")").join(" · ")}</div>}
+    </Card>
+  );
+}
+
+function Debts() {
+  const d = useData();
+  const toast = useToast();
+  const [adding, setAdding] = useState(false);
+  const [f, setF] = useState({ name: "", installments: "", paidBefore: "0", amount: "", currency: "EUR", category: "" });
+  const cats = ((d.config && d.config.budget) || []).map(b => b.cat);
+  const cur = currentMonthKey();
+  const fmtCur = (v, c) => c === "BRL" ? "R$ " + new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v) : money(v);
+  return (
+    <Card title="Dívidas e prestações" aside={<button className="linklike small" onClick={() => setAdding(a => !a)}>{adding ? "Fechar" : "Adicionar"}</button>}>
+      {!d.debts.length && !adding && <Empty>Sem dívidas registadas.</Empty>}
+      {d.debts.map(x => {
+        const st = debtStatus(x, d.tx);
+        const paidThisMonth = d.tx.some(t => t.debtId === x.id && t.month === cur);
+        const end = st.left ? shiftMonth(cur, st.left - (paidThisMonth ? 0 : 1)) : null;
+        return (
+          <div className="debt" key={x.id}>
+            <div className="mrow"><strong>{x.name}</strong><span className="inline-form">{st.done ? <Pill tone="in">Paga</Pill> : <span className="muted small">fim previsto: <strong>{end && monthLabel(end)}</strong></span>}<DeleteButton label={"Apagar " + x.name} onConfirm={() => d.remove("debts/" + x.id)} /></span></div>
+            <Bar label={st.paidCount + " de " + st.total + " prestações"} right={"faltam " + st.left + " · " + fmtCur(st.left * (Number(x.amount) || 0), x.currency)} value={st.paidCount} max={st.total} tone="accent" />
+            <div className="muted small inline-form">
+              <span>{fmtCur(Number(x.amount) || 0, x.currency)}/mês{x.category ? " · categoria «" + x.category + "»" : ""}</span>
+              <label className="inline-form">pagas antes da app <input type="number" min="0" defaultValue={x.paidBefore || 0} onBlur={e => { const v = Math.max(0, Math.round(toNum(e.target.value))); if (v !== (x.paidBefore || 0)) d.patch("debts/" + x.id, { paidBefore: v }) }} aria-label="Prestações pagas antes da app" /></label>
+            </div>
+          </div>
+        );
+      })}
+      {adding && (
+        <form className="f" onSubmit={async e => {
+          e.preventDefault();
+          const installments = Math.round(toNum(f.installments));
+          if (!f.name.trim() || !(installments > 0)) return toast("Indica o nome e o número de prestações.");
+          const ok = await d.add("debts", { name: f.name.trim(), installments, paidBefore: Math.round(toNum(f.paidBefore)), amount: round2(toNum(f.amount)), currency: f.currency, category: f.category, closed: false });
+          if (ok) { toast("Dívida adicionada."); setAdding(false); setF({ name: "", installments: "", paidBefore: "0", amount: "", currency: "EUR", category: "" }) }
+        }}>
+          <div className="row">
+            <Field label="Nome" wide><input type="text" required maxLength={60} value={f.name} onChange={e => setF(s => ({ ...s, name: e.target.value }))} /></Field>
+            <Field label="Total de prestações"><NumInput step="1" min="1" required value={f.installments} onChange={v => setF(s => ({ ...s, installments: v }))} /></Field>
+            <Field label="Já pagas"><NumInput step="1" min="0" value={f.paidBefore} onChange={v => setF(s => ({ ...s, paidBefore: v }))} /></Field>
+          </div>
+          <div className="row">
+            <Field label="Valor da prestação"><NumInput step="0.01" min="0" value={f.amount} onChange={v => setF(s => ({ ...s, amount: v }))} /></Field>
+            <Field label="Moeda"><select value={f.currency} onChange={e => setF(s => ({ ...s, currency: e.target.value }))}><option value="EUR">Euro</option><option value="BRL">Real</option></select></Field>
+            <Field label="Categoria do orçamento"><select value={f.category} onChange={e => setF(s => ({ ...s, category: e.target.value }))}><option value="">—</option>{cats.map(c => <option key={c}>{c}</option>)}</select></Field>
+          </div>
+          <p className="muted small" style={{ margin: 0 }}>Cada pagamento registado nessa categoria conta como uma prestação.</p>
+          <div><button className="btn primary" type="submit">Adicionar dívida</button></div>
+        </form>
+      )}
+    </Card>
+  );
+}
+
+export function Finance() {
+  const d = useData();
+  const [month, setMonth] = useState(currentMonthKey());
+  const monthTx = useMonthTx(month);
+  const tx = useMemo(() => monthTx.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "") || String(b.createdAt || "").localeCompare(String(a.createdAt || ""))), [monthTx]);
+  const s = sums(tx);
+  const free = s.in - s.out - s.invest;
+  const target = (d.config && d.config.savingsTarget) || 0;
+  const budget = (d.config && d.config.budget) || [];
+  const reserved = d.wishlist.reduce((a, w) => a + (w.deposits || []).filter(x => x.month === month).reduce((b, x) => b + (Number(x.amount) || 0), 0), 0);
+  const all = sums(d.tx.filter(t => t.type === "invest"));
+  const assets = Object.keys(all.byAsset).sort((a, b) => all.byAsset[b] - all.byAsset[a]);
+  const defDate = month === currentMonthKey() ? todayKey() : month + "-01";
+
+  function exportCsv() {
+    const rows = [["data", "tipo", "categoria", "valor", "nota"]].concat(tx.map(t => [t.date, TYPE_LABEL[t.type], t.category, String(t.amount).replace(".", ","), t.note || ""]));
+    downloadText("goodlife-" + month + ".csv", rows.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(";")).join("\n"), "text/csv");
+  }
+
+  return (
+    <>
+      <PageHead title="Finanças"><MonthNav value={month} onChange={setMonth} /></PageHead>
+      <div className="tiles">
+        <Tile label="Entradas" value={money(s.in)} tone="good" />
+        <Tile label="Saídas" value={money(s.out)} tone="bad" />
+        <Tile label="Investido / poupado" value={money(s.invest)} tone="calm" sub={target ? "meta " + money(target) : null} />
+        <Tile label="Sobra na conta" value={money(free)} tone="accent" sub={reserved ? money(reserved) + " reservados para a wishlist" : null} />
+      </div>
+      <FixedCard month={month} monthTx={monthTx} />
+      <div className="grid">
+        <Card title="Orçamento por categoria" aside={<a href="#ajustes">Editar</a>}>
+          <div className="bars">
+            {!budget.length && <Empty>Sem orçamento. Define-o em Ajustes.</Empty>}
+            {budget.map(b => { const lim = budgetAmount(b), sp = s.byCat[b.cat] || 0; return <Bar key={b.cat} label={b.cat} sub={b.splitBy ? "(÷" + b.splitBy + ")" : null} right={money(sp) + " / " + money(lim)} value={sp} max={lim || sp} tone={budgetClass(sp, lim)} /> })}
+            {target > 0 && <Bar label={<strong>Meta de poupança e investimento</strong>} right={money(s.invest) + " / " + money(target)} value={s.invest} max={target} tone="accent" />}
+          </div>
+        </Card>
+        <Card title="Novo registo"><TxForm defaultDate={defDate} key={month} /></Card>
+      </div>
+      <Debts />
+      <Wishlist />
+      <Card title={"Movimentos de " + monthName(month)} aside={<>{tx.length} registos {tx.length > 0 && <button className="linklike small" onClick={exportCsv}>· exportar CSV</button>}</>}>
+        {!tx.length ? <Empty>Ainda não há movimentos neste mês. Começa por registar o salário em Entrada.</Empty> : (
+          <div className="txlist">
+            {tx.map(x => (
+              <div className="tx" key={x.id}>
+                <Pill tone={x.type}>{TYPE_LABEL[x.type] || x.type}</Pill>
+                <div className="desc"><div>{x.category}{x.note && <span className="muted"> · {x.note}</span>}</div><div className="muted small num">{fmtDate(x.date)}{x.splitBy ? " · total " + money(x.totalAmount) + " ÷ " + x.splitBy : ""}</div></div>
+                <span className="num">{x.type === "in" ? "+" : "−"}{money(x.amount)}</span>
+                <DeleteButton label="Apagar movimento" onConfirm={() => d.remove("transactions/" + x.id)} />
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+      <Card title="Investimentos acumulados" aside={money(all.invest)}>
+        {!assets.length ? <Empty>Quando registares um investimento, aparece aqui o total por destino.</Empty> : (
+          <div className="bars">{assets.map(a => <Bar key={a} label={a} right={money(all.byAsset[a]) + " · " + pct(all.byAsset[a], all.invest) + "%"} value={all.byAsset[a]} max={all.invest} tone="accent" />)}</div>
+        )}
+      </Card>
+    </>
+  );
+}

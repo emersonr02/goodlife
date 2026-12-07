@@ -1,0 +1,125 @@
+import { useEffect, useRef, useState } from "react";
+import { monthLabel, shiftMonth } from "../lib/dates.js";
+import { pct } from "../lib/format.js";
+
+export function Card({ title, aside, children, className = "", style }) {
+  return (
+    <section className={"card " + className} style={style}>
+      {(title || aside) && <div className="card-head">{title && <h2>{title}</h2>}{aside && <span className="muted small">{aside}</span>}</div>}
+      {children}
+    </section>
+  );
+}
+
+export function PageHead({ kicker, title, children }) {
+  return (
+    <div className="pagehead">
+      <div>{kicker && <p className="muted small kicker">{kicker}</p>}<h1>{title}</h1></div>
+      {children}
+    </div>
+  );
+}
+
+export function Tile({ label, value, sub, tone = "", children }) {
+  return (
+    <div className={"tile " + tone}>
+      <span className="muted small">{label}</span>
+      <span className="v">{value}</span>
+      {sub && <span className="muted small">{sub}</span>}
+      {children}
+    </div>
+  );
+}
+
+export function Bar({ label, right, value, max, tone, sub }) {
+  const p = pct(value, max);
+  return (
+    <div className="bar-row">
+      <div className="bar-top"><span>{label}{sub && <span className="muted small"> {sub}</span>}</span><span className="num">{right}</span></div>
+      <div className="track"><div className={"fill " + (tone || "")} style={{ width: p + "%" }} /></div>
+    </div>
+  );
+}
+
+export const Pill = ({ tone = "", children }) => <span className={"pill " + tone}>{children}</span>;
+
+export function MonthNav({ value, onChange }) {
+  return (
+    <div className="monthnav">
+      <button className="btn icon" onClick={() => onChange(shiftMonth(value, -1))} aria-label="Mês anterior">‹</button>
+      <strong>{monthLabel(value)}</strong>
+      <button className="btn icon" onClick={() => onChange(shiftMonth(value, 1))} aria-label="Mês seguinte">›</button>
+    </div>
+  );
+}
+
+/** Two-tap delete: first tap arms, second confirms; disarms after 4 s. */
+export function DeleteButton({ onConfirm, label = "Apagar" }) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => { if (!armed) return; const t = setTimeout(() => setArmed(false), 4000); return () => clearTimeout(t) }, [armed]);
+  return (
+    <button type="button" className={"del" + (armed ? " armed" : "")} aria-label={label}
+      onClick={() => { if (armed) { setArmed(false); onConfirm() } else setArmed(true) }}>
+      {armed ? "Apagar?" : "×"}
+    </button>
+  );
+}
+
+export function Field({ label, children, wide, hint }) {
+  return <label className={"fld" + (wide ? " wide" : "")}>{label}{children}{hint && <span className="hint">{hint}</span>}</label>;
+}
+
+export function Segmented({ options, value, onChange, label }) {
+  return (
+    <div className="seg" role="group" aria-label={label}>
+      {options.map(([k, l]) => <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)}>{l}</button>)}
+    </div>
+  );
+}
+
+export function Chips({ options, value, onChange, label }) {
+  return (
+    <div className="subtabs" role="group" aria-label={label}>
+      {options.map(([k, l]) => <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)}>{l}</button>)}
+    </div>
+  );
+}
+
+export function Stars({ value = 0, onChange, label }) {
+  return (
+    <span className="stars" role="group" aria-label={label || "Nota"}>
+      {[1, 2, 3, 4, 5].map(r => (
+        <button key={r} type="button" className={value >= r ? "on" : ""} aria-label={r + " de 5"} onClick={() => onChange(value === r ? 0 : r)}>★</button>
+      ))}
+    </span>
+  );
+}
+
+export const Empty = ({ children }) => <p className="empty">{children}</p>;
+
+/** Bottom sheet on phones, centered dialog on wide screens. */
+export function Sheet({ open, onClose, title, children }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = e => { if (e.key === "Escape") onClose() };
+    document.addEventListener("keydown", onKey);
+    const first = ref.current && ref.current.querySelector("input,select,textarea,button:not(.sheet-close)");
+    if (first) setTimeout(() => first.focus(), 30);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+  if (!open) return null;
+  return (
+    <div className="sheet-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-label={title} ref={ref}>
+        <div className="sheet-head"><h2>{title}</h2><button className="btn icon sheet-close" onClick={onClose} aria-label="Fechar">✕</button></div>
+        <div className="sheet-body">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+/** Number input that keeps the typed text (so "7," or "" are allowed while typing). */
+export function NumInput({ value, onChange, ...rest }) {
+  return <input type="number" inputMode="decimal" value={value ?? ""} onChange={e => onChange(e.target.value)} {...rest} />;
+}

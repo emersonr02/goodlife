@@ -1,0 +1,45 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { nextDue, completion } from "../src/lib/tasks.js";
+import { dailyTargets, portion, fromOpenFoodFacts } from "../src/lib/nutrition.js";
+import { suggestFor, parseTarget, nextPlanDay } from "../src/lib/training.js";
+import { activePeriod, inBlock } from "../src/lib/routine.js";
+import { budgetAmount, debtStatus, missingFixed } from "../src/lib/finance.js";
+
+test("recurring tasks", () => {
+  assert.equal(nextDue("2027-01-31", "monthly", "2027-01-31"), "2027-02-28");
+  assert.equal(nextDue("2026-10-10", "monthly", "2027-01-05"), "2027-01-10");
+  assert.equal(nextDue("2027-01-08", "weekdays", "2027-01-08"), "2027-01-11");
+  assert.deepEqual(completion({ repeat: "none" }, "2027-01-05"), { done: true, doneAt: "2027-01-05" });
+});
+
+test("nutrition targets and portions", () => {
+  const t = dailyTargets({ sex: "m", birthDate: "2003-05-10", heightCm: 178, activity: 1.35, deficit: 500, carbShare: 0.3, proteinPerKg: 2 }, 76, 300);
+  assert.equal(t.burn - t.kcal, 500);
+  assert.equal(t.protein, 152);
+  assert.deepEqual(portion({ kcal: 165, protein: 31, carbs: 0, fat: 3.6 }, 200), { kcal: 330, protein: 62, carbs: 0, fat: 7.2 });
+  const f = fromOpenFoodFacts({ code: "1", product_name: "Iogurte", nutriments: { "energy-kcal_100g": 97, proteins_100g: 9 } });
+  assert.equal(f.per100.kcal, 97);
+});
+
+test("training progression", () => {
+  assert.equal(parseTarget("até à falha"), null);
+  const w = [{ date: "2027-01-01", planDay: 1, exercises: [{ name: "Supino", sets: 4, reps: 10, kg: 60 }] }];
+  assert.equal(suggestFor(w, { name: "supino ", sets: 4, reps: "8–10" }).kg, 62.5);
+  assert.equal(suggestFor(w, { name: "Supino", sets: 4, reps: "10–12" }).up, false);
+  assert.equal(nextPlanDay([{}, {}, {}], w), 1);
+});
+
+test("routine periods", () => {
+  const r = { periods: [{ id: "a", validUntil: "2027-02-28" }, { id: "b", validFrom: "2027-03-01" }] };
+  assert.equal(activePeriod(r, "2027-02-28").id, "a");
+  assert.equal(activePeriod(r, "2027-03-01").id, "b");
+  assert.equal(inBlock({ start: "23:10", end: "06:30" }, "02:00"), true);
+});
+
+test("finance", () => {
+  assert.equal(budgetAmount({ splitBy: 3, sharedTotal: 1050 }), 350);
+  const cfg = { budget: [{ cat: "Carro", fixed: true }, { cat: "Lazer" }] };
+  assert.equal(missingFixed(cfg, []).length, 1);
+  assert.deepEqual(debtStatus({ id: "d", installments: 10, paidBefore: 3 }, [{ debtId: "d" }]), { paidCount: 4, total: 10, left: 6, done: false });
+});

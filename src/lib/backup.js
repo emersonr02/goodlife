@@ -1,0 +1,43 @@
+const DOCS = ["config/main", "config/routine"];
+export const COLLECTIONS = ["transactions", "weights", "sleep", "workouts", "media", "wishlist", "reviews", "tasks", "debts", "foodLog", "foods", "goals", "water"];
+
+export async function exportAll(db) {
+  const out = { app: "goodlife", version: 2, exportedAt: new Date().toISOString(), docs: {} };
+  for (const p of DOCS) { const s = await db.doc(p).get(); if (s.exists) out.docs[p] = s.data() }
+  for (const c of COLLECTIONS) { const s = await db.collection(c).get(); s.docs.forEach(d => { out.docs[c + "/" + d.id] = d.data() }) }
+  return out;
+}
+
+export function downloadJson(name, data) {
+  const blob = new Blob([JSON.stringify(data, null, 1)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 1000);
+}
+
+/** Writes every document of a backup file. Returns the number written. */
+export async function importAll(db, file, onProgress) {
+  const data = JSON.parse(await file.text());
+  const docs = data && data.docs;
+  if (!docs || typeof docs !== "object") throw new Error("invalid");
+  const paths = Object.keys(docs).filter(p => p.split("/").length === 2);
+  let n = 0;
+  for (const p of paths) {
+    await db.doc(p).set(docs[p]);
+    n++;
+    if (onProgress && n % 10 === 0) onProgress(n, paths.length);
+  }
+  return n;
+}
+
+export const DEFAULT_CONFIG = {
+  monthlyIncome: 0, savingsTarget: 0, householdSplit: 1, gymDays: [1, 2, 3, 4, 5], workoutPlan: [],
+  budget: [
+    { cat: "Casa e contas", amount: 0, fixed: true }, { cat: "Alimentação", amount: 0 }, { cat: "Transporte", amount: 0 },
+    { cat: "Saúde e ginásio", amount: 0 }, { cat: "Subscrições", amount: 0, fixed: true }, { cat: "Lazer", amount: 0 }, { cat: "Imprevistos", amount: 0 }
+  ],
+  incomeCategories: ["Salário", "Extra", "Outro"], investAssets: ["Fundo de emergência", "ETF", "Outro"],
+  projects: ["Pessoal", "Casa", "Finanças", "Saúde", "Trabalho"]
+};
+export const DEFAULT_ROUTINE = { periods: [{ id: "main", name: "Rotina", validFrom: "", validUntil: "", note: "", blocks: { weekday: [], saturday: [], sunday: [] } }] };

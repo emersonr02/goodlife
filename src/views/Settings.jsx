@@ -1,0 +1,178 @@
+import { useEffect, useState } from "react";
+import { useData } from "../data/DataContext.jsx";
+import { useLatestWeight } from "../data/hooks.js";
+import { useToast } from "../ui/Toast.jsx";
+import { Card, Field, NumInput, PageHead } from "../ui/kit.jsx";
+import { WEEKDAYS_SHORT } from "../lib/dates.js";
+import { clone, money, num0, round2, toNum } from "../lib/format.js";
+import { ACTIVITY, dailyTargets } from "../lib/nutrition.js";
+import { downloadJson, exportAll, importAll } from "../lib/backup.js";
+
+const DEFICITS = [[0, "Manter o peso"], [250, "Perder devagar (~0,25 kg/semana)"], [500, "Perder (~0,5 kg/semana)"], [750, "Perder depressa (~0,75 kg/semana)"]];
+const CARBS = [[0.2, "Baixo em hidratos (20%)"], [0.3, "Moderado (30%)"], [0.45, "Normal (45%)"]];
+
+function ListField({ label, value, onChange }) {
+  const [text, setText] = useState((value || []).join(", "));
+  return <Field label={label + " (separados por vírgula)"} wide><input type="text" value={text} onChange={e => { setText(e.target.value); onChange(e.target.value.split(",").map(s => s.trim()).filter(Boolean)) }} /></Field>;
+}
+
+function Profile({ c, set }) {
+  const p = c.profile || {};
+  const setP = (k, v) => set("profile", { ...p, [k]: v });
+  const w = useLatestWeight();
+  const t = w ? dailyTargets({ ...p, heightCm: toNum(p.heightCm), activity: toNum(p.activity), deficit: toNum(p.deficit ?? 500) }, w.kg) : null;
+  return (
+    <Card title="Perfil e alimentação" aside="usado para a meta de calorias">
+      <div className="row">
+        <Field label="Sexo"><select value={p.sex || "m"} onChange={e => setP("sex", e.target.value)}><option value="m">Masculino</option><option value="f">Feminino</option></select></Field>
+        <Field label="Data de nascimento"><input type="date" value={p.birthDate || ""} onChange={e => setP("birthDate", e.target.value)} /></Field>
+        <Field label="Altura (cm)"><NumInput step="1" min="120" max="230" value={p.heightCm} onChange={v => setP("heightCm", v)} /></Field>
+        <Field label="Peso alvo (kg)"><NumInput step="0.5" min="30" value={p.goalWeight} onChange={v => setP("goalWeight", v)} /></Field>
+      </div>
+      <div className="row">
+        <Field label="Atividade no dia a dia (sem o treino)"><select value={p.activity || 1.35} onChange={e => setP("activity", Number(e.target.value))}>{ACTIVITY.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
+        <Field label="Objetivo"><select value={p.deficit ?? 500} onChange={e => setP("deficit", Number(e.target.value))}>{DEFICITS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
+        <Field label="Hidratos"><select value={p.carbShare ?? 0.3} onChange={e => setP("carbShare", Number(e.target.value))}>{CARBS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
+        <Field label="Proteína (g por kg)"><NumInput step="0.1" min="1" max="3" value={p.proteinPerKg ?? 2} onChange={v => setP("proteinPerKg", v)} /></Field>
+      </div>
+      {t ? <p className="sumline good" style={{ margin: 0 }}>Com {w.kg} kg: metabolismo em repouso {num0(t.bmr)} kcal, gasto sem treino {num0(t.base)} kcal. Meta num dia sem treino: <strong>{num0(t.kcal)} kcal</strong> · proteína {t.protein} g · hidratos {t.carbs} g · gordura {t.fat} g · água {(t.waterMl / 1000).toFixed(1).replace(".", ",")} L. Nos dias de treino a meta sobe com as calorias do treino.</p>
+        : <p className="muted small" style={{ margin: 0 }}>Preenche a data de nascimento e a altura, e regista um peso em Saúde, para ver a tua meta.</p>}
+    </Card>
+  );
+}
+
+function Budget({ c, set }) {
+  const sp = toNum(c.householdSplit) || 1;
+  const lines = c.budget || [];
+  const setLine = (i, patch) => set("budget", lines.map((b, j) => j === i ? { ...b, ...patch } : b));
+  const lineAmount = b => b.splitBy ? toNum(b.sharedTotal) / sp : toNum(b.amount);
+  const spend = lines.reduce((a, b) => a + lineAmount(b), 0);
+  const inc = toNum(c.monthlyIncome), tgt = toNum(c.savingsTarget), rest = inc - spend - tgt;
+  return (
+    <>
+      <Card title="Rendimento e metas">
+        <div className="row">
+          <Field label="Salário líquido (€)"><NumInput step="0.01" min="0" value={c.monthlyIncome} onChange={v => set("monthlyIncome", v)} /></Field>
+          <Field label="Meta mensal de poupança e investimento (€)"><NumInput step="0.01" min="0" value={c.savingsTarget} onChange={v => set("savingsTarget", v)} /></Field>
+          <Field label="Pessoas a dividir as despesas da casa"><NumInput step="1" min="1" max="10" value={c.householdSplit} onChange={v => set("householdSplit", v)} /></Field>
+        </div>
+        <div className={"sumline " + (rest >= 0 ? "good" : "bad")}>Gastos previstos <strong className="num">{money(spend)}</strong> + meta <strong className="num">{money(tgt)}</strong> = <strong className="num">{money(spend + tgt)}</strong> de {money(inc)}. {rest >= 0 ? "Ficam " + money(rest) + " por atribuir." : "Faltam " + money(-rest) + ": corta numa categoria ou baixa a meta."}</div>
+      </Card>
+      <Card title="Orçamento" aside="numa despesa partilhada, escreve o total da casa">
+        <div className="ed">
+          {lines.map((b, i) => (
+            <div className="ed-row" key={i}>
+              <label className="wide2">Categoria<input type="text" maxLength={50} value={b.cat} onChange={e => setLine(i, { cat: e.target.value })} /></label>
+              {b.splitBy
+                ? <><label>Total da casa (€)<input type="number" step="0.01" min="0" value={b.sharedTotal ?? ""} onChange={e => setLine(i, { sharedTotal: e.target.value })} /></label><label>A tua parte<input type="text" disabled value={money(toNum(b.sharedTotal) / sp)} /></label></>
+                : <label>Valor por mês (€)<input type="number" step="0.01" min="0" value={b.amount ?? ""} onChange={e => setLine(i, { amount: e.target.value })} /></label>}
+              {b.fixed && <label>Dia de pagamento<input type="number" min="1" max="31" value={b.payDay ?? ""} onChange={e => setLine(i, { payDay: e.target.value })} placeholder="—" /></label>}
+              <div className="checks">
+                <label className="check"><input type="checkbox" checked={!!b.fixed} onChange={e => setLine(i, { fixed: e.target.checked })} /> Gasto fixo</label>
+                <label className="check"><input type="checkbox" checked={!!b.splitBy} onChange={e => e.target.checked ? setLine(i, { splitBy: sp, sharedTotal: round2(toNum(b.amount) * sp) }) : setLine(i, { splitBy: undefined, sharedTotal: undefined, amount: round2(toNum(b.sharedTotal) / sp) })} /> Partilhada ÷{sp}</label>
+              </div>
+              <div className="end"><button type="button" className="btn icon" onClick={() => set("budget", lines.filter((_, j) => j !== i))}>Remover</button></div>
+            </div>
+          ))}
+          <div><button type="button" className="btn" onClick={() => set("budget", [...lines, { cat: "", amount: 0 }])}>Adicionar categoria</button></div>
+        </div>
+        <ListField label="Tipos de entrada" value={c.incomeCategories} onChange={v => set("incomeCategories", v)} />
+        <ListField label="Destinos de investimento" value={c.investAssets} onChange={v => set("investAssets", v)} />
+      </Card>
+    </>
+  );
+}
+
+function TrainingPlan({ c, set }) {
+  const plan = c.workoutPlan || [];
+  const gd = c.gymDays || [1, 2, 3, 4, 5];
+  const setDay = (i, patch) => set("workoutPlan", plan.map((d, j) => j === i ? { ...d, ...patch } : d));
+  const setEx = (i, k, patch) => setDay(i, { exercises: plan[i].exercises.map((e, j) => j === k ? { ...e, ...patch } : e) });
+  return (
+    <Card title="Treino" aside="reps aceita intervalos, ex.: 8–10">
+      <div><span className="muted small">Dias de ginásio</span>
+        <div className="wd">{[1, 2, 3, 4, 5, 6, 0].map(n => <button key={n} type="button" aria-pressed={gd.includes(n)} onClick={() => { const w = gd.includes(n) ? gd.filter(x => x !== n) : [...gd, n]; if (w.length) set("gymDays", w.sort()) }}>{WEEKDAYS_SHORT[n]}</button>)}</div>
+      </div>
+      <div className="ed">
+        {plan.map((d, i) => (
+          <div className="ed-row col" key={i}>
+            <div className="mrow"><label className="grow">Dia {i + 1}<input type="text" maxLength={40} value={d.name} onChange={e => setDay(i, { name: e.target.value })} /></label><button type="button" className="btn icon" onClick={() => set("workoutPlan", plan.filter((_, j) => j !== i))}>Remover dia</button></div>
+            {(d.exercises || []).map((e, k) => (
+              <div className="ex-row plan" key={k}>
+                <input type="text" maxLength={60} aria-label="Exercício" value={e.name} onChange={ev => setEx(i, k, { name: ev.target.value })} />
+                <input type="number" min="1" max="10" aria-label="Séries" value={e.sets} onChange={ev => setEx(i, k, { sets: ev.target.value })} />
+                <input type="text" maxLength={14} aria-label="Repetições" value={e.reps} onChange={ev => setEx(i, k, { reps: ev.target.value })} />
+                <button type="button" className="del" aria-label="Remover exercício" onClick={() => setDay(i, { exercises: d.exercises.filter((_, j) => j !== k) })}>×</button>
+              </div>
+            ))}
+            <div><button type="button" className="btn" onClick={() => setDay(i, { exercises: [...(d.exercises || []), { name: "", sets: 3, reps: "10–12" }] })}>Adicionar exercício</button></div>
+          </div>
+        ))}
+        <div><button type="button" className="btn" onClick={() => set("workoutPlan", [...plan, { name: "", exercises: [{ name: "", sets: 3, reps: "10–12" }] }])}>Adicionar dia</button></div>
+      </div>
+    </Card>
+  );
+}
+
+function clean(c) {
+  const sp = Math.max(1, Math.round(toNum(c.householdSplit) || 1));
+  const out = { ...c, householdSplit: sp, monthlyIncome: round2(toNum(c.monthlyIncome)), savingsTarget: round2(toNum(c.savingsTarget)) };
+  out.budget = (c.budget || []).filter(b => String(b.cat || "").trim()).map(b => {
+    const o = { cat: String(b.cat).trim() };
+    if (b.fixed) { o.fixed = true; if (toNum(b.payDay)) o.payDay = Math.min(31, Math.max(1, Math.round(toNum(b.payDay)))) }
+    if (b.splitBy) { o.splitBy = sp; o.sharedTotal = round2(toNum(b.sharedTotal)); o.amount = round2(o.sharedTotal / sp) } else o.amount = round2(toNum(b.amount));
+    return o;
+  });
+  out.workoutPlan = (c.workoutPlan || []).filter(d => String(d.name || "").trim()).map(d => ({ name: String(d.name).trim(), exercises: (d.exercises || []).filter(e => String(e.name || "").trim()).map(e => ({ name: String(e.name).trim(), sets: Math.max(1, Math.round(toNum(e.sets)) || 3), reps: String(e.reps || "").trim() })) }));
+  if (c.profile) {
+    const p = c.profile;
+    out.profile = { sex: p.sex || "m", birthDate: p.birthDate || "", heightCm: toNum(p.heightCm) || null, goalWeight: toNum(p.goalWeight) || null, activity: toNum(p.activity) || 1.35, deficit: toNum(p.deficit ?? 500), carbShare: toNum(p.carbShare ?? 0.3), proteinPerKg: toNum(p.proteinPerKg) || 2 };
+  }
+  delete out.habits;
+  return out;
+}
+
+export function Settings({ onSignOut }) {
+  const d = useData();
+  const toast = useToast();
+  const [draft, setDraft] = useState(null);
+  const [dirty, setDirty] = useState(false);
+  const [busy, setBusy] = useState("");
+  useEffect(() => { if (!dirty && d.config) setDraft(clone(d.config)) }, [d.config, dirty]);
+  if (!draft) return <p className="empty">A carregar…</p>;
+  const set = (k, v) => { setDraft(s => ({ ...s, [k]: v })); setDirty(true) };
+
+  return (
+    <>
+      <PageHead title="Ajustes" />
+      <Profile c={draft} set={set} />
+      <Budget c={draft} set={set} />
+      <TrainingPlan c={draft} set={set} />
+      <Card title="Tarefas"><ListField label="Projetos" value={draft.projects} onChange={v => set("projects", v)} /></Card>
+      <Card title="Conta e cópias de segurança">
+        <p className="muted small" style={{ margin: 0 }}>Sessão iniciada como <strong>{d.user && (d.user.email || d.user.name)}</strong>.</p>
+        {busy ? <p className="muted">{busy}</p> : (
+          <>
+            <Field label="Restaurar de uma cópia (.json)"><input type="file" accept="application/json,.json" onChange={async e => {
+              const f = e.target.files[0]; if (!f) return;
+              setBusy("A importar…");
+              try { const n = await importAll(d.db, f, (k, t) => setBusy("A importar " + k + " de " + t + "…")); toast(n + " registos importados.") }
+              catch (err) { toast(err && err.message === "invalid" ? "Esse ficheiro não é uma cópia da GoodLife." : "A importação parou a meio.") }
+              setBusy("");
+            }} /></Field>
+            <div className="inline-form">
+              <button className="btn" onClick={async () => { setBusy("A preparar a cópia…"); try { const data = await exportAll(d.db); downloadJson("goodlife-backup-" + new Date().toISOString().slice(0, 10) + ".json", data); toast("Cópia criada (" + Object.keys(data.docs).length + " registos).") } catch (_) { toast("Não foi possível criar a cópia.") } setBusy("") }}>Exportar cópia de segurança</button>
+              {onSignOut && <button className="btn" onClick={onSignOut}>Terminar sessão</button>}
+            </div>
+          </>
+        )}
+      </Card>
+      {dirty && (
+        <div className="savebar"><span>Tens alterações por guardar.</span><span className="inline-form">
+          <button className="btn" onClick={() => { setDirty(false); setDraft(clone(d.config)) }}>Descartar</button>
+          <button className="btn primary" onClick={async () => { const c = clean(draft); if (await d.save("config/main", c)) { setDirty(false); toast("Ajustes guardados.") } }}>Guardar alterações</button>
+        </span></div>
+      )}
+    </>
+  );
+}

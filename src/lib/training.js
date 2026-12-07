@@ -49,7 +49,9 @@ export function upNext(plan, workouts) {
 }
 
 /** Rough training volume (kg moved) for a workout. */
-export const volume = w => (w.exercises || []).reduce((a, e) => a + (Number(e.sets) || 0) * (Number(e.reps) || 0) * (Number(e.kg) || 0), 0);
+export const volume = w => (w.exercises || []).reduce((a, e) => a + (e.log && e.log.length
+  ? e.log.reduce((s, x) => s + (Number(x.kg) || 0) * (Number(x.reps) || 0), 0)
+  : (Number(e.sets) || 0) * (Number(e.reps) || 0) * (Number(e.kg) || 0)), 0);
 
 /** Estimated kcal for a strength session: ~5 kcal/min if no value is given. */
 export const workoutKcal = w => Number(w.kcal) || (Number(w.durationMin) ? Math.round(Number(w.durationMin) * 5) : 0);

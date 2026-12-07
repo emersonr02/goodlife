@@ -1,0 +1,125 @@
+// The action stack on Hoje: the few things worth doing now, each with a one-tap answer.
+// Rules are deliberately quiet: at most a handful of cards, only when they are timely.
+import { dayKey, mondayOf, shiftDay } from "./dates.js";
+import { blocksFor } from "./routine.js";
+import { duePayments, expectedIncome } from "./forecast.js";
+import { nextPlanDay } from "./training.js";
+import { dailyTargets, totals } from "./nutrition.js";
+import { proteinOptions } from "../catalog/foods.js";
+import { money, num0, num1 } from "./format.js";
+
+const toMin = hm => { const [h, m] = String(hm || "0:0").split(":").map(Number); return (h || 0) * 60 + (m || 0) };
+
+/** Hours of sleep the routine plans for the night that ended on `day` (from the previous day's "Dormir" block). */
+export function plannedSleep(routineDoc, day) {
+  const prev = new Date(day.getFullYear(), day.getMonth(), day.getDate() - 1, 12);
+  const block = blocksFor(routineDoc, prev).find(b => /dormir/i.test(b.label));
+  if (!block) return null;
+  const mins = (toMin(block.end) - toMin(block.start) + 1440) % 1440;
+  return mins ? Math.round((mins / 60) * 4) / 4 : null;
+}
+
+export function todayActions(d, now = new Date(), { max = 5, dismissed = [] } = {}) {
+  const cfg = d.config || {};
+  const today = dayKey(now);
+  const month = today.slice(0, 7);
+  const dom = now.getDate();
+  const mins = now.getHours() * 60 + now.getMinutes();
+  const out = [];
+  const push = a => { if (!dismissed.includes(a.id)) out.push(a) };
+
+  // Payments with a pay day: due in the next 3 days, today or late.
+  for (const p of duePayments(cfg, d.tx, d.debts || [], today)) {
+    push({
+      id: "pay-" + p.cat, kind: "pay", prio: p.overdue ? 96 : p.today ? 92 : 62 - p.inDays,
+      title: (p.overdue ? "Em atraso: " : "Pagar ") + p.cat,
+      detail: money(p.amount) + (p.overdue ? " · era dia " + p.payDay : p.today ? " · hoje" : p.inDays === 1 ? " · amanhã" : " · dia " + p.payDay),
+      cta: "Paguei", do: { type: "pay", due: p }
+    });
+  }
+
+  // Salary not registered after the usual pay day.
+  if (cfg.salaryDay && dom >= Number(cfg.salaryDay) && !d.tx.some(t => t.type === "in" && t.month === month)) {
+    const inc = expectedIncome(cfg, month);
+    if (inc.total > 0) push({
+      id: "income", kind: "income", prio: 88, title: "Já recebeste o salário?",
+      detail: money(inc.total) + (inc.extras.length ? " com " + inc.extras.map(e => e.label).join(" e ") : ""),
+      cta: "Recebi", do: { type: "income", amount: inc.total, category: (cfg.incomeCategories || ["Salário"])[0] }
+    });
+  }
+
+  // Sleep, in the morning, if it is not logged yet. The routine gives a one-tap guess.
+  if (mins < 13 * 60 && !d.sleep.some(s => s.date === today)) {
+    const est = plannedSleep(d.routine, now);
+    push({
+      id: "sleep", kind: "sleep", prio: 80, title: "Como dormiste?",
+      detail: est ? "Pela rotina seriam " + num1(est) + " h" : "Regista as horas de sono",
+      cta: est ? num1(est) + " h" : "Registar", do: { type: "sleep", hours: est }
+    });
+  }
+
+  // Weekly weigh-in, in the morning.
+  const lastW = d.weights.slice().sort((a, b) => b.date.localeCompare(a.date))[0];
+  if (mins < 12 * 60 && (!lastW || lastW.date <= shiftDay(today, -7))) {
+    push({
+      id: "weight", kind: "weight", prio: 50, title: "Pesagem da semana",
+      detail: lastW ? "Última: " + num1(lastW.kg) + " kg" : "Ainda não há peso registado",
+      cta: "Pesar", do: { type: "weight" }
+    });
+  }
+
+  // Today's workout, more urgent close to the gym time of the routine.
+  const plan = cfg.workoutPlan || [];
+  const gymDays = cfg.gymDays || [1, 2, 3, 4, 5];
+  if (plan.length && gymDays.includes(now.getDay()) && !d.workouts.some(w => w.date === today) && mins < 22 * 60) {
+    const idx = nextPlanDay(plan, d.workouts);
+    const gym = blocksFor(d.routine, now).find(b => b.kind === "gym");
+    const until = gym ? toMin(gym.start) - mins : null;
+    push({
+      id: "workout", kind: "workout", prio: until !== null && until <= 90 && until >= -90 ? 86 : 70,
+      title: "Treino de hoje: " + plan[idx].name,
+      detail: (gym ? "às " + gym.start + " · " : "") + (plan[idx].exercises || []).length + " exercícios",
+      cta: "Começar", do: { type: "workout", planDay: idx }
+    });
+  }
+
+  // Tasks due today or late.
+  const due = (d.tasks || []).filter(t => !t.done && t.due && t.due <= today);
+  if (due.length) {
+    const late = due.filter(t => t.due < today).length;
+    push({
+      id: "tasks", kind: "tasks", prio: late ? 75 : 65,
+      title: due.length === 1 ? due[0].title : due.length + " tarefas para hoje",
+      detail: late ? (late === 1 ? "1 em atraso" : late + " em atraso") : "Para hoje",
+      cta: due.length === 1 ? "Feita" : "Ver", do: due.length === 1 ? { type: "task-done", id: due[0].id } : { type: "tasks" }
+    });
+  }
+
+  // Food: a nudge to log, then the protein gap late in the day.
+  const profile = cfg.profile;
+  const w = lastW;
+  const t = profile && w ? dailyTargets(profile, w.kg) : null;
+  if (t) {
+    const eaten = totals(d.foodLog.filter(e => e.date === today));
+    const any = d.foodLog.some(e => e.date === today);
+    // Only for someone who logs food: no daily nagging for a habit that was never started.
+    const habit = d.foodLog.some(e => e.date < today && e.date >= shiftDay(today, -7));
+    if (!any && habit && mins >= 14 * 60) push({ id: "food-log", kind: "food", prio: 45, title: "Regista o que comeste hoje", detail: "Meta de " + num0(t.kcal) + " kcal e " + t.protein + " g de proteína", cta: "Registar", do: { type: "food" } });
+    else if (any && mins >= 17 * 60 && eaten.protein < t.protein * 0.6) {
+      const missing = Math.round(t.protein - eaten.protein);
+      const best = proteinOptions(Math.min(missing, 45))[0];
+      push({
+        id: "protein", kind: "food", prio: 55, title: "Faltam " + missing + " g de proteína",
+        detail: best ? "Por exemplo " + best.grams + " g de " + best.food.name.toLowerCase() : "Vê opções para fechar o dia",
+        cta: "Opções", do: { type: "protein", missing }
+      });
+    }
+  }
+
+  // Sunday evening review.
+  if (now.getDay() === 0 && mins >= 18 * 60 && !(d.reviews || []).some(r => r.id === mondayOf(now))) {
+    push({ id: "review", kind: "review", prio: 84, title: "Revisão da semana", detail: "Já vem preenchida: só confirmar e escolher o foco", cta: "Fazer", do: { type: "review" } });
+  }
+
+  return out.sort((a, b) => b.prio - a.prio).slice(0, max);
+}

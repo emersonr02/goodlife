@@ -13,39 +13,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 </head>
 <body>
-<section id="login" class="login" hidden>
-  <div class="login-card">
-    <img src="/icon-192.png" alt="" width="64" height="64">
-    <h1>GoodLife</h1>
-    <p class="muted">Rotina, finanças, saúde e tudo o que fazes, num só sítio.</p>
-    <button id="login-google" class="btn primary" type="button">Entrar com Google</button>
-    <p id="login-error" class="small" style="color:var(--bad)" hidden></p>
-  </div>
-</section>
-<div id="shell" hidden>
-
-<header class="top">
-  <div class="top-inner">
-    <div class="brand">GoodLife</div>
-    <nav class="tabs" aria-label="Secções">
-      <a href="#hoje" data-view="hoje">Hoje</a>
-      <a href="#semana" data-view="semana">Semana</a>
-      <a href="#mes" data-view="mes">Consistência</a>
-      <a href="#financas" data-view="financas">Finanças</a>
-      <a href="#saude" data-view="saude">Saúde</a>
-      <a href="#biblioteca" data-view="biblioteca">Biblioteca</a>
-      <a href="#rotina" data-view="rotina">Rotina</a>
-      <a href="#ajustes" data-view="ajustes">Ajustes</a>
-    </nav>
-  </div>
-</header>
-<main>
-  <div id="banner" class="banner" role="status" hidden></div>
-  <div id="view"></div>
-</main>
-<div id="toast" class="toast" role="status" hidden></div>
-
-</div>
-<script type="module" src="/src/main.js"></script>
+<div id="root"></div>
+<script type="module" src="/src/main.jsx"></script>
 </body>
 </html>

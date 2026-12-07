@@ -1,0 +1,50 @@
+import { round2, toNum } from "./format.js";
+
+export const TYPE_LABEL = { out: "Saída", in: "Entrada", invest: "Investimento" };
+
+/** Monthly amount of a budget line; shared lines store the household total and split it. */
+export function budgetAmount(b) {
+  return b.splitBy ? round2(toNum(b.sharedTotal) / b.splitBy) : toNum(b.amount);
+}
+
+export function sums(tx) {
+  const s = { in: 0, out: 0, invest: 0, byCat: {}, byAsset: {} };
+  for (const t of tx) {
+    const a = Number(t.amount) || 0;
+    s[t.type] = (s[t.type] || 0) + a;
+    if (t.type === "out") s.byCat[t.category] = (s.byCat[t.category] || 0) + a;
+    if (t.type === "invest") s.byAsset[t.category] = (s.byAsset[t.category] || 0) + a;
+  }
+  return s;
+}
+
+export function budgetClass(spent, limit) {
+  if (!limit) return spent ? "bad" : "";
+  const r = spent / limit;
+  return r > 1 ? "bad" : r >= 0.8 ? "warn" : "";
+}
+
+export function categoriesFor(config, type) {
+  const c = config || {};
+  if (type === "in") return c.incomeCategories || ["Salário", "Outro"];
+  if (type === "invest") return c.investAssets || ["Poupança"];
+  return (c.budget || []).map(b => b.cat);
+}
+
+export const fixedCats = config => new Set(((config && config.budget) || []).filter(b => b.fixed).map(b => b.cat));
+
+export const wishSaved = w => (w.deposits || []).reduce((a, d) => a + (Number(d.amount) || 0), 0);
+
+/** Fixed budget lines with no "out" movement yet in the given month's transactions. */
+export function missingFixed(config, monthTx) {
+  return ((config && config.budget) || []).filter(b => b.fixed && !monthTx.some(t => t.type === "out" && t.category === b.cat));
+}
+
+/** Debt progress from its own fields and the payments recorded against it. */
+export function debtStatus(debt, tx) {
+  const paid = tx.filter(t => t.debtId === debt.id);
+  const paidCount = (Number(debt.paidBefore) || 0) + paid.length;
+  const total = Number(debt.installments) || 0;
+  const left = Math.max(0, total - paidCount);
+  return { paidCount, total, left, done: total > 0 && left === 0 };
+}

@@ -1,0 +1,84 @@
+import { useState } from "react";
+import { useData } from "../data/DataContext.jsx";
+import { useToast } from "../ui/Toast.jsx";
+import { Card, Chips, DeleteButton, Empty, Field, PageHead, Pill, Stars, Tile } from "../ui/kit.jsx";
+import { fmtDate, todayKey } from "../lib/dates.js";
+
+export const MEDIA_TYPES = [["livro", "Livro"], ["jogo", "Jogo"], ["filme", "Filme"], ["serie", "Série"]];
+export const MEDIA_STATUS = [["doing", "A decorrer"], ["want", "Quero"], ["done", "Terminado"], ["dropped", "Abandonado"]];
+export const mediaTypeLabel = t => (MEDIA_TYPES.find(x => x[0] === t) || [t, t])[1];
+
+function AddMedia() {
+  const d = useData();
+  const toast = useToast();
+  const [f, setF] = useState({ type: "livro", title: "", detail: "", status: "doing" });
+  const set = (k, v) => setF(s => ({ ...s, [k]: v }));
+  return (
+    <form className="f" onSubmit={async e => {
+      e.preventDefault();
+      const title = f.title.trim();
+      if (!title) return toast("Escreve o título.");
+      const tk = todayKey();
+      const data = { type: f.type, title, detail: f.detail.trim(), status: f.status, rating: 0 };
+      if (f.status === "doing") data.startedAt = tk;
+      if (f.status === "done") data.finishedAt = tk;
+      if (await d.add("media", data)) { toast("«" + title + "» adicionado."); setF(s => ({ ...s, title: "", detail: "" })) }
+    }}>
+      <div className="row">
+        <Field label="Tipo"><select value={f.type} onChange={e => set("type", e.target.value)}>{MEDIA_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+        <Field label="Título" wide><input type="text" maxLength={100} required value={f.title} onChange={e => set("title", e.target.value)} /></Field>
+      </div>
+      <div className="row">
+        <Field label="Autor, plataforma ou onde ver"><input type="text" maxLength={80} value={f.detail} onChange={e => set("detail", e.target.value)} /></Field>
+        <Field label="Estado"><select value={f.status} onChange={e => set("status", e.target.value)}>{MEDIA_STATUS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+      </div>
+      <div><button className="btn primary" type="submit">Adicionar</button></div>
+    </form>
+  );
+}
+
+function MediaCard({ m }) {
+  const d = useData();
+  const setStatus = status => {
+    const upd = { status };
+    if (status === "doing" && !m.startedAt) upd.startedAt = todayKey();
+    if (status === "done" && !m.finishedAt) upd.finishedAt = todayKey();
+    d.patch("media/" + m.id, upd);
+  };
+  return (
+    <div className={"mcard " + m.type}>
+      <div className="mrow"><Pill tone="invest">{mediaTypeLabel(m.type)}</Pill><DeleteButton label={"Apagar " + m.title} onConfirm={() => d.remove("media/" + m.id)} /></div>
+      <div className="title">{m.title}</div>
+      {m.detail && <div className="muted small">{m.detail}</div>}
+      <div className="mrow">
+        <select aria-label={"Estado de " + m.title} value={m.status} onChange={e => setStatus(e.target.value)}>{MEDIA_STATUS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+        <Stars value={m.rating || 0} onChange={r => d.patch("media/" + m.id, { rating: r })} />
+      </div>
+      {(m.startedAt || m.finishedAt) && <div className="muted small num">{m.startedAt && "começado " + fmtDate(m.startedAt)}{m.startedAt && m.finishedAt && " · "}{m.finishedAt && "terminado " + fmtDate(m.finishedAt)}</div>}
+    </div>
+  );
+}
+
+export function Library() {
+  const d = useData();
+  const [type, setType] = useState("all");
+  const year = String(new Date().getFullYear());
+  const doneYear = d.media.filter(m => m.status === "done" && String(m.finishedAt || "").slice(0, 4) === year);
+  const items = d.media.filter(m => type === "all" || m.type === type);
+  return (
+    <>
+      <PageHead title="Biblioteca" />
+      <div className="tiles">
+        {MEDIA_TYPES.map(([k, l]) => <Tile key={k} label={l + "s terminados em " + year} value={doneYear.filter(m => m.type === k).length} tone={{ livro: "warn", jogo: "accent", filme: "bad", serie: "calm" }[k]} />)}
+      </div>
+      <Card title="Adicionar"><AddMedia /></Card>
+      <Chips label="Filtrar por tipo" value={type} onChange={setType} options={[["all", "Tudo"], ...MEDIA_TYPES.map(([k, l]) => [k, l + "s"])]} />
+      {!items.length && <Empty>Ainda não há nada aqui. Começa pelo que estás a ler ou a jogar agora.</Empty>}
+      {MEDIA_STATUS.map(([sk, sl]) => {
+        const group = items.filter(m => m.status === sk).sort((a, b) => String(b.finishedAt || b.createdAt || "").localeCompare(String(a.finishedAt || a.createdAt || "")));
+        if (!group.length) return null;
+        return <Card key={sk} title={sl} aside={group.length}><div className="media">{group.map(m => <MediaCard key={m.id} m={m} />)}</div></Card>;
+      })}
+    </>
+  );
+}

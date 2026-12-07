@@ -118,7 +118,14 @@ export const AREA_BY_ID = Object.fromEntries(FINANCE_AREAS.map(a => [a.id, a]));
 
 /**
  * Turns the answers of the finance flow into budget lines, debts and a savings proposal.
- * answers: { income, areas: { [areaId]: { items: { [itemId]: amount }, splitBy?, custom?: [{label, amount, fixed}] } }, debts: [...] }
+ * answers: {
+ *   income,
+ *   areas: { [areaId]: { items: { [itemId]: amount }, splitBy?, category?, names?: { [itemId]: label },
+ *                        custom?: [{ label, amount, fixed, own }] } },
+ *   debts: [{ name, amount, currency, amountEur?, left, paid, payDay }]
+ * }
+ * `category` and `names` keep the names of an older budget, so past expenses stay linked.
+ * A custom item with `own` gets its own line even when it is not fixed.
  */
 export function buildBudget(answers) {
   const lines = [];
@@ -127,23 +134,25 @@ export function buildBudget(answers) {
   for (const area of FINANCE_AREAS) {
     const a = (answers.areas || {})[area.id] || {};
     const split = area.shareable ? Math.max(1, Number(a.splitBy) || 1) : 1;
+    const names = a.names || {};
     let variable = 0;
     const entries = [
-      ...area.items.map(i => ({ ...i, amount: Number((a.items || {})[i.id]) || 0 })),
-      ...(a.custom || []).map((c, k) => ({ id: "custom-" + k, label: c.label, fixed: !!c.fixed, amount: Number(c.amount) || 0, essential: area.essential }))
+      ...area.items.map(i => ({ ...i, label: names[i.id] || i.label, amount: Number((a.items || {})[i.id]) || 0 })),
+      ...(a.custom || []).map((c, k) => ({ id: "custom-" + k, label: c.label, fixed: !!c.fixed, own: !!c.own, amount: Number(c.amount) || 0, essential: area.essential }))
     ];
     for (const e of entries) {
       if (!(e.amount > 0)) continue;
       const own = e.amount / split;
       if (e.essential || area.essential) essential += own;
-      if (e.fixed) {
-        const line = { cat: e.label, amount: round2(own), fixed: true, area: area.id };
+      if (e.fixed || e.own) {
+        const line = { cat: e.label, amount: round2(own), area: area.id };
+        if (e.fixed) line.fixed = true;
         if (split > 1) { line.splitBy = split; line.sharedTotal = round2(e.amount) }
         lines.push(line);
       } else variable += e.amount;
     }
     if (variable > 0) {
-      const line = { cat: area.category, amount: round2(variable / split), area: area.id };
+      const line = { cat: a.category || area.category, amount: round2(variable / split), area: area.id };
       if (split > 1) { line.splitBy = split; line.sharedTotal = round2(variable) }
       lines.push(line);
     }
@@ -152,7 +161,9 @@ export function buildBudget(answers) {
     if (!d.name || !(Number(d.amount) > 0)) continue;
     const eur = d.currency === "BRL" ? Number(d.amountEur) || 0 : Number(d.amount);
     essential += eur;
-    lines.push({ cat: d.name, amount: round2(eur), fixed: true, area: "debts", payDay: d.payDay || undefined });
+    const line = { cat: d.name, amount: round2(eur), fixed: true, area: "debts" };
+    if (d.payDay) line.payDay = Number(d.payDay);
+    lines.push(line);
     debts.push({ name: d.name, installments: Number(d.left || 0) + Number(d.paid || 0), paidBefore: Number(d.paid) || 0, amount: Number(d.amount), currency: d.currency || "EUR", category: d.name, closed: false });
   }
   const income = Number(answers.income) || 0;
@@ -168,27 +179,67 @@ export function buildBudget(answers) {
 
 function round2(n) { return Math.round((Number(n) || 0) * 100) / 100 }
 
-/** Best-effort mapping of an existing budget (from the old settings) into flow answers. */
+const lower = s => String(s || "").toLowerCase();
+// Fixed lines of an older budget: which item they are (debts are kept apart).
+const FIXED_ITEMS = [
+  [/terreno|empr[eé]stimo|cr[eé]dito|d[ií]vida/, "debt"],
+  [/seguro (do |de )?carro/, "transport", "car-insurance"],
+  [/carro|autom[oó]vel/, "transport", "car-loan"],
+  [/passe/, "transport", "pass"],
+  [/renda|casa|habita/, "home", "rent"],
+  [/internet|telem[oó]vel|\btv\b|meo|vodafone|\bnos\b/, "home", "internet"],
+  [/condom[ií]nio/, "home", "condo"],
+  [/seguro de sa[uú]de/, "health", "health-insurance"],
+  [/gin[aá]sio/, "health", "gym"],
+  [/netflix/, "subscriptions", "netflix"], [/spotify/, "subscriptions", "spotify"], [/disney/, "subscriptions", "disney"],
+  [/hbo/, "subscriptions", "hbo"], [/prime/, "subscriptions", "prime"], [/youtube/, "subscriptions", "youtube"],
+  [/subscri/, "subscriptions", "other-sub"]
+];
+// Any line: which area it belongs to.
+const AREAS_BY_NAME = [
+  [/casa|renda|contas|luz|[aá]gua|g[aá]s\b/, "home"],
+  [/combust|transporte|carro|gasol|portage/, "transport"],
+  [/alimenta|supermerc|comida|refei/, "food"],
+  [/sa[uú]de|gin[aá]sio|farm[aá]c/, "health"],
+  [/subscri/, "subscriptions"],
+  [/lazer|jogos|sa[ií]das|hobb/, "leisure"],
+  [/pessoal|roupa/, "personal"],
+  [/imprevist/, "unexpected"]
+];
+
+/**
+ * Maps an existing budget (from the old settings) into flow answers, keeping every line's
+ * name and amount so the rebuilt budget matches the old one line for line.
+ */
 export function answersFromBudget(config) {
+  const budget = (config && config.budget) || [];
   const areas = {};
   const debts = [];
-  const set = (area, item, v) => { areas[area] = areas[area] || { items: {} }; areas[area].items[item] = (areas[area].items[item] || 0) + v };
-  for (const b of (config && config.budget) || []) {
-    const n = b.cat.toLowerCase();
-    const total = b.splitBy ? Number(b.sharedTotal) || 0 : Number(b.amount) || 0;
-    if (b.splitBy) { areas.home = areas.home || { items: {} }; areas.home.splitBy = b.splitBy }
-    if (/terreno|empr[eé]stimo|cr[eé]dito/.test(n)) debts.push({ name: b.cat, amount: b.amount, currency: "EUR", left: 0, paid: 0, payDay: b.payDay });
-    else if (/casa|renda|contas/.test(n)) set("home", "rent", total);
-    else if (/seguro do carro|seguro carro/.test(n)) set("transport", "car-insurance", total);
-    else if (/carro/.test(n)) set("transport", "car-loan", total);
-    else if (/combust|transporte/.test(n)) set("transport", "fuel", total);
-    else if (/alimenta|supermerc/.test(n)) set("food", "groceries", total);
-    else if (/sa[uú]de|gin[aá]sio/.test(n)) set("health", "gym", total);
-    else if (/subscri/.test(n)) set("subscriptions", "other-sub", total);
-    else if (/lazer/.test(n)) set("leisure", "going-out", total);
-    else if (/pessoal|roupa/.test(n)) set("personal", "clothes", total);
-    else if (/imprevist/.test(n)) set("unexpected", "unexpected", total);
-    else { areas.personal = areas.personal || { items: {} }; (areas.personal.custom = areas.personal.custom || []).push({ label: b.cat, amount: total, fixed: !!b.fixed }) }
+  const area = id => (areas[id] = areas[id] || { items: {}, names: {} });
+  const custom = (id, line) => (area(id).custom = area(id).custom || []).push(line);
+  const split = (budget.find(b => b.splitBy) || {}).splitBy || 0;
+  if (split > 1) area("home").splitBy = split;
+  for (const b of budget) {
+    const n = lower(b.cat);
+    const amount = Number(b.amount) || 0;
+    const total = b.splitBy ? Number(b.sharedTotal) || amount * b.splitBy : amount;
+    const byName = (AREAS_BY_NAME.find(r => r[0].test(n)) || [null, "personal"])[1];
+    // A home line that was not shared moves to "personal", where nothing is divided.
+    const target = id => (id === "home" && split > 1 && !b.splitBy ? "personal" : id);
+    if (b.fixed) {
+      const rule = FIXED_ITEMS.find(r => r[0].test(n));
+      if (rule && rule[1] === "debt") { debts.push({ name: b.cat, amount, currency: "EUR", left: 0, paid: 0, payDay: b.payDay || "" }); continue }
+      const id = rule ? target(rule[1]) : target(byName);
+      const a = area(id);
+      if (rule && id === rule[1] && !a.items[rule[2]]) { a.items[rule[2]] = total; a.names[rule[2]] = b.cat }
+      else custom(id, { label: b.cat, amount: id === "home" ? total : amount, fixed: true });
+      continue;
+    }
+    const id = target(byName);
+    const a = area(id);
+    const first = AREA_BY_ID[id].items.find(i => !i.fixed) || AREA_BY_ID[id].items[0];
+    if (!a.category && first && !first.fixed) { a.items[first.id] = (a.items[first.id] || 0) + (id === "home" ? total : amount); a.category = b.cat }
+    else custom(id, { label: b.cat, amount: id === "home" ? total : amount, own: true });
   }
   return { income: config && config.monthlyIncome, areas, debts };
 }

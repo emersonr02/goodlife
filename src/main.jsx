@@ -16,8 +16,10 @@ import { initNative, isNative } from "./native/bridge.js";
 
 const firebaseApp = initializeApp(firebaseConfig);
 // Offline cache: records made without network stay on the device and sync later.
+// Empty optional fields (undefined) are dropped instead of failing the whole write.
 const firestore = initializeFirestore(firebaseApp, {
-  localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+  localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+  ignoreUndefinedProperties: true
 });
 const auth = getAuth(firebaseApp);
 const ICON = import.meta.env.BASE_URL + "icon-192.png";

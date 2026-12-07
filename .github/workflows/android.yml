@@ -18,6 +18,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
       - run: npm ci
       - run: npm test
       - name: Build web app
@@ -46,7 +47,12 @@ jobs:
           GOODLIFE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease -PversionCode=${{ github.run_number }} --no-daemon
+          # Maven Central sometimes answers 429 to shared runners: retry with a pause.
+          for attempt in 1 2 3; do
+            ./gradlew assembleRelease -PversionCode=${{ github.run_number }} --no-daemon && exit 0
+            echo "Build attempt $attempt failed, retrying in 60 s"; sleep 60
+          done
+          exit 1
       - name: Rename APK
         run: cp android/app/build/outputs/apk/release/app-release.apk GoodLife-${{ github.run_number }}.apk
       - uses: actions/upload-artifact@v4

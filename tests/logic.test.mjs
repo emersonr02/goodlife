@@ -43,3 +43,16 @@ test("finance", () => {
   assert.equal(missingFixed(cfg, []).length, 1);
   assert.deepEqual(debtStatus({ id: "d", installments: 10, paidBefore: 3 }, [{ debtId: "d" }]), { paidCount: 4, total: 10, left: 6, done: false });
 });
+
+test("android reminders", async () => {
+  const { buildNotifications } = await import("../src/native/notifications.js");
+  const cfg = { budget: [{ cat: "Crédito", fixed: true, payDay: 10, amount: 90 }, { cat: "Lazer", amount: 60 }] };
+  const now = new Date(2027, 0, 5, 12);
+  const tasks = [{ title: "Dentista", due: "2027-01-08", done: false }, { title: "Velha", due: "2027-01-01", done: false }, { title: "Feita", due: "2027-01-09", done: true }];
+  const list = buildNotifications(cfg, tasks, now);
+  const ids = list.map(n => n.id);
+  assert.ok(ids.includes(1) && ids.includes(2) && ids.includes(3));
+  assert.equal(list.filter(n => n.id >= 100 && n.id < 1000).length, 1);
+  assert.equal(list.filter(n => n.id >= 1000).length, 1);
+  assert.equal(buildNotifications({ ...cfg, notifications: { expenses: false } }, [], now).some(n => n.id === 1), false);
+});

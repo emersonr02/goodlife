@@ -7,6 +7,51 @@ import { WEEKDAYS_SHORT } from "../lib/dates.js";
 import { clone, money, num0, round2, toNum } from "../lib/format.js";
 import { ACTIVITY, dailyTargets } from "../lib/nutrition.js";
 import { downloadJson, exportAll, importAll } from "../lib/backup.js";
+import { NOTIFICATION_KINDS, notificationPrefs } from "../native/notifications.js";
+import { isNative } from "../native/bridge.js";
+
+const APK_URL = "https://github.com/emersonr02/goodlife/releases/latest";
+
+function AndroidApp({ account }) {
+  const toast = useToast();
+  const [pwd, setPwd] = useState("");
+  const [busy, setBusy] = useState(false);
+  if (!account) return null;
+  return (
+    <Card title="App Android">
+      {!isNative() && <p className="muted small" style={{ margin: 0 }}>Descarrega a versão mais recente em <a href={APK_URL}>{APK_URL.replace("https://", "")}</a> (com a sessão do GitHub iniciada no telemóvel). Cada nova versão instala-se por cima da anterior.</p>}
+      {account.hasPassword
+        ? <p className="sumline good" style={{ margin: 0 }}>Na app Android entras com <strong>{account.email}</strong> e a palavra-passe que definiste. Os dados são os mesmos.</p>
+        : (
+          <form className="f" onSubmit={async e => {
+            e.preventDefault();
+            if (pwd.length < 8) return toast("Usa pelo menos 8 caracteres.");
+            setBusy(true);
+            try { await account.linkPassword(pwd); toast("Palavra-passe definida. Já podes entrar na app Android."); setPwd("") }
+            catch (err) { toast(err && err.code === "auth/requires-recent-login" ? "Por segurança, termina a sessão, volta a entrar com Google e tenta de novo." : err && err.code === "auth/operation-not-allowed" ? "Ativa primeiro Email/Password no Firebase (Authentication → Sign-in method)." : "Não foi possível definir a palavra-passe.") }
+            setBusy(false);
+          }}>
+            <p className="muted small" style={{ margin: 0 }}>A app Android entra com email e palavra-passe. Define uma palavra-passe para <strong>{account.email}</strong>; fica ligada a esta conta e aos mesmos dados.</p>
+            <Field label="Nova palavra-passe"><input type="password" autoComplete="new-password" minLength={8} value={pwd} onChange={e => setPwd(e.target.value)} /></Field>
+            <div><button className="btn primary" type="submit" disabled={busy}>Definir palavra-passe</button></div>
+          </form>
+        )}
+    </Card>
+  );
+}
+
+function Notifications({ c, set }) {
+  const prefs = notificationPrefs(c);
+  return (
+    <Card title="Lembretes" aside={isNative() ? "neste telemóvel" : "só na app Android"}>
+      <div className="checklist">
+        {NOTIFICATION_KINDS.map(([k, l]) => (
+          <label key={k} className="check"><input type="checkbox" checked={!!prefs[k]} onChange={e => set("notifications", { ...prefs, [k]: e.target.checked })} /> {l}</label>
+        ))}
+      </div>
+    </Card>
+  );
+}
 
 const DEFICITS = [[0, "Manter o peso"], [250, "Perder devagar (~0,25 kg/semana)"], [500, "Perder (~0,5 kg/semana)"], [750, "Perder depressa (~0,75 kg/semana)"]];
 const CARBS = [[0.2, "Baixo em hidratos (20%)"], [0.3, "Moderado (30%)"], [0.45, "Normal (45%)"]];
@@ -132,7 +177,7 @@ function clean(c) {
   return out;
 }
 
-export function Settings({ onSignOut }) {
+export function Settings({ onSignOut, account }) {
   const d = useData();
   const toast = useToast();
   const [draft, setDraft] = useState(null);
@@ -149,6 +194,8 @@ export function Settings({ onSignOut }) {
       <Budget c={draft} set={set} />
       <TrainingPlan c={draft} set={set} />
       <Card title="Tarefas"><ListField label="Projetos" value={draft.projects} onChange={v => set("projects", v)} /></Card>
+      <Notifications c={draft} set={set} />
+      <AndroidApp account={account} />
       <Card title="Conta e cópias de segurança">
         <p className="muted small" style={{ margin: 0 }}>Sessão iniciada como <strong>{d.user && (d.user.email || d.user.name)}</strong>.</p>
         {busy ? <p className="muted">{busy}</p> : (

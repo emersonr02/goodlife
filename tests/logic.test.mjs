@@ -46,7 +46,7 @@ test("finance", () => {
 
 test("android reminders", async () => {
   const { buildNotifications } = await import("../src/native/notifications.js");
-  const cfg = { budget: [{ cat: "Terreno", fixed: true, payDay: 10, amount: 115 }, { cat: "Lazer", amount: 60 }] };
+  const cfg = { budget: [{ cat: "Crédito", fixed: true, payDay: 10, amount: 90 }, { cat: "Lazer", amount: 60 }] };
   const now = new Date(2027, 0, 5, 12);
   const tasks = [{ title: "Dentista", due: "2027-01-08", done: false }, { title: "Velha", due: "2027-01-01", done: false }, { title: "Feita", due: "2027-01-09", done: true }];
   const list = buildNotifications(cfg, tasks, now);

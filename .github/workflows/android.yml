@@ -24,6 +24,13 @@ jobs:
       - name: Build web app
         run: npm run build
       - run: npx cap sync android
+      # Until the release key is set, keep one debug key across builds so each new APK
+      # installs over the previous one instead of asking to uninstall it first.
+      - name: Keep the same debug key between builds
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: goodlife-debug-keystore-v1
       - name: Restore signing key
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}

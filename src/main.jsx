@@ -1,4 +1,6 @@
+import "@fontsource-variable/archivo/wdth.css";
 import "./styles.css";
+import "./ui/ui.css";
 import { createRoot } from "react-dom/client";
 import { initializeApp } from "firebase/app";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";

@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useData } from "../data/DataContext.jsx";
 import { useToast } from "../ui/Toast.jsx";
-import { Card, Field } from "../ui/kit.jsx";
-import { DEFAULT_CONFIG, DEFAULT_ROUTINE, importAll } from "../lib/backup.js";
+import { importAll } from "../lib/backup.js";
+import "./setup/setup.css";
 
-export function Setup() {
+/** First screen of a new account: the guided setup, or a backup to restore. */
+export function Welcome({ onStart, account }) {
   const d = useData();
   const toast = useToast();
   const [progress, setProgress] = useState(null);
@@ -20,16 +21,20 @@ export function Setup() {
     setProgress(null);
   }
   return (
-    <Card title="Bem-vindo à GoodLife" className="accent-border">
+    <section className="welcome">
+      <div className="layers" aria-hidden="true"><span /><span /><span /><span /></div>
+      <h1>A tua vida, um dia de cada vez.</h1>
+      <p>Responde a umas perguntas sobre ti, o teu corpo, o treino, o dinheiro e a rotina. A GoodLife calcula o resto: metas de comida, plano de treino, orçamento e o teu dia hora a hora.</p>
       {progress ? <p className="muted">{progress} Não feches a app.</p> : (
         <>
-          <p className="muted" style={{ margin: 0 }}>Se tens uma cópia de segurança (por exemplo a do Painel de Vida), importa-a. Senão, começa com uma configuração base e ajusta em Ajustes.</p>
-          <Field label="Importar cópia (.json)"><input type="file" accept="application/json,.json" onChange={e => onFile(e.target.files[0])} /></Field>
-          <div><button className="btn" onClick={async () => {
-            if (await d.save("config/main", DEFAULT_CONFIG) && await d.save("config/routine", DEFAULT_ROUTINE)) { toast("Pronto. Começa por Ajustes."); location.hash = "ajustes" }
-          }}>Começar do zero</button></div>
+          <button type="button" className="btn primary lg block" onClick={onStart}>Começar, demora 3 minutos</button>
+          <label className="btn soft block" style={{ cursor: "pointer" }}>
+            Restaurar uma cópia de segurança
+            <input type="file" accept="application/json,.json" style={{ display: "none" }} onChange={e => onFile(e.target.files[0])} />
+          </label>
+          {account && account.testMode && <p className="muted small">Estás em modo de teste: os dados ficam só neste aparelho. <button className="linklike" onClick={account.leave}>Sair do modo de teste</button></p>}
         </>
       )}
-    </Card>
+    </section>
   );
 }

@@ -1,171 +1,238 @@
 import { useEffect, useMemo, useState } from "react";
 import { useData } from "../data/DataContext.jsx";
-import { useDayNutrition, useMonthTx } from "../data/hooks.js";
-import { Card, Tile, Bar, Pill, Empty } from "../ui/kit.jsx";
-import { Ring } from "../ui/charts.jsx";
-import { WaterButtons } from "./forms.jsx";
-import { TaskRow } from "./Tasks.jsx";
-import { WEEKDAYS_LONG, MONTHS, todayKey, currentMonthKey, mondayOf, shiftDay, daysIn, nowHM, parseDay } from "../lib/dates.js";
+import { useDayNutrition } from "../data/hooks.js";
+import { useToast } from "../ui/Toast.jsx";
+import { Ico } from "../ui/icons.jsx";
+import { ActionCard, DayRings, DayStrip, Ring, CountUp } from "../ui/controls.jsx";
+import { WEEKDAYS_LONG, MONTHS, todayKey, mondayOf, shiftDay, nowHM, parseDay } from "../lib/dates.js";
 import { money, num0, num1 } from "../lib/format.js";
-import { budgetAmount, budgetClass, sums, fixedCats, missingFixed } from "../lib/finance.js";
-import { currentAndNext } from "../lib/routine.js";
-import { bucket } from "../lib/tasks.js";
-import { mediaTypeLabel } from "./Library.jsx";
+import { blocksFor, currentAndNext } from "../lib/routine.js";
+import { completion } from "../lib/tasks.js";
+import { dailyRings, insights, moneyPace } from "../lib/insights.js";
+import { monthForecast, paymentTx } from "../lib/forecast.js";
+import { todayActions } from "../lib/today.js";
+import { nextPlanDay, suggestFor } from "../lib/training.js";
+import { hasActiveSession } from "./workout/WorkoutMode.jsx";
+import { navigate } from "../App.jsx";
+
+const toMin = hm => { const [h, m] = String(hm || "0:0").split(":").map(Number); return (h || 0) * 60 + (m || 0) };
+const dur = (a, b) => (toMin(b) - toMin(a) + 1440) % 1440;
+const leftText = m => (m >= 60 ? Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : "") : m + " min");
 
 function useClock() {
-  const [hm, setHm] = useState(nowHM());
-  useEffect(() => { const t = setInterval(() => setHm(nowHM()), 30000); return () => clearInterval(t) }, []);
-  return hm;
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => { const t = setInterval(() => setNow(new Date()), 30000); return () => clearInterval(t) }, []);
+  return now;
 }
 
-/** Payments falling due in the next days: fixed lines and debts with a pay day. */
-export function upcomingPayments(config, debts, monthTx, today, horizon = 5) {
-  const out = [];
-  const day = Number(today.slice(8, 10));
-  const month = today.slice(0, 7);
-  const dim = daysIn(month);
-  for (const b of (config && config.budget) || []) {
-    if (!b.fixed || !b.payDay) continue;
-    const pd = Math.min(Number(b.payDay), dim);
-    const paid = monthTx.some(t => t.type === "out" && t.category === b.cat);
-    if (!paid && pd >= day && pd - day <= horizon) out.push({ name: b.cat, amount: budgetAmount(b), inDays: pd - day });
-    if (!paid && pd < day) out.push({ name: b.cat, amount: budgetAmount(b), inDays: pd - day });
-  }
-  return out.sort((a, b) => a.inDays - b.inDays);
+const DKEY = "goodlife-dismissed";
+function useDismissed(day) {
+  const read = () => { try { const o = JSON.parse(localStorage.getItem(DKEY) || "{}"); return o.day === day ? o.ids : [] } catch (_) { return [] } };
+  const [ids, setIds] = useState(read);
+  useEffect(() => setIds(read()), [day]);
+  const add = id => { const next = [...ids, id]; setIds(next); try { localStorage.setItem(DKEY, JSON.stringify({ day, ids: next })) } catch (_) { /* ignore */ } };
+  return [ids, add];
 }
 
-export function Today({ onQuick }) {
-  const d = useData();
-  const hm = useClock();
-  const tk = todayKey();
-  const today = parseDay(tk);
-  const month = currentMonthKey();
-  const monthTx = useMonthTx(month);
-  const nut = useDayNutrition(tk);
+function NowCard({ routine, now }) {
+  const hm = nowHM();
+  const blocks = blocksFor(routine, now);
+  if (!blocks.length) return (
+    <div className="nowcard">
+      <div className="now-what"><span className="lbl">O teu dia</span><span className="what">Ainda sem rotina</span></div>
+      <a className="btn soft" href="#configurar/rotina">Criar a rotina em 1 minuto</a>
+    </div>
+  );
+  const { cur, next } = currentAndNext(routine, now, hm);
+  const total = cur ? dur(cur.start, cur.end) : 0;
+  const gone = cur ? dur(cur.start, hm) : 0;
+  const left = cur ? Math.max(0, total - gone) : 0;
+  return (
+    <a className="nowcard" href="#rotina" style={{ textDecoration: "none", color: "inherit" }}>
+      <DayStrip blocks={blocks} hm={hm} />
+      <div className="now-line">
+        <div className="now-what"><span className="lbl">Agora</span><span className="what">{cur ? cur.label : "Tempo livre"}</span></div>
+        {cur && <div className="now-when"><span className="left num">{leftText(left)}</span><span className="until">até às {cur.end}</span></div>}
+      </div>
+      {cur && <div className="blockbar"><span style={{ width: Math.min(100, (gone / Math.max(1, total)) * 100) + "%" }} /></div>}
+      {next && <div className="now-next">A seguir, às <b className="num">{next.start}</b>: {next.label}</div>}
+    </a>
+  );
+}
 
-  const s = sums(monthTx);
-  const budget = (d.config && d.config.budget) || [];
-  const totalBudget = budget.reduce((a, b) => a + budgetAmount(b), 0);
-  const income = s.in || ((d.config && d.config.monthlyIncome) || 0);
-  const free = income - s.out - s.invest;
-  const left = daysIn(month) - today.getDate() + 1;
-  const fixed = fixedCats(d.config);
-  const spentToday = monthTx.filter(t => t.type === "out" && t.date === tk && !fixed.has(t.category)).reduce((a, t) => a + (Number(t.amount) || 0), 0);
-  const slept = d.sleep.find(x => x.date === tk);
-  const woToday = d.workouts.filter(w => w.date === tk);
+function WorkoutCard({ d, today }) {
+  const plan = (d.config && d.config.workoutPlan) || [];
   const gymDays = (d.config && d.config.gymDays) || [1, 2, 3, 4, 5];
-  const isGymDay = gymDays.includes(today.getDay());
-  const cn = currentAndNext(d.routine, today, hm);
-  const thisMon = mondayOf(today);
-  const lastReview = d.reviews.find(r => r.id === shiftDay(thisMon, -7));
-  const doing = d.media.filter(m => m.status === "doing");
+  const trained = d.workouts.some(w => w.date === today);
+  const dt = parseDay(today);
+  if (!plan.length || trained || !gymDays.includes(dt.getDay())) return null;
+  const idx = Math.max(0, nextPlanDay(plan, d.workouts));
+  const day = plan[idx];
+  const ups = (day.exercises || []).filter(e => suggestFor(d.workouts, e).up);
+  const gym = blocksFor(d.routine, dt).find(b => b.kind === "gym");
+  return (
+    <div className="workout-card">
+      <div className="wc-top">
+        <div><div className="wc-sub">Treino de hoje{gym ? ", às " + gym.start : ""}</div><div className="wc-name">{day.name}</div></div>
+        <Ico name="training" size={30} />
+      </div>
+      <div className="wc-ex">{(day.exercises || []).map(e => e.name).join(", ")}.</div>
+      {ups.length > 0 && <div className="wc-ex"><b>Sobe a carga:</b> {ups.map(e => e.name).join(", ")}.</div>}
+      <button type="button" className="btn lg" onClick={() => navigate("treinar/" + idx)}><Ico name="play" size={20} />Começar treino</button>
+    </div>
+  );
+}
 
-  const tasks = useMemo(() => d.tasks.filter(t => ["overdue", "today"].includes(bucket(t, tk))).sort((a, b) => (a.due || "").localeCompare(b.due || "")), [d.tasks, tk]);
-  const payments = upcomingPayments(d.config, d.debts, monthTx, tk);
+function SpendCard({ d, today, onQuick }) {
+  const pace = moneyPace(d.config, d.tx, today);
+  const f = monthForecast(d.config, d.tx, today);
+  const can = Math.max(0, pace.dailyAllowance - pace.spentToday);
+  return (
+    <div className="spend tone-money">
+      <div className="spend-top">
+        <div><div className="lbl">Podes gastar hoje</div><div className="big num"><CountUp value={can} format={v => money(v)} /></div></div>
+        <button type="button" className="btn money" onClick={() => onQuick("expense")}><Ico name="plus" size={18} />Gasto</button>
+      </div>
+      {pace.varBudget > 0 && (
+        <div className="track"><div className={"fill " + (pace.spent > pace.varBudget ? "bad" : "money")} style={{ width: Math.min(100, (pace.spent / pace.varBudget) * 100) + "%" }} /></div>
+      )}
+      <p className="spend-meta">
+        {pace.varBudget > 0 ? <>Gastaste {money(pace.spent)} de {money(pace.varBudget)} em gastos variáveis. </> : null}
+        {f.incomeExpected > 0 && (f.status === "over"
+          ? <>A este ritmo o mês fecha <b className="bad-text">{money(f.free)}</b>.</>
+          : <>Previsão para o fim do mês: sobram <b>{money(f.free)}</b>{f.savingsTarget ? " antes da poupança de " + money(f.savingsTarget) : ""}.</>)}
+      </p>
+    </div>
+  );
+}
 
-  // First-days-of-the-month checklist: disappears when everything is done.
-  const kickoff = [
-    { done: s.in > 0, label: "Registar o salário deste mês", act: () => onQuick("income") },
-    { done: missingFixed(d.config, monthTx).length === 0, label: "Lançar os gastos fixos", href: "#financas" },
-    { done: d.weights.some(w => w.date.slice(0, 7) === month), label: "Registar o peso de partida do mês", act: () => onQuick("weight") },
-    { done: !!(d.config && d.config.profile && d.config.profile.heightCm), label: "Preencher o perfil para as metas de calorias", href: "#ajustes" }
-  ];
-  const showKickoff = kickoff.some(k => !k.done) && today.getDate() <= 10;
+function FoodMini({ nut, onQuick }) {
+  const t = nut.targets;
+  if (!t) return (
+    <div className="food-mini tone-food"><p className="ink2">Com o teu perfil a app calcula as calorias e a proteína de cada dia.</p><a className="btn soft" href="#configurar/tu,corpo,comida">Calcular as minhas metas</a></div>
+  );
+  const left = t.kcal - nut.eaten.kcal;
+  return (
+    <button type="button" className="food-mini tone-food" onClick={() => onQuick("meal")} style={{ border: 0, textAlign: "left", color: "inherit", font: "inherit", cursor: "pointer" }}>
+      <div className="fm-top">
+        <Ring value={nut.eaten.kcal / t.kcal} tone="food" over={left < -100} size={86} stroke={10}>
+          <span style={{ textAlign: "center", lineHeight: 1.1 }}><b className="num" style={{ fontSize: 17, fontWeight: 800 }}>{num0(Math.abs(left))}</b><br /><span className="tiny muted">{left < 0 ? "a mais" : "kcal"}</span></span>
+        </Ring>
+        <div className="fm-nums">
+          <div className="fm-row"><div className="bar-top"><span>Proteína</span><span className="num">{num0(nut.eaten.protein)} / {t.protein} g</span></div><div className="track"><div className="fill food" style={{ width: Math.min(100, (nut.eaten.protein / t.protein) * 100) + "%" }} /></div></div>
+          <div className="fm-row"><div className="bar-top"><span>Água</span><span className="num">{num1(nut.waterMl / 1000)} / {num1(t.waterMl / 1000)} L</span></div><div className="track"><div className="fill sleep" style={{ width: Math.min(100, (nut.waterMl / t.waterMl) * 100) + "%" }} /></div></div>
+        </div>
+      </div>
+      <span className="small ink2">{nut.entries.length ? "Toca para registar a próxima refeição." : "Ainda nada registado hoje. Toca para começar."}</span>
+    </button>
+  );
+}
+
+export function Today({ onQuick, account }) {
+  const d = useData();
+  const toast = useToast();
+  const now = useClock();
+  const tk = todayKey();
+  const dt = parseDay(tk);
+  const nut = useDayNutrition(tk);
+  const [dismissed, dismiss] = useDismissed(tk);
+  const [busy, setBusy] = useState(null);
+  const cfg = d.config || {};
+  const name = cfg.profile && cfg.profile.name;
+
+  const rings = useMemo(() => dailyRings({ ...d, tx: d.tx }, tk), [d.config, d.tx, d.workouts, d.weights, d.sleep, d.foodLog, tk]);
+  const actions = useMemo(() => todayActions(d, now, { max: 6, dismissed }).filter(a => a.id !== "workout"), [d.config, d.tx, d.debts, d.sleep, d.weights, d.workouts, d.tasks, d.foodLog, d.reviews, d.routine, now, dismissed]);
+  const notes = useMemo(() => insights({ config: d.config, tx: d.tx, sleep: d.sleep, workouts: d.workouts, weights: d.weights, foodLog: d.foodLog }, tk).slice(0, 4), [d.config, d.tx, d.sleep, d.workouts, d.weights, d.foodLog, tk]);
+  const lastReview = d.reviews.find(r => r.id === shiftDay(mondayOf(dt), -7)) || d.reviews.find(r => r.id === mondayOf(dt));
+  const resume = hasActiveSession(d.user && d.user.uid);
+
+  async function act(a) {
+    const x = a.do || {};
+    if (x.type === "pay") {
+      setBusy(a.id);
+      const id = await d.add("transactions", paymentTx(x.due, tk));
+      setBusy(null);
+      if (id) toast(x.due.cat + ": " + money(x.due.amount) + " registado.");
+    } else if (x.type === "income") {
+      setBusy(a.id);
+      const id = await d.add("transactions", { type: "in", date: tk, month: tk.slice(0, 7), category: x.category, amount: x.amount, note: "" });
+      setBusy(null);
+      if (id) toast("Salário de " + money(x.amount) + " registado.");
+    } else if (x.type === "sleep") {
+      if (x.hours) { if (await d.save("sleep/" + tk, { date: tk, month: tk.slice(0, 7), hours: x.hours })) toast("Sono registado: " + num1(x.hours) + " h. Toca em Sono para corrigir.") }
+      else onQuick("sleep");
+    } else if (x.type === "weight") onQuick("weight");
+    else if (x.type === "workout") navigate("treinar/" + x.planDay);
+    else if (x.type === "task-done") {
+      const t = d.tasks.find(y => y.id === x.id);
+      if (t && await d.patch("tasks/" + t.id, completion(t, tk))) toast("Tarefa feita.");
+    } else if (x.type === "tasks") navigate("tarefas");
+    else if (x.type === "food" || x.type === "protein") onQuick("meal");
+    else if (x.type === "review") navigate("semana");
+  }
+
+  function pickRing(r) {
+    if (r.id === "train") navigate(rings[0].value >= 1 ? "saude" : "treinar");
+    else if (r.id === "food") onQuick("meal");
+    else if (r.id === "money") onQuick("expense");
+    else onQuick("sleep");
+  }
 
   return (
-    <>
-      <div className="pagehead">
-        <div><p className="muted small kicker">{WEEKDAYS_LONG[today.getDay()]}</p><h1>{today.getDate()} de {MONTHS[today.getMonth()]}</h1></div>
+    <div className="today">
+      <div className="today-head">
+        <div className="th-date">
+          <div>
+            <span className="wd">{WEEKDAYS_LONG[dt.getDay()]}{name ? ", " + name : ""}</span>
+            <h1>{dt.getDate()} {MONTHS[dt.getMonth()]}</h1>
+          </div>
+        </div>
+        {lastReview && lastReview.focus && <p className="th-focus">Foco da semana: <b>{lastReview.focus}</b></p>}
       </div>
 
-      {today.getDay() === 0
-        ? <div className="note"><strong>Hoje é dia de revisão semanal.</strong> <a href="#semana">Abrir a revisão</a> e escolher o foco da próxima semana.</div>
-        : lastReview && lastReview.focus && <div className="note"><strong>Foco desta semana:</strong> {lastReview.focus}</div>}
-
-      {showKickoff && (
-        <Card title={"Arranque de " + MONTHS[today.getMonth()]} aside={kickoff.filter(k => k.done).length + " / " + kickoff.length} className="accent-border">
-          <div className="checklist">
-            {kickoff.map(k => (
-              <div key={k.label} className={"check-item" + (k.done ? " done" : "")}>
-                <span className="box" aria-hidden="true" />
-                {k.done ? <span>{k.label}</span> : k.href ? <a href={k.href}>{k.label}</a> : <button className="linklike" onClick={k.act}>{k.label}</button>}
-              </div>
-            ))}
-          </div>
-        </Card>
+      {!cfg.setupVersion && (
+        <div className="setup-invite">
+          <h2>Configura a GoodLife à tua medida</h2>
+          <p>Umas perguntas rápidas sobre o corpo, o treino, o dinheiro e a rotina. A app recalcula metas, plano e orçamento. O que já tens fica pré-preenchido.</p>
+          <a className="btn" href="#configurar">Começar</a>
+        </div>
       )}
 
-      <div className="grid">
-        <Card title="Agora" aside={hm}>
-          {!d.routine ? <Empty>Sem rotina definida. Cria uma em Rotina.</Empty> : (
+      {resume && <a className="resume" href="#treinar"><span><Ico name="training" size={20} /> Treino a decorrer</span><span>Continuar</span></a>}
+
+      <NowCard routine={d.routine} now={now} />
+      <DayRings rings={rings} onPick={pickRing} />
+
+      <div className="today-cols">
+        <div className="today" style={{ gap: 14 }}>
+          {actions.length > 0 && (
             <>
-              {cn.cur ? <div className="now"><span className="muted small num">{cn.cur.start}–{cn.cur.end}</span><span className="label">{cn.cur.label}</span></div>
-                : <div className="now"><span className="label">Tempo livre</span></div>}
-              {cn.next && <div className="next">A seguir, às <span className="num">{cn.next.start}</span>: {cn.next.label}</div>}
+              <div className="sec-title"><h2>Para fazer</h2></div>
+              <div className="actions">
+                {actions.map(a => <ActionCard key={a.id} a={a} busy={busy === a.id} onDo={act} onDismiss={x => dismiss(x.id)} />)}
+              </div>
             </>
           )}
-          <a href="#rotina" className="small">Ver a rotina completa</a>
-        </Card>
-
-        <Card title="Alimentação" aside={<a href="#nutricao">Diário</a>}>
-          {nut.targets ? (
-            <div className="ring-row">
-              <Ring value={nut.eaten.kcal} max={nut.targets.kcal} label={num0(Math.max(0, nut.targets.kcal - nut.eaten.kcal))} sub={nut.eaten.kcal > nut.targets.kcal ? "kcal acima" : "kcal restantes"} size={118} />
-              <div className="bars" style={{ flex: 1 }}>
-                <Bar label="Proteína" right={num0(nut.eaten.protein) + " / " + nut.targets.protein + " g"} value={nut.eaten.protein} max={nut.targets.protein} tone="good" />
-                <Bar label="Hidratos" right={num0(nut.eaten.carbs) + " / " + nut.targets.carbs + " g"} value={nut.eaten.carbs} max={nut.targets.carbs} tone={nut.eaten.carbs > nut.targets.carbs ? "bad" : "warn"} />
-                <Bar label="Gordura" right={num0(nut.eaten.fat) + " / " + nut.targets.fat + " g"} value={nut.eaten.fat} max={nut.targets.fat} tone="accent" />
+          <WorkoutCard d={d} today={tk} />
+          {notes.length > 0 && (
+            <>
+              <div className="sec-title"><h2>Observações</h2></div>
+              <div className="insights">
+                {notes.map(n => (
+                  <a key={n.id} className={"insight " + n.tone} href={"#" + (n.hash || "hoje")}>
+                    <span className="dot" aria-hidden="true" />
+                    <span><b>{n.title}</b><span>{n.text}</span></span>
+                  </a>
+                ))}
               </div>
-            </div>
-          ) : <Empty>Preenche o perfil em <a href="#ajustes">Ajustes</a> e regista um peso para veres a tua meta diária.</Empty>}
-          <button className="btn primary" onClick={() => onQuick("meal")}>Registar refeição</button>
-        </Card>
-      </div>
-
-      {(tasks.length > 0 || payments.length > 0) && (
-        <Card title="Para hoje" aside={<a href="#tarefas">Tarefas</a>}>
-          {payments.length > 0 && (
-            <div className="list">
-              {payments.map(p => (
-                <div className="li" key={p.name}>
-                  <div className="main">{p.name} <span className="muted small">· {p.inDays < 0 ? "em atraso" : p.inDays === 0 ? "vence hoje" : "daqui a " + p.inDays + " dia" + (p.inDays > 1 ? "s" : "")}</span></div>
-                  <span className="num">{money(p.amount)}</span>
-                </div>
-              ))}
-            </div>
+            </>
           )}
-          {tasks.length > 0 && <div className="list">{tasks.map(t => <TaskRow key={t.id} task={t} />)}</div>}
-        </Card>
-      )}
-
-      <Card title="Hoje até agora">
-        <div className="tiles">
-          <Tile label="Treino" tone={woToday.length ? "good" : ""} value={<span className="v-sm">{woToday.length ? woToday.map(w => w.name).join(" + ") : isGymDay ? "Por registar" : "Descanso"}</span>}>
-            {!woToday.length && isGymDay && <a href="#saude" className="small">Registar treino</a>}
-          </Tile>
-          <Tile label="Sono" tone={slept ? (slept.hours >= 7 ? "good" : "bad") : ""} value={<span className="v-sm">{slept ? num1(slept.hours) + " h" : "Por registar"}</span>}>
-            {!slept && <button className="linklike small" onClick={() => onQuick("sleep")}>Registar sono</button>}
-          </Tile>
-          <Tile label="Gastos do dia (sem fixos)" tone={spentToday ? "" : "good"} value={<span className="v-sm">{spentToday ? money(spentToday) : "Nenhum até agora"}</span>} />
         </div>
-        <WaterButtons date={tk} target={nut.targets && nut.targets.waterMl} />
-      </Card>
-
-      <div className="grid">
-        <Card title="Dinheiro este mês" aside={"faltam " + left + " dias"}>
-          <div className="tiles two">
-            <Tile label="Gasto" tone="bad" value={money(s.out)} />
-            <Tile label={"Sobra" + (s.in ? "" : " prevista")} tone={free >= 0 ? "good" : "bad"} value={money(free)} />
-          </div>
-          {totalBudget > 0 && <Bar label="Orçamento de gastos" right={money(s.out) + " / " + money(totalBudget)} value={s.out} max={totalBudget} tone={budgetClass(s.out, totalBudget)} />}
-          <button className="btn" onClick={() => onQuick("expense")}>Registar gasto</button>
-        </Card>
-        <Card title="A decorrer" aside={<a href="#biblioteca">Biblioteca</a>}>
-          {!doing.length ? <Empty>Nada a decorrer. Junta o livro, jogo ou série atual na Biblioteca.</Empty> : (
-            <div className="list">{doing.slice(0, 5).map(m => <div className="li" key={m.id}><div className="main">{m.title}{m.detail && <span className="muted small"> · {m.detail}</span>}</div><Pill tone="invest">{mediaTypeLabel(m.type)}</Pill></div>)}</div>
-          )}
-        </Card>
+        <div className="today" style={{ gap: 14 }}>
+          <SpendCard d={d} today={tk} onQuick={onQuick} />
+          <FoodMini nut={nut} onQuick={onQuick} />
+        </div>
       </div>
-    </>
+    </div>
   );
 }

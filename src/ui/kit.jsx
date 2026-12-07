@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { monthLabel, shiftMonth } from "../lib/dates.js";
 import { pushBack } from "../native/bridge.js";
 import { pct } from "../lib/format.js";
+import { Ico } from "./icons.jsx";
 
 export function Card({ title, aside, children, className = "", style }) {
   return (
@@ -99,22 +100,25 @@ export function Stars({ value = 0, onChange, label }) {
 export const Empty = ({ children }) => <p className="empty">{children}</p>;
 
 /** Bottom sheet on phones, centered dialog on wide screens. */
-export function Sheet({ open, onClose, title, children }) {
+export function Sheet({ open, onClose, title, children, focusFirst = false }) {
   const ref = useRef(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
     if (!open) return;
-    const onKey = e => { if (e.key === "Escape") onClose() };
+    const onKey = e => { if (e.key === "Escape") closeRef.current() };
     document.addEventListener("keydown", onKey);
-    const popBack = pushBack(onClose);
-    const first = ref.current && ref.current.querySelector("input,select,textarea,button:not(.sheet-close)");
-    if (first) setTimeout(() => first.focus(), 30);
+    const popBack = pushBack(() => closeRef.current());
+    // On phones, focusing a field opens the keyboard over the sheet, so only forms ask for it.
+    const first = focusFirst && ref.current && ref.current.querySelector("input,select,textarea");
+    setTimeout(() => (first || ref.current) && (first || ref.current).focus({ preventScroll: true }), 30);
     return () => { document.removeEventListener("keydown", onKey); popBack() };
-  }, [open, onClose]);
+  }, [open]);
   if (!open) return null;
   return (
     <div className="sheet-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={title} ref={ref}>
-        <div className="sheet-head"><h2>{title}</h2><button className="btn icon sheet-close" onClick={onClose} aria-label="Fechar">✕</button></div>
+      <div className="sheet" role="dialog" aria-modal="true" aria-label={title} ref={ref} tabIndex={-1}>
+        <div className="sheet-head"><h2>{title}</h2><button className="btn ghost icon sheet-close" onClick={onClose} aria-label="Fechar"><Ico name="close" /></button></div>
         <div className="sheet-body">{children}</div>
       </div>
     </div>

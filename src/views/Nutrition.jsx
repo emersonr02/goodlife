@@ -3,6 +3,10 @@ import { useData } from "../data/DataContext.jsx";
 import { useDayNutrition } from "../data/hooks.js";
 import { useToast } from "../ui/Toast.jsx";
 import { Bar, Card, Chips, DeleteButton, Empty, Field, NumInput, PageHead, Sheet, Tile } from "../ui/kit.jsx";
+import { ChipSelect, Stepper } from "../ui/controls.jsx";
+import { Ico } from "../ui/icons.jsx";
+import { FOODS, searchLocalFoods, proteinOptions } from "../catalog/foods.js";
+import { mealTemplates, lastMeal } from "../lib/meals.js";
 import { Ring } from "../ui/charts.jsx";
 import { WaterButtons } from "./forms.jsx";
 import { MEALS, mealForHour, mealLabel, portion, searchFoods, foodByBarcode, dailyTargets, totals } from "../lib/nutrition.js";
@@ -44,36 +48,37 @@ function Scanner({ onCode }) {
 function PortionStep({ food, meal, date, onBack, onDone }) {
   const d = useData();
   const toast = useToast();
-  const [grams, setGrams] = useState(String(food.lastGrams || food.servingGrams || 100));
+  const lib = d.foods.find(x => x.id === foodKey(food));
+  const portions = (food.portions || []).filter(p => p.grams > 0);
+  const firstGrams = (lib && lib.lastGrams) || food.lastGrams || (portions[0] && portions[0].grams) || food.servingGrams || 100;
+  const [grams, setGrams] = useState(Number(firstGrams));
   const [m, setM] = useState(meal);
-  const n = portion(food.per100, toNum(grams));
+  const n = portion(food.per100, grams);
   async function add() {
-    const g = toNum(grams);
-    if (!(g > 0)) return toast("Indica a quantidade.");
-    const id = await d.add("foodLog", { date, meal: m, name: food.name, brand: food.brand || "", grams: g, ...n, foodId: foodKey(food) });
+    if (!(grams > 0)) return toast("Indica a quantidade.");
+    const id = await d.add("foodLog", { date, meal: m, name: food.name, brand: food.brand || "", grams, ...n, foodId: foodKey(food) });
     if (!id) return;
-    const lib = d.foods.find(x => x.id === foodKey(food));
-    d.save("foods/" + foodKey(food), { name: food.name, brand: food.brand || "", barcode: food.barcode || "", per100: food.per100, servingGrams: food.servingGrams || null,
-      favorite: !!(lib && lib.favorite), uses: ((lib && lib.uses) || 0) + 1, lastGrams: g, lastUsed: date, source: food.source || "manual" });
-    toast(food.name + " adicionado ao " + mealLabel(m).toLowerCase() + ".");
+    d.save("foods/" + foodKey(food), { name: food.name, brand: food.brand || "", barcode: food.barcode || "", per100: food.per100, servingGrams: food.servingGrams || (portions[0] && portions[0].grams) || null,
+      portions, favorite: !!(lib && lib.favorite), uses: ((lib && lib.uses) || 0) + 1, lastGrams: grams, lastUsed: date, source: food.source || "manual" });
+    toast(food.name + " no " + mealLabel(m).toLowerCase() + ": " + n.kcal + " kcal, " + num0(n.protein) + " g de proteína.");
     onDone();
   }
   return (
-    <div className="f">
-      <div><strong>{food.name}</strong>{food.brand && <span className="muted"> · {food.brand}</span>}</div>
-      <div className="muted small">Por 100 g: {food.per100.kcal} kcal · P {num1(food.per100.protein)} · H {num1(food.per100.carbs)} · G {num1(food.per100.fat)}</div>
-      <div className="row">
-        <Field label="Quantidade (g ou ml)"><NumInput step="1" min="1" value={grams} onChange={setGrams} /></Field>
-        <Field label="Refeição"><select value={m} onChange={e => setM(e.target.value)}>{MEALS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+    <div className="sheet-body">
+      <div>
+        <h3 style={{ fontSize: 20, fontStretch: "110%", fontWeight: 780 }}>{food.name}</h3>
+        <p className="muted small">{food.brand ? food.brand + ". " : ""}Por 100 g: {food.per100.kcal} kcal, {num1(food.per100.protein)} g de proteína.</p>
       </div>
-      {food.servingGrams && <div className="subtabs">{[0.5, 1, 2].map(f => <button key={f} type="button" onClick={() => setGrams(String(Math.round(food.servingGrams * f)))}>{f === 1 ? "1 porção" : f + " porções"} ({Math.round(food.servingGrams * f)} g)</button>)}</div>}
-      <div className="tiles">
-        <Tile label="Energia" value={n.kcal + " kcal"} tone="accent" />
-        <Tile label="Proteína" value={num1(n.protein) + " g"} tone="good" />
-        <Tile label="Hidratos" value={num1(n.carbs) + " g"} tone="warn" />
-        <Tile label="Gordura" value={num1(n.fat) + " g"} tone="calm" />
-      </div>
-      <div className="inline-form"><button className="btn primary" onClick={add}>Adicionar</button><button className="btn" onClick={onBack}>Voltar</button></div>
+      {portions.length > 0 && (
+        <div className="portion-chips" role="group" aria-label="Porções">
+          {portions.map(p => <button key={p.label} type="button" aria-pressed={grams === p.grams} onClick={() => setGrams(p.grams)}>{p.label} <span className="muted">({p.grams} g)</span></button>)}
+        </div>
+      )}
+      <Stepper label="Quantidade" unit="g" value={grams} onChange={setGrams} min={1} max={2000} step={grams >= 100 ? 10 : 5} />
+      <div className="macro-line"><span><b className="num">{n.kcal}</b> kcal</span><span><b className="num">{num1(n.protein)}</b> g proteína</span><span><b className="num">{num1(n.carbs)}</b> g hidratos</span><span><b className="num">{num1(n.fat)}</b> g gordura</span></div>
+      <ChipSelect label="Refeição" small value={m} onChange={setM} options={MEALS.map(([k, l]) => [k, l])} />
+      <button type="button" className="btn food lg block" onClick={add}>Adicionar</button>
+      <button type="button" className="btn ghost" onClick={onBack}>Escolher outro</button>
     </div>
   );
 }
@@ -89,7 +94,7 @@ function ManualFood({ onPick }) {
       onPick({ name: f.name.trim(), brand: "", per100: { kcal: Math.round(toNum(f.kcal)), protein: round2(toNum(f.protein)), carbs: round2(toNum(f.carbs)), fat: round2(toNum(f.fat)) }, servingGrams: toNum(f.servingGrams) || null, source: "manual" });
     }}>
       <Field label="Nome" wide><input type="text" required maxLength={80} value={f.name} onChange={e => set("name", e.target.value)} placeholder="ex.: Sopa de legumes da mãe" /></Field>
-      <p className="muted small" style={{ margin: 0 }}>Valores por 100 g (vêm no rótulo, na coluna "por 100 g").</p>
+      <p className="muted small" style={{ margin: 0 }}>Valores por 100 g, como vêm no rótulo.</p>
       <div className="row">
         <Field label="kcal"><NumInput step="1" min="0" required value={f.kcal} onChange={v => set("kcal", v)} /></Field>
         <Field label="Proteína (g)"><NumInput step="0.1" min="0" value={f.protein} onChange={v => set("protein", v)} /></Field>
@@ -102,57 +107,106 @@ function ManualFood({ onPick }) {
   );
 }
 
-export function FoodPicker({ date = todayKey(), meal = mealForHour(), onDone }) {
+/** Food search: the user's foods and the Portuguese catalogue first (instant, offline), then Open Food Facts. */
+export function FoodPicker({ date = todayKey(), meal: initialMeal = mealForHour(), onDone }) {
   const d = useData();
+  const toast = useToast();
+  const [meal, setMeal] = useState(initialMeal);
   const [tab, setTab] = useState("search");
   const [q, setQ] = useState("");
   const [results, setResults] = useState([]);
   const [status, setStatus] = useState("");
   const [picked, setPicked] = useState(null);
   const [code, setCode] = useState("");
-  const recent = useMemo(() => d.foods.slice().sort((a, b) => (b.favorite - a.favorite) || ((b.uses || 0) - (a.uses || 0))).slice(0, 30), [d.foods]);
-  const localHits = q.trim().length >= 2 ? d.foods.filter(f => (f.name + " " + (f.brand || "")).toLowerCase().includes(q.trim().toLowerCase())).slice(0, 8) : [];
+  const nut = useDayNutrition(date);
+  const mine = useMemo(() => d.foods.map(f => ({ ...f, id: f.id })), [d.foods]);
+  const local = useMemo(() => {
+    if (q.trim().length < 2) return [];
+    const seen = new Set();
+    return searchLocalFoods(q, [...mine, ...FOODS], 14).filter(f => { const k = f.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true });
+  }, [q, mine]);
+  const templates = useMemo(() => mealTemplates(d.foodLog, { today: date, meal, limit: 3 }), [d.foodLog, date, meal]);
+  const yesterday = useMemo(() => lastMeal(d.foodLog, meal, date), [d.foodLog, meal, date]);
+  const t = nut.targets;
+  const missing = t ? Math.round(t.protein - nut.eaten.protein) : 0;
+  const gap = useMemo(() => (t && missing > 15 ? proteinOptions(Math.min(missing, 40), mine, 4) : []), [t, missing, mine]);
+  const recent = useMemo(() => mine.slice().sort((a, b) => (b.favorite - a.favorite) || String(b.lastUsed || "").localeCompare(String(a.lastUsed || "")) || ((b.uses || 0) - (a.uses || 0))).slice(0, 12), [mine]);
 
   useEffect(() => {
     if (tab !== "search" || q.trim().length < 3) { setResults([]); setStatus(""); return }
     const ctrl = new AbortController();
-    const t = setTimeout(async () => {
-      setStatus("A procurar…");
-      try { const r = await searchFoods(q.trim(), ctrl.signal); setResults(r); setStatus(r.length ? "" : "Nada encontrado. Experimenta outro nome ou cria à mão.") }
-      catch (e) { if (e.name !== "AbortError") setStatus("Sem ligação à base de alimentos. Usa os teus alimentos ou cria à mão.") }
-    }, 450);
-    return () => { clearTimeout(t); ctrl.abort() };
+    const tm = setTimeout(async () => {
+      setStatus("A procurar mais alimentos…");
+      try { const r = await searchFoods(q.trim(), ctrl.signal); setResults(r); setStatus(r.length ? "" : local.length ? "" : "Nada encontrado. Experimenta outro nome ou cria à mão.") }
+      catch (e) { if (e.name !== "AbortError") setStatus(local.length ? "" : "Sem ligação. Usa os alimentos da lista ou cria à mão.") }
+    }, 600);
+    return () => { clearTimeout(tm); ctrl.abort() };
   }, [q, tab]);
 
+  async function addAll(items, label) {
+    for (const it of items) { if (!(await d.add("foodLog", { ...it, date, meal }))) return }
+    const tot = totals(items);
+    toast(label + ": " + num0(tot.kcal) + " kcal, " + num0(tot.protein) + " g de proteína.");
+    onDone && onDone();
+  }
   async function lookup(c) {
     const codeStr = String(c).trim();
     if (!codeStr) return;
-    const local = d.foods.find(f => f.barcode === codeStr);
-    if (local) { setPicked(local); return }
+    const found = d.foods.find(f => f.barcode === codeStr);
+    if (found) { setPicked(found); return }
     setStatus("A procurar o código " + codeStr + "…");
-    try { const f = await foodByBarcode(codeStr); if (f) { setStatus(""); setPicked(f) } else setStatus("Produto não encontrado. Cria-o à mão — fica guardado para a próxima.") }
+    try { const f = await foodByBarcode(codeStr); if (f) { setStatus(""); setPicked(f) } else setStatus("Produto não encontrado. Cria-o à mão e fica guardado para a próxima.") }
     catch (_) { setStatus("Sem ligação. Tenta de novo ou cria à mão.") }
   }
 
   if (picked) return <PortionStep food={picked} meal={meal} date={date} onBack={() => setPicked(null)} onDone={onDone} />;
   const Row = ({ f }) => (
     <button type="button" className="food-row" onClick={() => setPicked(f)}>
-      <span className="main"><span>{f.favorite ? "★ " : ""}{f.name}</span>{f.brand && <span className="muted small"> · {f.brand}</span>}</span>
-      <span className="muted small num">{f.per100.kcal} kcal/100 g</span>
+      <span className="main"><span>{f.favorite ? "★ " : ""}{f.name}</span>{f.brand && <span className="muted small"> {f.brand}</span>}</span>
+      <span className="muted small num">{f.per100.kcal} kcal</span>
     </button>
   );
   return (
-    <div className="f">
-      <Chips label="Como procurar" value={tab} onChange={setTab} options={[["search", "Pesquisar"], ["mine", "Os meus"], ["barcode", "Código de barras"], ["manual", "Criar"]]} />
+    <div className="sheet-body">
+      <ChipSelect label="Refeição" small value={meal} onChange={setMeal} options={MEALS.map(([k, l]) => [k, l])} />
+      <div className="seg" role="group" aria-label="Como procurar">
+        {[["search", "Procurar"], ["barcode", "Código"], ["manual", "Criar"]].map(([k, l]) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>)}
+      </div>
       {tab === "search" && (
         <>
-          <Field label="Alimento" wide><input type="search" autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="ex.: iogurte grego, frango, Mimosa" /></Field>
-          {localHits.length > 0 && <div className="food-list"><div className="muted small">Os teus alimentos</div>{localHits.map(f => <Row key={f.id} f={f} />)}</div>}
-          {status && <p className="muted small">{status}</p>}
-          {results.length > 0 && <div className="food-list"><div className="muted small">Open Food Facts</div>{results.map((f, i) => <Row key={(f.barcode || f.name) + i} f={f} />)}</div>}
+          <input className="input" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Frango, ovos, iogurte grego…" aria-label="Procurar alimento" />
+          {q.trim().length < 2 ? (
+            <>
+              {templates.map(tp => (
+                <button key={tp.label} type="button" className="tmpl" onClick={() => addAll(tp.items, mealLabel(meal) + " habitual")}>
+                  <span><b>{mealLabel(meal)} habitual</b><span>{tp.label}. {tp.kcal} kcal, {tp.protein} g de proteína.</span></span>
+                  <span className="add"><Ico name="plus" size={20} /></span>
+                </button>
+              ))}
+              {yesterday && !templates.some(tp => tp.lastDate === yesterday.date) && (
+                <button type="button" className="tmpl" onClick={() => addAll(yesterday.items, mealLabel(meal) + " repetido")}>
+                  <span><b>Repetir o de {yesterday.date === shiftDay(date, -1) ? "ontem" : "dia " + Number(yesterday.date.slice(8))}</b><span>{yesterday.items.map(i => i.name).join(" + ")}. {yesterday.kcal} kcal.</span></span>
+                  <span className="add"><Ico name="plus" size={20} /></span>
+                </button>
+              )}
+              {gap.length > 0 && (
+                <>
+                  <p className="food-sec">Faltam {missing} g de proteína hoje</p>
+                  <div className="food-list">{gap.map(o => <Row key={"g" + o.food.id} f={{ ...o.food, lastGrams: o.portion ? o.portion.grams : o.grams }} />)}</div>
+                </>
+              )}
+              {recent.length > 0 && <><p className="food-sec">Os teus alimentos</p><div className="food-list">{recent.map(f => <Row key={f.id} f={f} />)}</div></>}
+              {!recent.length && !templates.length && <p className="muted small">Escreve o nome do alimento. A lista portuguesa responde logo, mesmo sem rede.</p>}
+            </>
+          ) : (
+            <>
+              {local.length > 0 && <div className="food-list">{local.map(f => <Row key={f.id} f={f} />)}</div>}
+              {status && <p className="muted small">{status}</p>}
+              {results.length > 0 && <><p className="food-sec">Marcas e produtos (Open Food Facts)</p><div className="food-list">{results.map((f, i) => <Row key={(f.barcode || f.name) + i} f={f} />)}</div></>}
+            </>
+          )}
         </>
       )}
-      {tab === "mine" && (recent.length ? <div className="food-list">{recent.map(f => <Row key={f.id} f={f} />)}</div> : <Empty>Os alimentos que registas ficam guardados aqui.</Empty>)}
       {tab === "barcode" && (
         <>
           <Scanner onCode={c => { setCode(c); lookup(c) }} />

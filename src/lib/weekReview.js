@@ -1,23 +1,26 @@
 // Sunday review, pre-filled: the week in numbers, what went well, what to adjust,
 // and a suggested focus for the next week.
-import { daysIn, parseDay, shiftDay } from "./dates.js";
+import { daysIn, parseDay, shiftDay, todayKey } from "./dates.js";
 import { budgetAmount, fixedCats } from "./finance.js";
 import { dailyTargets, totals } from "./nutrition.js";
 import { money, num0, num1 } from "./format.js";
 
 const sum = (arr, f) => arr.reduce((a, x) => a + (Number(f(x)) || 0), 0);
 
-export function weekSummary(d, weekStart) {
-  const days = Array.from({ length: 7 }, (_, i) => shiftDay(weekStart, i));
-  const end = days[6];
+export function weekSummary(d, weekStart, today = todayKey()) {
+  const all = Array.from({ length: 7 }, (_, i) => shiftDay(weekStart, i));
+  const weekEnd = all[6];
+  // A week still running is judged on the days that already happened.
+  const end = today < weekEnd ? today : weekEnd;
+  const days = all.filter(k => k <= end);
   const inWeek = k => k >= weekStart && k <= end;
   const cfg = d.config || {};
   const profile = cfg.profile;
 
   // training
   const gymDays = cfg.gymDays || [1, 2, 3, 4, 5];
-  const planned = days.filter(k => gymDays.includes(parseDay(k).getDay())).length;
   const trainDates = new Set(d.workouts.filter(w => inWeek(w.date)).map(w => w.date));
+  const planned = days.filter(k => gymDays.includes(parseDay(k).getDay()) && (k < today || trainDates.has(k))).length;
   const train = { done: trainDates.size, planned };
 
   // sleep
@@ -28,7 +31,7 @@ export function weekSummary(d, weekStart) {
   const fixed = fixedCats(cfg);
   const out = d.tx.filter(t => t.type === "out" && inWeek(t.date) && !fixed.has(t.category));
   const varBudget = sum((cfg.budget || []).filter(b => !b.fixed), budgetAmount);
-  const weekBudget = (varBudget * 7) / daysIn(weekStart.slice(0, 7));
+  const weekBudget = (varBudget * Math.max(1, days.length)) / daysIn(weekStart.slice(0, 7));
   const byCat = {};
   for (const t of out) byCat[t.category] = (byCat[t.category] || 0) + Number(t.amount || 0);
   const top = Object.entries(byCat).sort((a, b) => b[1] - a[1])[0] || null;
@@ -53,7 +56,7 @@ export function weekSummary(d, weekStart) {
   const good = [], fix = [];
   if (planned) (train.done >= planned ? good : train.done < planned - 1 ? fix : good).push(train.done >= planned ? "Treinaste todos os " + planned + " dias previstos." : "Treinaste " + train.done + " de " + planned + " dias.");
   if (sleep.nights >= 4) (sleep.avg >= 7 ? good : fix).push("Dormiste em média " + num1(sleep.avg) + " h" + (sleep.short ? " (" + sleep.short + " noites abaixo de 7 h)." : "."));
-  if (varBudget) (money_.spent <= weekBudget ? good : fix).push("Gastaste " + money(money_.spent) + " em gastos variáveis, para " + money(weekBudget) + " previstos por semana." + (money_.spent > weekBudget && top ? " O maior foi " + top[0] + "." : ""));
+  if (varBudget && (money_.spent > 0 || days.length >= 5)) (money_.spent <= weekBudget ? good : fix).push("Gastaste " + money(money_.spent) + " em gastos variáveis, para " + money(weekBudget) + " previstos" + (days.length < 7 ? " até agora." : " na semana.") + (money_.spent > weekBudget && top ? " O maior foi " + top[0] + "." : ""));
   if (food.days >= 3 && food.proteinTarget) (food.protein >= food.proteinTarget * 0.9 ? good : fix).push("Proteína: média de " + num0(food.protein) + " g para " + food.proteinTarget + " g.");
   if (weight.change !== null && profile && profile.goal === "lose") {
     if (weight.change < 0) good.push("Perdeste " + num1(-weight.change) + " kg.");
@@ -73,5 +76,5 @@ export function weekSummary(d, weekStart) {
   else if (tasks.overdue) focus = "Pôr em dia as tarefas atrasadas.";
   else focus = "Manter o ritmo desta semana.";
 
-  return { weekStart, weekEnd: end, train, sleep, money: money_, weight, food, tasks, good, fix, focus };
+  return { weekStart, weekEnd, daysCounted: days.length, train, sleep, money: money_, weight, food, tasks, good, fix, focus };
 }

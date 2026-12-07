@@ -18,7 +18,7 @@ function Item({ tone, icon, title, children }) {
 
 export function SummaryStep({ a, ctx, preview, commit, saving, run }) {
   const d = ctx.d;
-  const year = String(new Date().getFullYear());
+  const year = preview && preview.goals[0] ? String(preview.goals[0].year) : String(new Date().getFullYear());
   const fresh = useMemo(() => (preview ? preview.goals.filter(g => !d.goals.some(x => x.kind === g.kind && String(x.year) === String(g.year || year))) : []), [preview, d.goals]);
   const [chosen, setChosen] = useState(() => fresh.map(g => g.title));
   if (!preview) return null;

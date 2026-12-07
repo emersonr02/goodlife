@@ -9,6 +9,8 @@ import { ACTIVITY, dailyTargets } from "../lib/nutrition.js";
 import { downloadJson, exportAll, importAll } from "../lib/backup.js";
 import { NOTIFICATION_KINDS, notificationPrefs } from "../native/notifications.js";
 import { isNative } from "../native/bridge.js";
+import { SECTIONS } from "./setup/SetupFlow.jsx";
+import { Ico } from "../ui/icons.jsx";
 
 const APK_URL = "https://github.com/emersonr02/goodlife/releases/latest";
 
@@ -68,6 +70,17 @@ function Notifications({ c, set }) {
   );
 }
 
+function GuidedSetup() {
+  return (
+    <Card title="Configuração guiada" aside="pré-preenchida com o que já tens">
+      <p className="muted small">Responde de novo só à parte que mudou. A app recalcula metas, plano, orçamento ou rotina.</p>
+      <div className="more-grid">
+        {SECTIONS.map(([id, label, icon]) => <a key={id} className="more-item" href={"#configurar/" + id}><Ico name={icon} />{label}</a>)}
+      </div>
+    </Card>
+  );
+}
+
 const DEFICITS = [[0, "Manter o peso"], [250, "Perder devagar (~0,25 kg/semana)"], [500, "Perder (~0,5 kg/semana)"], [750, "Perder depressa (~0,75 kg/semana)"]];
 const CARBS = [[0.2, "Baixo em hidratos (20%)"], [0.3, "Moderado (30%)"], [0.45, "Normal (45%)"]];
 
@@ -87,7 +100,7 @@ function Profile({ c, set }) {
         <Field label="Sexo"><select value={p.sex || "m"} onChange={e => setP("sex", e.target.value)}><option value="m">Masculino</option><option value="f">Feminino</option></select></Field>
         <Field label="Data de nascimento"><input type="date" value={p.birthDate || ""} onChange={e => setP("birthDate", e.target.value)} /></Field>
         <Field label="Altura (cm)"><NumInput step="1" min="120" max="230" value={p.heightCm} onChange={v => setP("heightCm", v)} /></Field>
-        <Field label="Peso alvo (kg)"><NumInput step="0.5" min="30" value={p.goalWeight} onChange={v => setP("goalWeight", v)} /></Field>
+        <Field label="Peso-alvo (kg)"><NumInput step="0.5" min="30" value={p.targetKg ?? p.goalWeight} onChange={v => set("profile", { ...p, targetKg: v, goalWeight: v })} /></Field>
       </div>
       <div className="row">
         <Field label="Atividade no dia a dia (sem o treino)"><select value={p.activity || 1.35} onChange={e => setP("activity", Number(e.target.value))}>{ACTIVITY.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
@@ -95,7 +108,7 @@ function Profile({ c, set }) {
         <Field label="Hidratos"><select value={p.carbShare ?? 0.3} onChange={e => setP("carbShare", Number(e.target.value))}>{CARBS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
         <Field label="Proteína (g por kg)"><NumInput step="0.1" min="1" max="3" value={p.proteinPerKg ?? 2} onChange={v => setP("proteinPerKg", v)} /></Field>
       </div>
-      {t ? <p className="sumline good" style={{ margin: 0 }}>Com {w.kg} kg: metabolismo em repouso {num0(t.bmr)} kcal, gasto sem treino {num0(t.base)} kcal. Meta num dia sem treino: <strong>{num0(t.kcal)} kcal</strong> · proteína {t.protein} g · hidratos {t.carbs} g · gordura {t.fat} g · água {(t.waterMl / 1000).toFixed(1).replace(".", ",")} L. Nos dias de treino a meta sobe com as calorias do treino.</p>
+      {t ? <p className="sumline good" style={{ margin: 0 }}>Com {w.kg} kg: metabolismo em repouso {num0(t.bmr)} kcal, gasto sem treino {num0(t.base)} kcal. Meta num dia sem treino: <strong>{num0(t.kcal)} kcal</strong>, proteína {t.protein} g, hidratos {t.carbs} g, gordura {t.fat} g, água {(t.waterMl / 1000).toFixed(1).replace(".", ",")} L. Nos dias de treino a meta sobe com as calorias do treino.</p>
         : <p className="muted small" style={{ margin: 0 }}>Preenche a data de nascimento e a altura, e regista um peso em Saúde, para ver a tua meta.</p>}
     </Card>
   );
@@ -177,16 +190,20 @@ function TrainingPlan({ c, set }) {
 function clean(c) {
   const sp = Math.max(1, Math.round(toNum(c.householdSplit) || 1));
   const out = { ...c, householdSplit: sp, monthlyIncome: round2(toNum(c.monthlyIncome)), savingsTarget: round2(toNum(c.savingsTarget)) };
+  // Lines, plan days and the profile keep every field they had (area, ids, rest times,
+  // goal, pace…); only the edited numbers are normalised.
   out.budget = (c.budget || []).filter(b => String(b.cat || "").trim()).map(b => {
-    const o = { cat: String(b.cat).trim() };
+    const o = { ...b, cat: String(b.cat).trim() };
+    delete o.payDay; delete o.splitBy; delete o.sharedTotal; delete o.fixed;
     if (b.fixed) { o.fixed = true; if (toNum(b.payDay)) o.payDay = Math.min(31, Math.max(1, Math.round(toNum(b.payDay)))) }
     if (b.splitBy) { o.splitBy = sp; o.sharedTotal = round2(toNum(b.sharedTotal)); o.amount = round2(o.sharedTotal / sp) } else o.amount = round2(toNum(b.amount));
     return o;
   });
-  out.workoutPlan = (c.workoutPlan || []).filter(d => String(d.name || "").trim()).map(d => ({ name: String(d.name).trim(), exercises: (d.exercises || []).filter(e => String(e.name || "").trim()).map(e => ({ name: String(e.name).trim(), sets: Math.max(1, Math.round(toNum(e.sets)) || 3), reps: String(e.reps || "").trim() })) }));
+  out.workoutPlan = (c.workoutPlan || []).filter(d => String(d.name || "").trim()).map(d => ({ ...d, name: String(d.name).trim(), exercises: (d.exercises || []).filter(e => String(e.name || "").trim()).map(e => ({ ...e, name: String(e.name).trim(), sets: Math.max(1, Math.round(toNum(e.sets)) || 3), reps: String(e.reps || "").trim() })) }));
   if (c.profile) {
     const p = c.profile;
-    out.profile = { sex: p.sex || "m", birthDate: p.birthDate || "", heightCm: toNum(p.heightCm) || null, goalWeight: toNum(p.goalWeight) || null, activity: toNum(p.activity) || 1.35, deficit: toNum(p.deficit ?? 500), carbShare: toNum(p.carbShare ?? 0.3), proteinPerKg: toNum(p.proteinPerKg) || 2 };
+    const target = toNum(p.targetKg ?? p.goalWeight) || null;
+    out.profile = { ...p, sex: p.sex || "m", birthDate: p.birthDate || "", heightCm: toNum(p.heightCm) || null, targetKg: target, goalWeight: target, activity: toNum(p.activity) || 1.35, deficit: toNum(p.deficit ?? 500), carbShare: toNum(p.carbShare ?? 0.3), proteinPerKg: toNum(p.proteinPerKg) || 2 };
   }
   delete out.habits;
   return out;
@@ -205,6 +222,7 @@ export function Settings({ onSignOut, account }) {
   return (
     <>
       <PageHead title="Ajustes" />
+      <GuidedSetup />
       <Profile c={draft} set={set} />
       <Budget c={draft} set={set} />
       <TrainingPlan c={draft} set={set} />

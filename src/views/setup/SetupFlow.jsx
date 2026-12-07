@@ -54,7 +54,16 @@ function initialAnswers(d) {
 }
 const clean = o => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => v !== "" && v !== null && v !== undefined));
 
-export function SetupFlow({ sections, onClose, first = false }) {
+/** Waits for the saved data before asking anything, so every answer starts pre-filled. */
+export function SetupFlow(props) {
+  const d = useData();
+  if (!d.loaded || d.config === undefined) {
+    return <div className="flow"><div /><div className="flow-scroll"><div className="flow-body"><p className="muted" style={{ paddingTop: 40, textAlign: "center" }}>A carregar os teus dados…</p></div></div><div /></div>;
+  }
+  return <Flow {...props} />;
+}
+
+function Flow({ sections, onClose, first = false }) {
   const d = useData();
   const toast = useToast();
   const run = sections && sections.length ? sections : SECTIONS.map(s => s[0]);

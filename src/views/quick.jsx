@@ -5,7 +5,7 @@ import { useData } from "../data/DataContext.jsx";
 import { useToast } from "../ui/Toast.jsx";
 import { Numpad, Stepper, ChipSelect } from "../ui/controls.jsx";
 import { todayKey, shiftDay, monthLabel, currentMonthKey } from "../lib/dates.js";
-import { money, num1, round2 } from "../lib/format.js";
+import { money, num1, numH, round2 } from "../lib/format.js";
 import { rankCategories, commonAmounts, parseQuick } from "../lib/quickLog.js";
 import { plannedSleep } from "../lib/today.js";
 
@@ -88,12 +88,12 @@ export function SleepQuick({ onDone }) {
   return (
     <div className="sheet-body">
       <Stepper label="Horas de sono" unit="h" value={h} onChange={setH} min={0} max={16} step={0.25} decimals={2} />
-      <ChipSelect label="Atalhos" small value={h} onChange={setH} options={[[5, "5 h"], [6, "6 h"], [6.5, "6,5"], [7, "7 h"], [7.5, "7,5"], [8, "8 h"], [9, "9 h"]]} />
-      <p className="muted small">A noite que acabou hoje de manhã. Pela tua rotina seriam {num1(est)} h.</p>
+      <ChipSelect label="Atalhos" small value={h} onChange={setH} options={[[6, "6 h"], [6.5, "6,5 h"], [7, "7 h"], [7.5, "7,5 h"], [8, "8 h"], [8.5, "8,5 h"]]} />
+      <p className="muted small">A noite que acabou hoje de manhã. Pela tua rotina seriam {numH(est)} h.</p>
       <button type="button" className="btn sleep lg block" onClick={async () => {
         if (!(h > 0)) return toast("Indica as horas.");
-        if (await d.save("sleep/" + tk, { date: tk, month: tk.slice(0, 7), hours: round2(h) })) { toast("Sono guardado: " + num1(h) + " h."); onDone && onDone() }
-      }}>Guardar {num1(h)} h</button>
+        if (await d.save("sleep/" + tk, { date: tk, month: tk.slice(0, 7), hours: round2(h) })) { toast("Sono guardado: " + numH(h) + " h."); onDone && onDone() }
+      }}>Guardar {numH(h)} h</button>
     </div>
   );
 }

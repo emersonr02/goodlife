@@ -4,6 +4,8 @@ import { isNative } from "./bridge.js";
 import { parseDay, todayKey, shiftDay } from "../lib/dates.js";
 import { budgetAmount } from "../lib/finance.js";
 import { money } from "../lib/format.js";
+import { routinePeriods } from "../lib/routine.js";
+import { bedtimeFor } from "../lib/body.js";
 
 export const NOTIFICATION_KINDS = [
   ["expenses", "Às 21h: lembrar de registar os gastos do dia"],
@@ -11,15 +13,36 @@ export const NOTIFICATION_KINDS = [
   ["monthStart", "Dia 1 de cada mês: salário e gastos fixos"],
   ["payments", "No dia de cada pagamento fixo, às 9h"],
   ["tasks", "Tarefas com data, às 9h do dia"],
-  ["meals", "Às 14h e às 20h30 se ainda não registaste a refeição"]
+  ["meals", "Às 14h e às 20h30 se ainda não registaste a refeição"],
+  ["bedtime", "Meia hora antes da hora de deitar"],
+  ["workout", "Nos dias de treino, 15 minutos antes do ginásio"],
+  ["weighIn", "À segunda de manhã: pesagem da semana"]
 ];
-export const notificationPrefs = config => ({ expenses: true, review: true, monthStart: true, payments: true, tasks: true, meals: false, ...((config && config.notifications) || {}) });
+export const notificationPrefs = config => ({ expenses: true, review: true, monthStart: true, payments: true, tasks: true, meals: false, bedtime: true, workout: true, weighIn: true, ...((config && config.notifications) || {}) });
+
+const toMin = hm => { const [h, m] = String(hm || "0:0").split(":").map(Number); return (h || 0) * 60 + (m || 0) };
+const at = mins => { const v = ((mins % 1440) + 1440) % 1440; return { hour: Math.floor(v / 60), minute: v % 60 } };
+
+/** Bedtime, wake-up and gym time of a normal weekday, from the routine or the profile. */
+export function dayAnchors(config, routine) {
+  const periods = routinePeriods(routine);
+  const today = todayKey();
+  const p = periods.find(x => (!x.validFrom || x.validFrom <= today) && (!x.validUntil || today <= x.validUntil)) || periods[0];
+  const wd = (p && p.blocks && p.blocks.weekday) || [];
+  const sleep = wd.find(b => /dormir/i.test(b.label));
+  const gym = wd.find(b => b.kind === "gym");
+  const prof = (config && config.profile) || {};
+  const wake = sleep ? sleep.end : prof.wakeTime || null;
+  const bed = sleep ? sleep.start : prof.wakeTime ? bedtimeFor(prof.wakeTime, Number(prof.sleepHours) || 7.5) : null;
+  return { wake, bed, gym: gym ? gym.start : null };
+}
 
 // Capacitor weekday numbering: 1 = Sunday … 7 = Saturday
 const SUNDAY = 1;
 
-export function buildNotifications(config, tasks, now = new Date()) {
+export function buildNotifications(config, tasks, now = new Date(), routine = null) {
   const prefs = notificationPrefs(config);
+  const anchors = dayAnchors(config, routine);
   const list = [];
   const add = (id, title, body, schedule, hash) => list.push({ id, title, body, schedule: { ...schedule, allowWhileIdle: true }, extra: { hash }, smallIcon: "ic_stat_goodlife" });
   if (prefs.expenses) add(1, "Gastos de hoje", "Registaste o que gastaste hoje? Leva 10 segundos.", { on: { hour: 21, minute: 0 } }, "financas");
@@ -29,9 +52,21 @@ export function buildNotifications(config, tasks, now = new Date()) {
     add(4, "Almoço", "Regista o que almoçaste.", { on: { hour: 14, minute: 0 } }, "nutricao");
     add(5, "Jantar", "Regista o que jantaste.", { on: { hour: 20, minute: 30 } }, "nutricao");
   }
+  if (prefs.bedtime && anchors.bed) {
+    add(6, "Hora de abrandar", "Deitas-te às " + anchors.bed + ". Pousa o telemóvel e prepara o dia de amanhã.", { on: at(toMin(anchors.bed) - 30) }, "hoje");
+  }
+  if (prefs.weighIn && anchors.wake) {
+    add(7, "Pesagem da semana", "Em jejum, antes do pequeno-almoço. Regista na GoodLife.", { on: { weekday: 2, ...at(toMin(anchors.wake) + 10) } }, "hoje");
+  }
+  if (prefs.workout && (config && config.workoutPlan || []).length) {
+    const time = anchors.gym ? toMin(anchors.gym) - 15 : 17 * 60 + 45;
+    ((config && config.gymDays) || [1, 2, 3, 4, 5]).forEach(wd => {
+      add(10 + wd, "Treino de hoje", "Abre o modo treino: as cargas já estão preparadas.", { on: { weekday: wd + 1, ...at(time) } }, "treinar");
+    });
+  }
   if (prefs.payments) {
     ((config && config.budget) || []).filter(b => b.fixed && b.payDay).forEach((b, i) => {
-      add(100 + i, "Pagamento hoje: " + b.cat, money(budgetAmount(b)) + ". Depois de pagar, lança-o em Finanças.", { on: { day: Number(b.payDay), hour: 9, minute: 0 } }, "financas");
+      add(100 + i, "Pagamento hoje: " + b.cat, money(budgetAmount(b)) + ". Depois de pagar, toca em Paguei no Hoje.", { on: { day: Number(b.payDay), hour: 9, minute: 0 } }, "hoje");
     });
   }
   if (prefs.tasks) {
@@ -45,9 +80,9 @@ export function buildNotifications(config, tasks, now = new Date()) {
 }
 
 let last = "";
-export async function syncNotifications(config, tasks) {
+export async function syncNotifications(config, tasks, routine) {
   if (!isNative() || !config) return;
-  const list = buildNotifications(config, tasks);
+  const list = buildNotifications(config, tasks, new Date(), routine);
   const sig = JSON.stringify(list.map(n => [n.id, n.title, n.body, n.schedule]));
   if (sig === last) return;
   last = sig;

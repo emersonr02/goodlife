@@ -58,7 +58,8 @@ export function mergeDebts(fresh, existing = []) {
 export function applySetup(answers, existing = {}, today = todayKey()) {
   const old = existing.config || {};
   const config = { ...old };
-  const year = Number(today.slice(0, 4));
+  // Goals set up in December are for the year that is about to start.
+  const year = Number(today.slice(0, 4)) + (today.slice(5, 7) === "12" ? 1 : 0);
   const goals = [];
   const out = { config, debts: [], routine: null, weight: null, goals };
 

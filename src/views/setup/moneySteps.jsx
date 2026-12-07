@@ -104,7 +104,7 @@ function AreaCard({ area, ans, setAns, income, debts, setDebts }) {
     return (
       <>
         <div className="item"><span className="il"><span>{names[it.id] || it.label}</span></span><MoneyInput label={it.label} value={(ans.items || {})[it.id] ?? ""} onChange={v => setItem(it.id, v)} placeholder="0" /></div>
-        {toNum(income) > 0 && <ChipSelect label="Sugestões" small value={toNum((ans.items || {})[it.id])} onChange={v => setItem(it.id, v)} options={[[pct(0.03), "3% · " + pct(0.03) + " €"], [pct(0.05), "5% · " + pct(0.05) + " €"]]} />}
+        {toNum(income) > 0 && <ChipSelect label="Sugestões" small value={toNum((ans.items || {})[it.id])} onChange={v => setItem(it.id, v)} options={[[pct(0.03), "3% (" + pct(0.03) + " €)"], [pct(0.05), "5% (" + pct(0.05) + " €)"]]} />}
       </>
     );
   }

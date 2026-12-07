@@ -26,7 +26,7 @@ export function LineChart({ points, unit = "", aria, emptyOne = "Precisa de mais
       <path d={line} className="line" />
       <circle cx={x(last.date)} cy={y(last.value)} r="4.5" className="dot" />
       <text x={L} y={H - 6}>{fmtDate(pts[0].date).slice(0, 5)}</text>
-      <text x={W - R} y={H - 6} textAnchor="end">{fmtDate(last.date).slice(0, 5)} · {num1(last.value)}{unit}</text>
+      <text x={W - R} y={H - 6} textAnchor="end">{fmtDate(last.date).slice(0, 5)}, {num1(last.value)}{unit}</text>
     </svg>
   );
 }

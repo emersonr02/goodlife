@@ -8,6 +8,7 @@ import { SleepForm, WeightForm } from "./forms.jsx";
 import { currentMonthKey, dayKey, fmtDate, fmtShort, monthName, shiftDay, todayKey, WEEKDAYS_SHORT, parseDay } from "../lib/dates.js";
 import { num0, num1, toNum } from "../lib/format.js";
 import { nextPlanDay, suggestFor, volume, workoutKcal } from "../lib/training.js";
+import { Ico } from "../ui/icons.jsx";
 
 const blankEx = () => ({ name: "", sets: "", reps: "", kg: "" });
 
@@ -23,7 +24,7 @@ function WorkoutLogger() {
 
   function loadDay(i) {
     const day = plan[i];
-    setDraft(s => ({ ...s, name: "Dia " + (i + 1) + " · " + day.name, planDay: i + 1,
+    setDraft(s => ({ ...s, name: day.name, planDay: i + 1,
       exercises: (day.exercises || []).map(e => { const sg = suggestFor(d.workouts, e); return { name: e.name, sets: e.sets || "", reps: "", target: e.reps || "", kg: sg.kg, hint: sg.hint, up: sg.up } }) }));
   }
   function onName(v) {
@@ -44,12 +45,12 @@ function WorkoutLogger() {
   }
 
   return (
-    <Card title="Registar treino">
+    <Card title="Registar à mão" aside="para treinos que não fizeste no modo treino">
       {plan.length ? (
         <div className="ed">
-          <span className="muted small">Escolhe o dia do plano{nx >= 0 && <> · o próximo é o <strong>Dia {nx + 1}</strong></>}</span>
+          <span className="muted small">Escolhe o dia do plano{nx >= 0 && <>. O próximo é <strong>{plan[nx].name}</strong></>}</span>
           <div className="subtabs">
-            {plan.map((p, i) => <button key={i} type="button" aria-pressed={draft.planDay === i + 1} className={i === nx && draft.planDay !== i + 1 ? "suggested" : ""} onClick={() => loadDay(i)}>Dia {i + 1} · {p.name}</button>)}
+            {plan.map((p, i) => <button key={i} type="button" aria-pressed={draft.planDay === i + 1} className={i === nx && draft.planDay !== i + 1 ? "suggested" : ""} onClick={() => loadDay(i)}>Dia {i + 1}, {p.name}</button>)}
           </div>
         </div>
       ) : <p className="muted small">Cria o plano de treino em <a href="#ajustes">Ajustes</a> para preencher os treinos com um toque.</p>}
@@ -82,6 +83,29 @@ function WorkoutLogger() {
   );
 }
 
+function StartCard() {
+  const d = useData();
+  const plan = (d.config && d.config.workoutPlan) || [];
+  const nx = Math.max(0, nextPlanDay(plan, d.workouts));
+  if (!plan.length) return (
+    <div className="setup-invite">
+      <h2>Ainda sem plano de treino</h2>
+      <p>Diz onde treinas, com que equipamento e quantos dias. A app monta o plano e sobe as cargas por ti.</p>
+      <a className="btn" href="#configurar/treino">Criar o meu plano</a>
+    </div>
+  );
+  return (
+    <div className="workout-card">
+      <div className="wc-top"><div><div className="wc-sub">Próximo treino do plano</div><div className="wc-name">{plan[nx].name}</div></div><Ico name="training" size={30} /></div>
+      <div className="wc-ex">{(plan[nx].exercises || []).map(e => e.name).join(", ")}.</div>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", position: "relative", zIndex: 1 }}>
+        <a className="btn lg" href={"#treinar/" + nx}><Ico name="play" size={20} />Começar treino</a>
+        <a className="btn ghostw" href="#configurar/treino">Mudar o plano</a>
+      </div>
+    </div>
+  );
+}
+
 function ExerciseChart() {
   const d = useData();
   const names = useMemo(() => [...new Set(d.workouts.flatMap(w => (w.exercises || []).filter(e => e.kg).map(e => e.name)))].sort((a, b) => a.localeCompare(b, "pt")), [d.workouts]);
@@ -111,14 +135,14 @@ export function Health() {
   const monthSleep = d.sleep.filter(x => x.month === month);
   const avgSleep = monthSleep.length ? monthSleep.reduce((a, b) => a + b.hours, 0) / monthSleep.length : null;
   const sleepByDay = {}; monthSleep.forEach(x => { sleepByDay[Number(x.date.slice(8))] = x.hours });
-  const goalKg = d.config && d.config.profile && Number(d.config.profile.goalWeight);
+  const goalKg = d.config && d.config.profile && Number(d.config.profile.targetKg || d.config.profile.goalWeight);
   const ws = d.weights.slice().sort((a, b) => b.date.localeCompare(a.date));
 
   return (
     <>
       <PageHead title="Treino e saúde"><MonthNav value={month} onChange={setMonth} /></PageHead>
       <div className="tiles">
-        <Tile label="Peso atual" tone="accent" value={cur ? num1(cur.kg) + " kg" : "–"} sub={cur ? fmtDate(cur.date) + (goalKg ? " · meta " + num1(goalKg) + " kg" : "") : null} />
+        <Tile label="Peso atual" tone="accent" value={cur ? num1(cur.kg) + " kg" : "–"} sub={cur ? fmtDate(cur.date) + (goalKg ? ", meta " + num1(goalKg) + " kg" : "") : null} />
         <Tile label="Variação ~30 dias" tone={delta == null ? "" : delta <= 0 ? "good" : "bad"} value={delta == null ? "–" : (delta > 0 ? "+" : "") + num1(delta) + " kg"} />
         <Tile label={"Treinos em " + monthName(month)} tone="good" value={monthWo.length} sub={monthWo.length ? num0(monthWo.reduce((a, w) => a + volume(w), 0)) + " kg movidos" : null} />
         <Tile label="Sono médio" tone="calm" value={avgSleep == null ? "–" : num1(avgSleep) + " h"} sub={monthSleep.length ? monthSleep.length + " noites" : null} />
@@ -126,6 +150,7 @@ export function Health() {
       <Chips label="Secção" value={tab} onChange={setTab} options={[["treino", "Treino"], ["peso", "Peso"], ["sono", "Sono"]]} />
       {tab === "treino" && (
         <>
+          <StartCard />
           <WorkoutLogger />
           <ExerciseChart />
           <Card title={"Treinos de " + monthName(month)} aside={monthWo.length + " treinos"}>
@@ -134,8 +159,8 @@ export function Health() {
                 {monthWo.map(w => (
                   <div className="li" key={w.id}>
                     <div className="main">
-                      <div><strong>{w.name || "Treino"}</strong> <span className="muted small num">{WEEKDAYS_SHORT[parseDay(w.date).getDay()]} {fmtShort(w.date)}{w.durationMin ? " · " + w.durationMin + " min" : ""} · ~{workoutKcal(w)} kcal</span></div>
-                      <div className="ex-sum">{(w.exercises || []).map(e => e.name + (e.sets || e.reps ? " " + (e.sets || "?") + "×" + (e.reps || "?") : "") + (e.kg ? " @ " + num1(e.kg) + " kg" : "")).join(" · ")}</div>
+                      <div><strong>{w.name || "Treino"}</strong> <span className="muted small num">{WEEKDAYS_SHORT[parseDay(w.date).getDay()]} {fmtShort(w.date)}{w.durationMin ? ", " + w.durationMin + " min" : ""}, ~{workoutKcal(w)} kcal</span></div>
+                      <div className="ex-sum">{(w.exercises || []).map(e => e.name + (e.sets || e.reps ? " " + (e.sets || "?") + "×" + (e.reps || "?") : "") + (e.kg ? " @ " + num1(e.kg) + " kg" : "")).join(", ")}</div>
                       {w.note && <div className="ex-sum">{w.note}</div>}
                     </div>
                     <DeleteButton label="Apagar treino" onConfirm={() => d.remove("workouts/" + w.id)} />
@@ -150,7 +175,7 @@ export function Health() {
         <Card title="Peso">
           <LineChart points={d.weights.map(w => ({ date: w.date, value: Number(w.kg) }))} unit=" kg" aria="Evolução do peso" target={goalKg || null} emptyOne="Regista mais um peso para ver o gráfico." emptyNone="Ainda sem pesos registados." />
           <WeightForm />
-          {ws.length > 0 && <div className="list">{ws.slice(0, 8).map(w => <div className="li" key={w.id}><div className="main num">{fmtDate(w.date)} · {num1(w.kg)} kg</div><DeleteButton label="Apagar peso" onConfirm={() => d.remove("weights/" + w.id)} /></div>)}</div>}
+          {ws.length > 0 && <div className="list">{ws.slice(0, 8).map(w => <div className="li" key={w.id}><div className="main num">{fmtDate(w.date)}, {num1(w.kg)} kg</div><DeleteButton label="Apagar peso" onConfirm={() => d.remove("weights/" + w.id)} /></div>)}</div>}
         </Card>
       )}
       {tab === "sono" && (

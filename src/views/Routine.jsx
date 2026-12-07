@@ -5,6 +5,7 @@ import { Card, Chips, Empty, Field, PageHead } from "../ui/kit.jsx";
 import { KINDS, activePeriod, inBlock, routinePeriods } from "../lib/routine.js";
 import { fmtDate, nowHM, todayKey, shiftDay } from "../lib/dates.js";
 import { clone, uid } from "../lib/format.js";
+import { DayStrip } from "../ui/controls.jsx";
 
 const DAYS = [["weekday", "Segunda a sexta"], ["saturday", "Sábado"], ["sunday", "Domingo"]];
 
@@ -84,15 +85,16 @@ export function RoutineView() {
   return (
     <>
       <PageHead title="Rotina">
-        <span className="inline-form">{sel && <button className="btn" onClick={() => startEdit(sel)}>Editar</button>}<button className="btn" onClick={newPeriod}>Nova rotina</button></span>
+        <span className="inline-form"><a className="btn soft" href="#configurar/rotina">Gerar com perguntas</a>{sel && <button className="btn" onClick={() => startEdit(sel)}>Editar</button>}<button className="btn" onClick={newPeriod}>Nova rotina</button></span>
       </PageHead>
       {periods.length > 1 && <Chips label="Rotinas" value={sel && sel.id} onChange={setSelId} options={periods.map(p => [p.id, (p.name || "Rotina") + (p === active ? " (atual)" : "")])} />}
       {!sel ? <Empty>Ainda sem rotina. Carrega em "Nova rotina".</Empty> : (
         <>
           <p className="muted small">{sel.validFrom || sel.validUntil ? <>Válida {sel.validFrom ? "de " + fmtDate(sel.validFrom) : ""} {sel.validUntil ? "até " + fmtDate(sel.validUntil) : "em diante"}.</> : "Sem datas: vale sempre."} {sel === active && "É a rotina de hoje."}</p>
           <div className="legend">
-            {[["--accent", "Trabalho e projetos"], ["--warn", "Estágio"], ["--good", "Ginásio"], ["--calm", "Descanso e leitura"], ["--bad", "Livre"], ["--line", "Casa e preparação"]].map(([c, l]) => <span key={l} style={{ "--c": "var(" + c + ")" }}>{l}</span>)}
+            {[["--k-work", "Trabalho e projetos"], ["--money", "Estágio"], ["--train", "Ginásio"], ["--sleep", "Descanso e leitura"], ["--food", "Livre"], ["--panel-3", "Casa e preparação"]].map(([c, l]) => <span key={l} style={{ "--c": "var(" + c + ")" }}>{l}</span>)}
           </div>
+          {DAYS.some(([dk]) => ((sel.blocks && sel.blocks[dk]) || []).length) && <div className="card"><DayStrip blocks={(sel.blocks && sel.blocks[wd === 0 ? "sunday" : wd === 6 ? "saturday" : "weekday"]) || []} hm={sel === active ? nowHM() : null} /></div>}
           {sel.note && <div className="note">{sel.note}</div>}
           <div className="days3">
             {DAYS.map(([dk, dl]) => <Card key={dk} title={dl}><Blocks list={(sel.blocks && sel.blocks[dk]) || []} highlight={sel === active && (dk === "weekday" ? wd >= 1 && wd <= 5 : dk === "saturday" ? wd === 6 : wd === 0)} />{dk === "weekday" && sel.weekdayNote && <p className="muted small" style={{ margin: 0 }}>{sel.weekdayNote}</p>}</Card>)}

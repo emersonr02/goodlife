@@ -5,6 +5,8 @@ const n0 = new Intl.NumberFormat("pt-PT", { maximumFractionDigits: 0 });
 export const money = n => eur.format(Number(n) || 0);
 export const num1 = n => n1.format(Number(n) || 0);
 export const num0 = n => n0.format(Number(n) || 0);
+/** Hours as people say them: 7 → "7", 7,5 → "7,5", 7,25 → "7,25". */
+export const numH = n => String(Math.round((Number(n) || 0) * 100) / 100).replace(".", ",");
 export const round2 = n => Math.round((Number(n) || 0) * 100) / 100;
 export function toNum(v) {
   const n = parseFloat(String(v ?? "").replace(",", "."));

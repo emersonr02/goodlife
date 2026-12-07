@@ -1,0 +1,98 @@
+// Month forecast and payment reminders: what is still to pay, what should be left at the end.
+import { daysIn, pad, todayKey } from "./dates.js";
+import { budgetAmount, debtStatus, fixedCats } from "./finance.js";
+import { round2 } from "./format.js";
+
+const sum = (arr, f) => arr.reduce((a, x) => a + (Number(f(x)) || 0), 0);
+
+/** Debt linked to a budget line (same category), if it is still running. */
+export function debtForLine(line, debts = [], tx = []) {
+  const d = debts.find(x => !x.closed && x.category === line.cat);
+  if (!d) return null;
+  return debtStatus(d, tx).done ? null : d;
+}
+
+/**
+ * Fixed payments with a pay day that are not registered this month yet, from `ahead` days
+ * before the pay day onwards. Each one can be confirmed with a single "Paguei".
+ */
+export function duePayments(config, tx, debts = [], today = todayKey(), ahead = 3) {
+  const month = today.slice(0, 7);
+  const day = Number(today.slice(8, 10));
+  const dim = daysIn(month);
+  const paid = new Set(tx.filter(t => t.month === month && t.type === "out").map(t => t.category));
+  const out = [];
+  for (const b of (config && config.budget) || []) {
+    if (!b.fixed || !b.payDay || paid.has(b.cat)) continue;
+    const payDay = Math.min(Number(b.payDay), dim);
+    if (payDay - day > ahead) continue;
+    const linked = debts.find(x => !x.closed && x.category === b.cat) || null;
+    if (linked && debtStatus(linked, tx).done) continue;
+    out.push({
+      cat: b.cat, amount: budgetAmount(b), payDay, dueDate: month + "-" + pad(payDay),
+      overdue: day > payDay, today: day === payDay, inDays: Math.max(0, payDay - day),
+      debtId: linked ? linked.id : null
+    });
+  }
+  return out.sort((a, b) => a.payDay - b.payDay);
+}
+
+/** The transaction a "Paguei" button records. */
+export function paymentTx(due, today = todayKey()) {
+  const t = { type: "out", date: today, month: today.slice(0, 7), category: due.cat, amount: due.amount, note: "" };
+  if (due.debtId) t.debtId = due.debtId;
+  return t;
+}
+
+/** Income expected for a month: salary plus the extra payments of that month (13.º, férias…). */
+export function expectedIncome(config, month) {
+  const m = Number(month.slice(5, 7));
+  const extras = ((config && config.extraIncome) || []).filter(e => Number(e.month) === m && Number(e.amount) > 0);
+  return { salary: Number(config && config.monthlyIncome) || 0, extras, total: (Number(config && config.monthlyIncome) || 0) + sum(extras, e => e.amount) };
+}
+
+/**
+ * End-of-month forecast.
+ * Variable spending is projected with a blend of the real daily rate and the budgeted one,
+ * trusting the real rate more as the month goes on (day 3 says little, day 25 says a lot).
+ */
+export function monthForecast(config, tx, today = todayKey()) {
+  const cfg = config || {};
+  const month = today.slice(0, 7);
+  const day = Number(today.slice(8, 10));
+  const dim = daysIn(month);
+  const monthTx = tx.filter(t => t.month === month);
+  const fixed = fixedCats(cfg);
+  const budget = cfg.budget || [];
+
+  const inc = expectedIncome(cfg, month);
+  const received = sum(monthTx.filter(t => t.type === "in"), t => t.amount);
+  const income = Math.max(inc.total, received);
+
+  const fixedTotal = sum(budget.filter(b => b.fixed), budgetAmount);
+  const fixedPaid = sum(monthTx.filter(t => t.type === "out" && fixed.has(t.category)), t => t.amount);
+  const fixedLeftLines = budget.filter(b => b.fixed && !monthTx.some(t => t.type === "out" && t.category === b.cat));
+  const fixedLeft = sum(fixedLeftLines, budgetAmount);
+
+  const varBudget = sum(budget.filter(b => !b.fixed), budgetAmount);
+  const varSpent = sum(monthTx.filter(t => t.type === "out" && !fixed.has(t.category)), t => t.amount);
+  const actualRate = day > 0 ? varSpent / day : 0;
+  const budgetRate = varBudget / dim;
+  const trust = Math.min(1, day / dim);
+  const rate = trust * actualRate + (1 - trust) * budgetRate;
+  const varProjected = round2(varSpent + rate * (dim - day));
+
+  const invested = sum(monthTx.filter(t => t.type === "invest"), t => t.amount);
+  const outSoFar = sum(monthTx.filter(t => t.type === "out"), t => t.amount);
+  const free = round2(income - (fixedPaid + fixedLeft) - varProjected);
+  const savingsTarget = Number(cfg.savingsTarget) || 0;
+  const status = free < 0 ? "over" : free < savingsTarget ? "tight" : "ok";
+  return {
+    month, day, dim,
+    income: round2(income), incomeExpected: round2(inc.total), incomeReceived: round2(received), extras: inc.extras,
+    fixedTotal: round2(fixedTotal), fixedPaid: round2(fixedPaid), fixedLeft: round2(fixedLeft), fixedLeftLines,
+    varBudget: round2(varBudget), varSpent: round2(varSpent), varProjected,
+    invested: round2(invested), balanceNow: round2(received - outSoFar - invested),
+    free, savingsTarget, toSave: round2(Math.max(0, savingsTarget - invested)), status
+  };
+}

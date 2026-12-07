@@ -14,7 +14,7 @@ test("recurring tasks", () => {
 });
 
 test("nutrition targets and portions", () => {
-  const t = dailyTargets({ sex: "m", birthDate: "2003-05-10", heightCm: 178, activity: 1.35, deficit: 500, carbShare: 0.3, proteinPerKg: 2 }, 76, 300);
+  const t = dailyTargets({ sex: "m", birthDate: "1995-03-15", heightCm: 180, activity: 1.35, deficit: 500, carbShare: 0.3, proteinPerKg: 2 }, 76, 300);
   assert.equal(t.burn - t.kcal, 500);
   assert.equal(t.protein, 152);
   assert.deepEqual(portion({ kcal: 165, protein: 31, carbs: 0, fat: 3.6 }, 200), { kcal: 330, protein: 62, carbs: 0, fat: 7.2 });

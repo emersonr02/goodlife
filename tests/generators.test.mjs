@@ -87,7 +87,7 @@ test("food catalogue: search and protein options", () => {
 
 test("finance flow: budget lines, shared costs and debts", () => {
   const b = buildBudget({
-    income: 1350,
+    income: 1500,
     areas: {
       home: { splitBy: 3, items: { rent: 900, utilities: 150 } },
       transport: { items: { "car-loan": 170, "car-insurance": 40, fuel: 80 } },
@@ -95,20 +95,20 @@ test("finance flow: budget lines, shared costs and debts", () => {
       subscriptions: { items: { spotify: 8.99 } }
     },
     debts: [
-      { name: "Prestação do terreno", amount: 700, currency: "BRL", amountEur: 115, left: 57, paid: 3, payDay: 10 },
-      { name: "Empréstimo", amount: 120, currency: "EUR", left: 10, paid: 3, payDay: 10 }
+      { name: "Prestação em reais", amount: 500, currency: "BRL", amountEur: 85, left: 57, paid: 3, payDay: 10 },
+      { name: "Crédito pessoal", amount: 90, currency: "EUR", left: 10, paid: 3, payDay: 10 }
     ]
   });
   const rent = b.lines.find(l => l.splitBy === 3 && l.fixed);
   assert.ok(rent && rent.amount === 300 && rent.sharedTotal === 900);
   assert.equal(b.debts.length, 2);
   assert.equal(b.debts[0].installments, 60);
-  assert.equal(b.lines.find(l => l.cat === "Prestação do terreno").amount, 115);
+  assert.equal(b.lines.find(l => l.cat === "Prestação em reais").amount, 85);
   assert.equal(Math.round((b.income - b.spend) * 100) / 100, b.free);
   assert.equal(b.emergencyTarget % 50, 0);
   assert.ok(b.suggestedSavings <= b.free && b.suggestedSavings >= 0);
   // Round trip from the old budget shape keeps the shared split.
-  const back = answersFromBudget({ monthlyIncome: 1350, budget: [{ cat: "Casa", splitBy: 3, sharedTotal: 1050, amount: 350, fixed: true }] });
+  const back = answersFromBudget({ monthlyIncome: 1500, budget: [{ cat: "Casa", splitBy: 3, sharedTotal: 1050, amount: 350, fixed: true }] });
   assert.equal(back.areas.home.splitBy, 3);
   assert.ok(FINANCE_AREAS.filter(a => a.id !== "debts").every(a => a.items.length > 0));
 });
@@ -117,26 +117,26 @@ test("body profile: targets, pace and bedtime", () => {
   assert.equal(energyGap("lose", "normal"), 550);
   assert.equal(energyGap("gain", "normal"), -300);
   assert.equal(energyGap("maintain"), 0);
-  assert.deepEqual(healthyRange(178), { min: 58.5, max: 79 });
-  const target = suggestTarget(76.5, 178, "lose");
-  assert.ok(target < 76.5 && target >= 60);
-  assert.equal(targetDate(76.5, 70.5, "lose", "normal", new Date(2027, 0, 1)).weeks, 12);
+  assert.deepEqual(healthyRange(180), { min: 60, max: 80.5 });
+  const target = suggestTarget(80, 180, "lose");
+  assert.ok(target < 80 && target >= 62);
+  assert.equal(targetDate(80, 74, "lose", "normal", new Date(2027, 0, 1)).weeks, 12);
   assert.equal(bedtimeFor("06:30", 7.5), "22:45");
   assert.equal(bedtimeFor("00:30", 8), "16:15");
-  const p = deriveProfile({ sex: "m", birthDate: "2003-05-10", heightCm: 178, activity: 1.35, goal: "lose", pace: "normal", dietStyle: "moderate" });
+  const p = deriveProfile({ sex: "m", birthDate: "1995-03-15", heightCm: 180, activity: 1.35, goal: "lose", pace: "normal", dietStyle: "moderate" });
   assert.equal(p.proteinPerKg, 2);
-  const s = nutritionSummary({ ...p, mealsPerDay: 4 }, 76.5);
-  assert.equal(s.protein, 153);
-  assert.equal(s.proteinPerMeal, 38);
+  const s = nutritionSummary({ ...p, mealsPerDay: 4 }, 80);
+  assert.equal(s.protein, 160);
+  assert.equal(s.proteinPerMeal, 40);
 });
 
 test("routine generator: blocks are ordered and never overlap", () => {
   const r = generateRoutine({
     wake: "06:30", sleepHours: 7.5, weekendWake: "08:30",
-    work: { label: "CEiiA", start: "07:30", end: "16:00", place: "o CEiiA" }, commute: 20,
+    work: { label: "Trabalho", start: "07:30", end: "16:00", place: "o escritório" }, commute: 20,
     extra: { label: "Estágio", start: "16:00", end: "18:30", until: "2027-02-28" },
     evening: { label: "Tarefas do estágio", minutes: 120 },
-    gym: { when: "after", minutes: 60 }, project: "impressão 3D"
+    gym: { when: "after", minutes: 60 }, project: "fotografia"
   });
   assert.deepEqual(r.periods.map(p => p.id), ["with-extra", "after-extra"]);
   assert.equal(r.periods[1].validFrom, "2027-03-01");

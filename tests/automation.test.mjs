@@ -10,49 +10,49 @@ import { todayActions, plannedSleep } from "../src/lib/today.js";
 import { generateRoutine } from "../src/lib/routineGen.js";
 
 const OLD_BUDGET = [
-  { cat: "Prestação do terreno", amount: 115, fixed: true, payDay: 10 },
-  { cat: "Empréstimo", amount: 120, fixed: true, payDay: 10 },
-  { cat: "Carro (prestação)", amount: 170, fixed: true },
-  { cat: "Casa e contas", amount: 350, fixed: true, splitBy: 3, sharedTotal: 1050 },
+  { cat: "Prestação em reais", amount: 85, fixed: true, payDay: 10 },
+  { cat: "Crédito pessoal", amount: 90, fixed: true, payDay: 10 },
+  { cat: "Carro (prestação)", amount: 150, fixed: true },
+  { cat: "Casa e contas", amount: 450, fixed: true, splitBy: 2, sharedTotal: 900 },
   { cat: "Alimentação", amount: 150 },
   { cat: "Combustível e transporte", amount: 100 },
   { cat: "Lazer (jogos, filmes, livros, saídas)", amount: 60 },
   { cat: "Netflix", amount: 12.99, fixed: true }
 ];
 const CONFIG = {
-  monthlyIncome: 1350, savingsTarget: 140, salaryDay: 25,
-  extraIncome: [{ month: 8, label: "Subsídio de férias", amount: 1350 }, { month: 12, label: "Subsídio de Natal", amount: 1350 }],
-  incomeCategories: ["Salário CEiiA", "Outro"], budget: OLD_BUDGET, gymDays: [1, 2, 3, 4, 5]
+  monthlyIncome: 1500, savingsTarget: 150, salaryDay: 25,
+  extraIncome: [{ month: 8, label: "Subsídio de férias", amount: 1500 }, { month: 12, label: "Subsídio de Natal", amount: 1500 }],
+  incomeCategories: ["Salário", "Outro"], budget: OLD_BUDGET, gymDays: [1, 2, 3, 4, 5]
 };
 const out = (date, category, amount, extra = {}) => ({ type: "out", date, month: date.slice(0, 7), category, amount, ...extra });
 
 test("payments due and the 'Paguei' transaction", () => {
-  const debts = [{ id: "t", category: "Prestação do terreno", installments: 60, paidBefore: 3 }];
+  const debts = [{ id: "t", category: "Prestação em reais", installments: 60, paidBefore: 3 }];
   assert.equal(duePayments(CONFIG, [], debts, "2026-12-06").length, 0);
   const due = duePayments(CONFIG, [], debts, "2026-12-07");
-  assert.deepEqual(due.map(p => p.cat), ["Prestação do terreno", "Empréstimo"]);
+  assert.deepEqual(due.map(p => p.cat), ["Prestação em reais", "Crédito pessoal"]);
   assert.equal(due[0].inDays, 3);
   assert.equal(due[0].debtId, "t");
   const tx = paymentTx(due[0], "2026-12-07");
-  assert.deepEqual(tx, { type: "out", date: "2026-12-07", month: "2026-12", category: "Prestação do terreno", amount: 115, note: "", debtId: "t" });
-  assert.deepEqual(duePayments(CONFIG, [tx], debts, "2026-12-08").map(p => p.cat), ["Empréstimo"]);
+  assert.deepEqual(tx, { type: "out", date: "2026-12-07", month: "2026-12", category: "Prestação em reais", amount: 85, note: "", debtId: "t" });
+  assert.deepEqual(duePayments(CONFIG, [tx], debts, "2026-12-08").map(p => p.cat), ["Crédito pessoal"]);
   assert.equal(duePayments(CONFIG, [tx], debts, "2026-12-12")[0].overdue, true);
   // A debt that is paid off stops asking.
-  const done = [{ id: "t", category: "Prestação do terreno", installments: 4, paidBefore: 3 }];
-  assert.deepEqual(duePayments(CONFIG, [out("2026-11-10", "Prestação do terreno", 115, { debtId: "t" })], done, "2026-12-10").map(p => p.cat), ["Empréstimo"]);
+  const done = [{ id: "t", category: "Prestação em reais", installments: 4, paidBefore: 3 }];
+  assert.deepEqual(duePayments(CONFIG, [out("2026-11-10", "Prestação em reais", 85, { debtId: "t" })], done, "2026-12-10").map(p => p.cat), ["Crédito pessoal"]);
 });
 
 test("month forecast with the extra payments of December", () => {
-  assert.equal(expectedIncome(CONFIG, "2026-12").total, 2700);
-  assert.equal(expectedIncome(CONFIG, "2027-01").total, 1350);
-  const tx = [out("2026-12-02", "Alimentação", 60), out("2026-12-09", "Lazer (jogos, filmes, livros, saídas)", 40), out("2026-12-10", "Prestação do terreno", 115)];
+  assert.equal(expectedIncome(CONFIG, "2026-12").total, 3000);
+  assert.equal(expectedIncome(CONFIG, "2027-01").total, 1500);
+  const tx = [out("2026-12-02", "Alimentação", 60), out("2026-12-09", "Lazer (jogos, filmes, livros, saídas)", 40), out("2026-12-10", "Prestação em reais", 85)];
   const f = monthForecast(CONFIG, tx, "2026-12-15");
-  assert.equal(f.income, 2700);
+  assert.equal(f.income, 3000);
   assert.equal(f.varSpent, 100);
   // 100 € in 15 days on a 310 € budget: the blend of real and budgeted pace lands near 234 €.
   assert.ok(f.varProjected > 225 && f.varProjected < 240, "projected " + f.varProjected);
-  assert.equal(f.fixedPaid, 115);
-  assert.equal(f.fixedLeft, 120 + 170 + 350 + 12.99);
+  assert.equal(f.fixedPaid, 85);
+  assert.equal(f.fixedLeft, 90 + 150 + 450 + 12.99);
   assert.equal(f.status, "ok");
   const tight = monthForecast({ ...CONFIG, extraIncome: [], monthlyIncome: 900 }, tx, "2027-01-15");
   assert.equal(tight.status, "tight");
@@ -141,7 +141,7 @@ test("meal templates and repeating a meal", () => {
 
 test("weekly review comes pre-filled", () => {
   const d = {
-    config: { ...CONFIG, profile: { sex: "m", birthDate: "2003-05-10", heightCm: 178, activity: 1.35, deficit: 550, proteinPerKg: 2, carbShare: 0.3, goal: "lose" } },
+    config: { ...CONFIG, profile: { sex: "m", birthDate: "1995-03-15", heightCm: 180, activity: 1.35, deficit: 550, proteinPerKg: 2, carbShare: 0.3, goal: "lose" } },
     workouts: ["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-08"].map(date => ({ date, exercises: [] })),
     sleep: [["2027-01-04", 6.5], ["2027-01-05", 6.5], ["2027-01-06", 7], ["2027-01-07", 6.5], ["2027-01-08", 7.5]].map(([date, hours]) => ({ date, hours })),
     tx: [out("2027-01-05", "Alimentação", 40), out("2027-01-09", "Lazer (jogos, filmes, livros, saídas)", 30)],
@@ -160,29 +160,29 @@ test("weekly review comes pre-filled", () => {
 });
 
 test("today's action stack", () => {
-  const routine = generateRoutine({ wake: "06:30", sleepHours: 7.5, work: { label: "CEiiA", start: "07:30", end: "16:00" }, commute: 20, gym: { when: "after", minutes: 60 } });
+  const routine = generateRoutine({ wake: "06:30", sleepHours: 7.5, work: { label: "Trabalho", start: "07:30", end: "16:00" }, commute: 20, gym: { when: "after", minutes: 60 } });
   const plan = [{ name: "Peito", exercises: [{}, {}, {}] }, { name: "Costas", exercises: [{}, {}] }];
   const d = {
-    config: { ...CONFIG, workoutPlan: plan, profile: { sex: "m", birthDate: "2003-05-10", heightCm: 178, activity: 1.35, deficit: 550, proteinPerKg: 2 } },
+    config: { ...CONFIG, workoutPlan: plan, profile: { sex: "m", birthDate: "1995-03-15", heightCm: 180, activity: 1.35, deficit: 550, proteinPerKg: 2 } },
     routine, tx: [], debts: [], weights: [{ date: "2027-01-10", kg: 76.4 }],
     sleep: [], workouts: [{ date: "2027-01-08", planDay: 1, exercises: [] }], foodLog: [], reviews: [],
     tasks: [{ id: "x", title: "Ligar ao banco", due: "2027-01-11", done: false }]
   };
   assert.equal(plannedSleep(routine, new Date(2027, 0, 11, 8)), 7.75);
   const morning = todayActions(d, new Date(2027, 0, 11, 8, 0));
-  assert.deepEqual(morning.map(a => a.id), ["pay-Prestação do terreno", "pay-Empréstimo", "sleep", "workout", "tasks"]);
+  assert.deepEqual(morning.map(a => a.id), ["pay-Prestação em reais", "pay-Crédito pessoal", "sleep", "workout", "tasks"]);
   assert.equal(morning[0].prio, 96);
   assert.equal(morning.find(a => a.id === "workout").title, "Treino de hoje: Costas");
   assert.equal(morning.find(a => a.id === "sleep").do.hours, 7.75);
   assert.equal(morning.find(a => a.id === "tasks").do.type, "task-done");
   // Near gym time the workout climbs above the rest of the day.
-  const paid = [out("2027-01-10", "Prestação do terreno", 115), out("2027-01-10", "Empréstimo", 120)];
+  const paid = [out("2027-01-10", "Prestação em reais", 85), out("2027-01-10", "Crédito pessoal", 90)];
   const yesterday = [{ date: "2027-01-10", meal: "lunch", name: "Frango", kcal: 300, protein: 60 }];
   const afternoon = todayActions({ ...d, tx: paid, foodLog: yesterday }, new Date(2027, 0, 11, 16, 0));
   assert.equal(afternoon[0].id, "workout");
   assert.ok(afternoon.some(a => a.id === "food-log"));
   assert.ok(!todayActions({ ...d, tx: paid }, new Date(2027, 0, 11, 16, 0)).some(a => a.id === "food-log"), "no food nudge without the habit");
   assert.equal(todayActions(d, new Date(2027, 0, 11, 8, 0), { dismissed: ["sleep"] }).some(a => a.id === "sleep"), false);
-  const sunday = todayActions({ ...d, tx: [out("2027-01-10", "Prestação do terreno", 115), out("2027-01-10", "Empréstimo", 120)], tasks: [] }, new Date(2027, 0, 17, 19, 0));
+  const sunday = todayActions({ ...d, tx: paid, tasks: [] }, new Date(2027, 0, 17, 19, 0));
   assert.deepEqual(sunday.map(a => a.id), ["review"]);
 });

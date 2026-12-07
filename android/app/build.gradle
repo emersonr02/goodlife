@@ -8,7 +8,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // CI passes -PversionCode=<run number> so every APK can update the previous one
-        versionCode (project.findProperty("versionCode") ?: "1").toInteger()
+        versionCode Integer.parseInt((project.findProperty("versionCode") ?: "1").toString())
         versionName "1.0." + (project.findProperty("versionCode") ?: "0")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

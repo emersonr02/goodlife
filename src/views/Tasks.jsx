@@ -33,9 +33,9 @@ export function TaskRow({ task }) {
         <div className="task-title">{task.title}</div>
         <div className="muted small">
           {task.due && <span className={b === "overdue" ? "overdue" : ""}>{task.due === todayKey() ? "hoje" : fmtShort(task.due)}</span>}
-          {recurring && <span> · {repeatLabel(task.repeat).toLowerCase()}</span>}
-          {task.project && <span> · {task.project}</span>}
-          {task.notes && <span> · {task.notes}</span>}
+          {recurring && <span>, {repeatLabel(task.repeat).toLowerCase()}</span>}
+          {task.project && <span>, {task.project}</span>}
+          {task.notes && <span>, {task.notes}</span>}
         </div>
       </div>
       <DeleteButton label={"Apagar " + task.title} onConfirm={() => d.remove("tasks/" + task.id)} />

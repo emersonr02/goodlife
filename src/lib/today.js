@@ -6,7 +6,7 @@ import { duePayments, expectedIncome } from "./forecast.js";
 import { nextPlanDay } from "./training.js";
 import { dailyTargets, totals } from "./nutrition.js";
 import { proteinOptions } from "../catalog/foods.js";
-import { money, num0, num1 } from "./format.js";
+import { money, num0, num1, numH } from "./format.js";
 
 const toMin = hm => { const [h, m] = String(hm || "0:0").split(":").map(Number); return (h || 0) * 60 + (m || 0) };
 
@@ -53,8 +53,8 @@ export function todayActions(d, now = new Date(), { max = 5, dismissed = [] } = 
     const est = plannedSleep(d.routine, now);
     push({
       id: "sleep", kind: "sleep", prio: 80, title: "Como dormiste?",
-      detail: est ? "Pela rotina seriam " + num1(est) + " h" : "Regista as horas de sono",
-      cta: est ? num1(est) + " h" : "Registar", do: { type: "sleep", hours: est }
+      detail: est ? "Pela rotina seriam " + numH(est) + " h. Toca para confirmar." : "Regista as horas de sono",
+      cta: est ? numH(est) + " h" : "Registar", do: { type: "sleep", hours: est }
     });
   }
 

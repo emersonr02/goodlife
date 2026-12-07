@@ -5,7 +5,7 @@ import { useToast } from "../ui/Toast.jsx";
 import { Ico } from "../ui/icons.jsx";
 import { ActionCard, DayRings, DayStrip, Ring, CountUp } from "../ui/controls.jsx";
 import { WEEKDAYS_LONG, MONTHS, todayKey, mondayOf, shiftDay, nowHM, parseDay } from "../lib/dates.js";
-import { money, num0, num1 } from "../lib/format.js";
+import { money, num0, num1, numH } from "../lib/format.js";
 import { blocksFor, currentAndNext } from "../lib/routine.js";
 import { completion } from "../lib/tasks.js";
 import { dailyRings, insights, moneyPace } from "../lib/insights.js";
@@ -159,7 +159,7 @@ export function Today({ onQuick, account }) {
       setBusy(null);
       if (id) toast("Salário de " + money(x.amount) + " registado.");
     } else if (x.type === "sleep") {
-      if (x.hours) { if (await d.save("sleep/" + tk, { date: tk, month: tk.slice(0, 7), hours: x.hours })) toast("Sono registado: " + num1(x.hours) + " h. Toca em Sono para corrigir.") }
+      if (x.hours) { if (await d.save("sleep/" + tk, { date: tk, month: tk.slice(0, 7), hours: x.hours })) toast("Sono registado: " + numH(x.hours) + " h. Toca em Sono para corrigir.") }
       else onQuick("sleep");
     } else if (x.type === "weight") onQuick("weight");
     else if (x.type === "workout") navigate("treinar/" + x.planDay);

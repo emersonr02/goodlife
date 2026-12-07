@@ -5,7 +5,7 @@ import "./workout.css";
 import { useData } from "../../data/DataContext.jsx";
 import { useToast } from "../../ui/Toast.jsx";
 import { Ico } from "../../ui/icons.jsx";
-import { Ring, Stepper } from "../../ui/controls.jsx";
+import { Ring } from "../../ui/controls.jsx";
 import { Sheet } from "../../ui/kit.jsx";
 import { pushBack } from "../../native/bridge.js";
 import { nextPlanDay, suggestFor } from "../../lib/training.js";
@@ -55,6 +55,37 @@ function useWakeLock(on) {
     document.addEventListener("visibilitychange", onVis);
     return () => { alive = false; document.removeEventListener("visibilitychange", onVis); if (lock) lock.release().catch(() => {}) };
   }, [on]);
+}
+
+/** A number typed straight into the set row (pre-filled, so it is rarely touched). */
+function SetField({ value, onChange, unit, label, decimals }) {
+  const show = v => (v === "" || v == null ? "" : String(Number(v)).replace(".", ","));
+  const [text, setText] = useState(show(value));
+  const focused = useRef(false);
+  useEffect(() => { if (!focused.current) setText(show(value)) }, [value]);
+  return (
+    <label className="setfield">
+      <input inputMode="decimal" autoComplete="off" aria-label={label} value={text} placeholder="–"
+        onFocus={e => { focused.current = true; e.target.select() }}
+        onBlur={() => { focused.current = false; setText(show(value)) }}
+        onChange={e => { const v = e.target.value.replace(/[^\d.,]/g, ""); setText(v); const n = Number(v.replace(",", ".")); onChange(v === "" ? "" : Number.isFinite(n) ? Number(n.toFixed(decimals)) : value) }} />
+      <span>{unit}</span>
+    </label>
+  );
+}
+
+/** Quick load change for the next open set: −2,5 / +2,5 kg. */
+function LoadNudge({ ex, nextIdx, onSet }) {
+  if (nextIdx < 0) return null;
+  const kg = Number(ex.sets[nextIdx].kg) || 0;
+  const bump = d => { const v = Math.max(0, Math.round((kg + d) * 10) / 10); ex.sets.forEach((x, k) => { if (!x.done && k >= nextIdx) onSet(k, "kg", v) }) };
+  return (
+    <div className="nudge">
+      <span>Carga das próximas séries</span>
+      <button type="button" onClick={() => bump(-2.5)} aria-label="Menos 2,5 kg">−2,5</button>
+      <button type="button" onClick={() => bump(2.5)} aria-label="Mais 2,5 kg">+2,5</button>
+    </div>
+  );
 }
 
 function StartView({ plan, dayIdx, setDayIdx, atHome, setAtHome, canHome, day, workouts, onStart, onClose }) {
@@ -234,12 +265,13 @@ export function WorkoutMode({ arg, onClose }) {
                 {ex.sets.map((s, j) => (
                   <div key={j} className={"set" + (s.done ? " done" : j === nextIdx ? " next" : "")}>
                     <span className="sn">{j + 1}</span>
-                    <Stepper size="small" label={"Carga da série " + (j + 1)} unit="kg" value={s.kg} onChange={v => setSetValue(j, "kg", v)} min={0} max={500} step={2.5} decimals={1} />
-                    <Stepper size="small" label={"Repetições da série " + (j + 1)} unit="reps" value={s.reps} onChange={v => setSetValue(j, "reps", v)} min={0} max={100} step={1} />
+                    <SetField label={"Carga da série " + (j + 1)} unit="kg" value={s.kg} decimals={1} onChange={v => setSetValue(j, "kg", v)} />
+                    <SetField label={"Repetições da série " + (j + 1)} unit="reps" value={s.reps} decimals={0} onChange={v => setSetValue(j, "reps", v)} />
                     <button type="button" className="set-check" aria-pressed={s.done} aria-label={(s.done ? "Desmarcar" : "Marcar") + " série " + (j + 1)} onClick={() => toggleSet(j)}><Ico name="check" size={26} stroke={2.6} /></button>
                   </div>
                 ))}
               </div>
+              <LoadNudge ex={ex} nextIdx={nextIdx} onSet={setSetValue} />
               <div className="wo-tools">
                 <button type="button" className="btn soft small" onClick={addSet}><Ico name="plus" size={18} />Série</button>
                 {ex.sets.length > 1 && ex.sets.some(x => !x.done) && <button type="button" className="btn soft small" onClick={removeSet}><Ico name="minus" size={18} />Série</button>}
@@ -252,8 +284,8 @@ export function WorkoutMode({ arg, onClose }) {
             <div className="wo-sum">
               <h1>Treino feito</h1>
               <div className="wo-stats">
-                <div className="wo-stat"><b className="num">{result.w.durationMin}</b><span>minutos</span></div>
-                <div className="wo-stat"><b className="num">{result.w.exercises.reduce((a, e) => a + e.log.length, 0)}</b><span>séries</span></div>
+                <div className="wo-stat"><b className="num">{result.w.durationMin}</b><span>{result.w.durationMin === 1 ? "minuto" : "minutos"}</span></div>
+                <div className="wo-stat"><b className="num">{result.w.exercises.reduce((a, e) => a + e.log.length, 0)}</b><span>{result.w.exercises.reduce((a, e) => a + e.log.length, 0) === 1 ? "série" : "séries"}</span></div>
                 <div className="wo-stat"><b className="num">{num0(result.w.volume)}</b><span>kg movidos</span></div>
               </div>
               {result.rec.records.length > 0 && (

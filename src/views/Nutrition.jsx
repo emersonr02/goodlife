@@ -271,7 +271,13 @@ export function Nutrition() {
         </div>
       </PageHead>
 
-      {!t && <div className="note">Para calcular a tua meta diária preciso do teu perfil (altura, data de nascimento, sexo, atividade) em <a href="#ajustes">Ajustes</a> e de um peso registado em <a href="#saude">Saúde</a>.</div>}
+      {!t && (
+        <div className="setup-invite">
+          <h2>Falta a tua meta diária</h2>
+          <p>Com a idade, a altura, o peso e o objetivo, a app calcula as calorias, a proteína e a água de cada dia.</p>
+          <a className="btn" href="#configurar/tu,corpo,comida">Calcular as minhas metas</a>
+        </div>
+      )}
 
       <Card>
         <div className="ring-row">
@@ -297,12 +303,12 @@ export function Nutrition() {
         const tot = totals(items);
         const ySame = d.foodLog.some(e => e.date === yesterday && e.meal === k);
         return (
-          <Card key={k} title={l} aside={items.length ? num0(tot.kcal) + " kcal · P " + num0(tot.protein) + " g" : null}>
+          <Card key={k} title={l} aside={items.length ? num0(tot.kcal) + " kcal, P " + num0(tot.protein) + " g" : null}>
             {items.length > 0 && (
               <div className="list">
                 {items.map(e => (
                   <div className="li" key={e.id}>
-                    <div className="main"><div>{e.name}{e.brand && <span className="muted small"> · {e.brand}</span>}</div><div className="muted small num">{num0(e.grams)} g · P {num1(e.protein)} · H {num1(e.carbs)} · G {num1(e.fat)}</div></div>
+                    <div className="main"><div>{e.name}{e.brand && <span className="muted small">, {e.brand}</span>}</div><div className="muted small num">{num0(e.grams)} g, P {num1(e.protein)}, H {num1(e.carbs)}, G {num1(e.fat)}</div></div>
                     <span className="inline-form"><span className="num">{num0(e.kcal)} kcal</span><DeleteButton label={"Apagar " + e.name} onConfirm={() => d.remove("foodLog/" + e.id)} /></span>
                   </div>
                 ))}

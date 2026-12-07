@@ -56,3 +56,17 @@ test("android reminders", async () => {
   assert.equal(list.filter(n => n.id >= 1000).length, 1);
   assert.equal(buildNotifications({ ...cfg, notifications: { expenses: false } }, [], now).some(n => n.id === 1), false);
 });
+
+test("bedtime, weigh-in and workout reminders follow the routine", async () => {
+  const { buildNotifications } = await import("../src/native/notifications.js");
+  const { generateRoutine } = await import("../src/lib/routineGen.js");
+  const routine = generateRoutine({ wake: "06:30", sleepHours: 7.5, work: { label: "Trabalho", start: "07:30", end: "16:00" }, commute: 20, gym: { when: "after", minutes: 60 } });
+  const cfg = { gymDays: [1, 3, 5], workoutPlan: [{ name: "A", exercises: [] }] };
+  const list = buildNotifications(cfg, [], new Date(2027, 0, 5, 12), routine);
+  const byId = Object.fromEntries(list.map(n => [n.id, n]));
+  assert.deepEqual(byId[6].schedule.on, { hour: 22, minute: 15 });
+  assert.deepEqual(byId[7].schedule.on, { weekday: 2, hour: 6, minute: 40 });
+  assert.deepEqual([11, 13, 15].map(id => byId[id].schedule.on.weekday), [2, 4, 6]);
+  assert.equal(byId[11].schedule.on.hour * 60 + byId[11].schedule.on.minute, 16 * 60);
+  assert.equal(buildNotifications({ ...cfg, notifications: { bedtime: false } }, [], new Date(2027, 0, 5, 12), routine).some(n => n.id === 6), false);
+});

@@ -7,6 +7,7 @@ import { money, num0, num1 } from "../lib/format.js";
 import { budgetAmount, budgetClass, fixedCats } from "../lib/finance.js";
 import { upNext } from "../lib/training.js";
 import { totals } from "../lib/nutrition.js";
+import { weekSummary } from "../lib/weekReview.js";
 
 export function Week() {
   const d = useData();
@@ -43,6 +44,7 @@ export function Week() {
   const prev = d.reviews.find(r => r.id === shiftDay(ws, -7));
   const cur = d.reviews.find(r => r.id === ws);
   const p1 = parseDay(ws), p2 = parseDay(we);
+  const auto = weekSummary(d, ws, tk);
 
   return (
     <>
@@ -53,6 +55,12 @@ export function Week() {
         </div>
       </PageHead>
       {prev && prev.focus && <div className="note"><strong>O teu foco para esta semana era:</strong> {prev.focus}</div>}
+      {(auto.good.length > 0 || auto.fix.length > 0) && (
+        <div className="insights">
+          {auto.good.map(t => <div className="insight good" key={t}><span className="dot" /><span><b>{t}</b></span></div>)}
+          {auto.fix.map(t => <div className="insight warn" key={t}><span className="dot" /><span><b>{t}</b></span></div>)}
+        </div>
+      )}
       <div className="tiles">
         <Tile label="Gastos variáveis" tone={varSum > weekBudget ? "bad" : "good"} value={money(varSum)} sub={"ritmo da semana: " + money(weekBudget)} />
         <Tile label="Treinos" tone={due ? (wos.length >= due ? "good" : "bad") : ""} value={wos.length + " / " + due} />
@@ -65,19 +73,19 @@ export function Week() {
         <Card title="Dinheiro">
           <Bar label="Variáveis face ao ritmo" right={money(varSum) + " / " + money(weekBudget)} value={varSum} max={weekBudget} tone={budgetClass(varSum, weekBudget)} />
           {cats.length ? <div className="list">{cats.slice(0, 5).map(c => <div className="li" key={c}><div className="main">{c}</div><span className="num">{money(byCat[c])}</span></div>)}</div> : <Empty>Sem gastos variáveis nesta semana.</Empty>}
-          <p className="muted small" style={{ margin: 0 }}>Fixos: {money(fixSum)} · investido: {money(invSum)}</p>
+          <p className="muted small" style={{ margin: 0 }}>Fixos: {money(fixSum)}, investido: {money(invSum)}</p>
         </Card>
         <Card title="Treino">
           {wos.length ? <div className="list">{wos.map(w => <div className="li" key={w.id}><div className="main">{w.name}</div><span className="muted small num">{WEEKDAYS_SHORT[parseDay(w.date).getDay()]} {fmtShort(w.date)}</span></div>)}</div> : <Empty>Nenhum treino nesta semana.</Empty>}
-          {ups.length > 0 && <div><h3>Sobe a carga no próximo treino</h3><div className="list">{ups.map(u => <div className="li" key={u.name}><div className="main">{u.name} <span className="muted small">· Dia {u.day}</span></div><span className="num good-text">{num1(u.kg)} kg</span></div>)}</div></div>}
+          {ups.length > 0 && <div><h3>Sobe a carga no próximo treino</h3><div className="list">{ups.map(u => <div className="li" key={u.name}><div className="main">{u.name} <span className="muted small">({u.dayName})</span></div><span className="num good-text">{num1(u.kg)} kg</span></div>)}</div></div>}
         </Card>
       </div>
-      <FocusForm key={ws + "|" + (cur ? cur.savedAt : "")} ws={ws} current={cur ? cur.focus : ""} />
+      <FocusForm key={ws + "|" + (cur ? cur.savedAt : "")} ws={ws} current={cur ? cur.focus : ""} suggested={auto.focus} />
     </>
   );
 }
 
-function FocusForm({ ws, current }) {
+function FocusForm({ ws, current, suggested }) {
   const d = useData();
   const toast = useToast();
   const [focus, setFocus] = useState(current);
@@ -89,6 +97,7 @@ function FocusForm({ ws, current }) {
         if (await d.save("reviews/" + ws, { weekStart: ws, focus: focus.trim(), savedAt: new Date().toISOString() })) toast("Foco guardado.");
       }}>
         <Field label="Foco" wide><input type="text" maxLength={140} value={focus} onChange={e => setFocus(e.target.value)} placeholder="ex.: não falhar o treino de pernas" /></Field>
+        {suggested && suggested !== focus && <button type="button" className="btn soft small" style={{ justifySelf: "start" }} onClick={() => setFocus(suggested)}>Sugestão: {suggested}</button>}
         <div><button className="btn primary" type="submit">Guardar foco</button></div>
       </form>
     </Card>

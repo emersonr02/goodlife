@@ -32,12 +32,12 @@ export function goalProgress(g, d) {
       const cur = (ws[ws.length - 1] || {}).kg;
       if (!start || !cur) return { value: 0, target: 1, label: "Regista o peso para ver o progresso" };
       const total = Math.abs(start - target), done = Math.max(0, start > target ? start - cur : cur - start);
-      return { value: Math.min(done, total), target: total || 1, label: num1(cur) + " kg · meta " + num1(target) + " kg (partida " + num1(start) + ")" };
+      return { value: Math.min(done, total), target: total || 1, label: num1(cur) + " kg, meta " + num1(target) + " kg (partida " + num1(start) + ")" };
     }
     case "save": { const v = d.tx.filter(t => t.type === "invest" && inYear(t.date) && (!g.asset || t.category === g.asset)).reduce((a, t) => a + (Number(t.amount) || 0), 0); return { value: v, target, label: money(v) + " / " + money(target), money: true } }
     case "wish": { const w = d.wishlist.find(x => x.id === g.wishId); if (!w) return { value: 0, target: 1, label: "Item não encontrado" }; const s = w.bought ? Number(w.price) : wishSaved(w); return { value: s, target: Number(w.price) || 1, label: w.bought ? "Comprado!" : money(s) + " / " + money(w.price), money: true } }
     case "debt": { const x = d.debts.find(z => z.id === g.debtId); if (!x) return { value: 0, target: 1, label: "Dívida não encontrada" }; const st = debtStatus(x, d.tx); return { value: st.paidCount, target: st.total || 1, label: st.paidCount + " / " + st.total + " prestações" } }
-    case "sleep": { const sl = d.sleep.filter(s => inYear(s.date)); const avg = sl.length ? sl.reduce((a, b) => a + b.hours, 0) / sl.length : 0; return { value: Math.min(avg, target), target, label: "média " + num1(avg) + " h · meta " + num1(target) + " h", avg: true } }
+    case "sleep": { const sl = d.sleep.filter(s => inYear(s.date)); const avg = sl.length ? sl.reduce((a, b) => a + b.hours, 0) / sl.length : 0; return { value: Math.min(avg, target), target, label: "média " + num1(avg) + " h, meta " + num1(target) + " h", avg: true } }
     default: { const v = Number(g.current) || 0; return { value: v, target, label: num1(v) + " / " + num1(target) + (g.unit ? " " + g.unit : "") } }
   }
 }

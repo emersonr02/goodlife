@@ -148,7 +148,7 @@ test("weekly review comes pre-filled", () => {
     weights: [{ date: "2027-01-03", kg: 77 }, { date: "2027-01-10", kg: 76.4 }],
     foodLog: [], tasks: [{ title: "a", done: true, doneAt: "2027-01-06" }, { title: "b", done: false, due: "2027-01-07" }]
   };
-  const r = weekSummary(d, "2027-01-04");
+  const r = weekSummary(d, "2027-01-04", "2027-01-11");
   assert.equal(r.weekEnd, "2027-01-10");
   assert.deepEqual(r.train, { done: 4, planned: 5 });
   assert.equal(r.sleep.short, 3);
@@ -157,6 +157,10 @@ test("weekly review comes pre-filled", () => {
   assert.ok(r.good.some(s => s.startsWith("Perdeste 0,6 kg")));
   assert.ok(r.fix.some(s => s.startsWith("Dormiste")));
   assert.match(r.focus, /sono/);
+  // Mid-week only the days so far count.
+  const mid = weekSummary(d, "2027-01-04", "2027-01-06");
+  assert.deepEqual(mid.train, { done: 3, planned: 3 });
+  assert.equal(mid.daysCounted, 3);
 });
 
 test("today's action stack", () => {

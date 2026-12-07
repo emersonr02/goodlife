@@ -54,7 +54,7 @@ function MediaCard({ m }) {
         <select aria-label={"Estado de " + m.title} value={m.status} onChange={e => setStatus(e.target.value)}>{MEDIA_STATUS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
         <Stars value={m.rating || 0} onChange={r => d.patch("media/" + m.id, { rating: r })} />
       </div>
-      {(m.startedAt || m.finishedAt) && <div className="muted small num">{m.startedAt && "começado " + fmtDate(m.startedAt)}{m.startedAt && m.finishedAt && " · "}{m.finishedAt && "terminado " + fmtDate(m.finishedAt)}</div>}
+      {(m.startedAt || m.finishedAt) && <div className="muted small num">{m.startedAt && "começado " + fmtDate(m.startedAt)}{m.startedAt && m.finishedAt && ", "}{m.finishedAt && "terminado " + fmtDate(m.finishedAt)}</div>}
     </div>
   );
 }

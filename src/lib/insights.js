@@ -80,7 +80,10 @@ export function insights(d, today = todayKey()) {
 
   // ---- training ----
   const gymDays = cfg.gymDays || [1, 2, 3, 4, 5];
-  const due = week.filter(k => k < today && gymDays.includes(parseDay(k).getDay())).length;
+  // Days before the person started using the app (setup or first workout) do not count as missed.
+  const firstWo = d.workouts.reduce((m, w) => (!m || w.date < m ? w.date : m), "");
+  const started = [firstWo, cfg.setupAt ? String(cfg.setupAt).slice(0, 10) : ""].filter(Boolean).sort()[0] || today;
+  const due = week.filter(k => k < today && k >= started && gymDays.includes(parseDay(k).getDay())).length;
   const done = d.workouts.filter(w => week.includes(w.date) && w.date < today).length;
   if (due >= 3 && done < due - 1) add({ id: "train-miss", tone: "warn", prio: 6, title: "Treinaste " + done + " de " + due + " dias previstos", text: "Se a semana está apertada, treinos de 30 minutos também contam. Escolhe o dia do plano mais importante.", hash: "saude" });
   for (const s of stalledLifts(d.workouts, today)) add({ id: "stall-" + s.name, tone: "info", prio: 5, title: s.name + " parado há " + s.sessions + " treinos", text: "Sempre " + num1(s.kg) + " kg × " + s.reps + ". Experimenta baixar 10% e fazer mais uma série, ou troca por uma variante durante 4 semanas.", hash: "saude" });

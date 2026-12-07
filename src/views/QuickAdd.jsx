@@ -1,46 +1,48 @@
 import { Sheet } from "../ui/kit.jsx";
-import { Icon } from "../App.jsx";
+import { Ico } from "../ui/icons.jsx";
 import { useToast } from "../ui/Toast.jsx";
-import { SleepForm, TxForm, WeightForm, useWater } from "./forms.jsx";
+import { TxForm, useWater } from "./forms.jsx";
 import { FoodPicker } from "./Nutrition.jsx";
 import { TaskForm } from "./Tasks.jsx";
+import { ExpensePad, SleepQuick, WeightQuick } from "./quick.jsx";
 import { todayKey } from "../lib/dates.js";
 import { num1 } from "../lib/format.js";
+import { navigate } from "../App.jsx";
 
 const OPTIONS = [
-  ["expense", "Gasto", "money"],
-  ["meal", "Refeição", "food"],
-  ["task", "Tarefa", "tasks"],
-  ["workout", "Treino", "health"],
-  ["weight", "Peso", "scale"],
-  ["sleep", "Sono", "moon"],
-  ["income", "Entrada / investimento", "year"],
-  ["water", "Água +250 ml", "water"]
+  ["expense", "Gasto", "money", "money"],
+  ["meal", "Refeição", "food", "food"],
+  ["workout", "Treino", "training", "train"],
+  ["water", "Água", "water", "sleep"],
+  ["sleep", "Sono", "sleep", "sleep"],
+  ["weight", "Peso", "weight", "ink"],
+  ["task", "Tarefa", "tasks", "ink"],
+  ["income", "Entrada", "cash", "money"]
 ];
-const TITLES = { menu: "Registar", expense: "Novo gasto", income: "Entrada ou investimento", meal: "Adicionar refeição", task: "Nova tarefa", weight: "Peso", sleep: "Sono" };
+const TITLES = { menu: "Registar", expense: "Novo gasto", income: "Entrada ou investimento", meal: "Adicionar comida", task: "Nova tarefa", weight: "Peso de hoje", sleep: "Como dormiste?" };
 
 export function QuickAdd({ mode, setMode }) {
   const toast = useToast();
   const water = useWater(todayKey());
   const close = () => setMode(null);
   function pick(k) {
-    if (k === "workout") { close(); location.hash = "saude"; return }
+    if (k === "workout") { close(); navigate("treinar"); return }
     if (k === "water") { water.addMl(250); toast("Água: " + num1((water.ml + 250) / 1000) + " L hoje."); close(); return }
     setMode(k);
   }
   return (
-    <Sheet open={!!mode} onClose={close} title={TITLES[mode] || "Registar"}>
+    <Sheet open={!!mode} onClose={close} title={TITLES[mode] || "Registar"} focusFirst={mode === "task" || mode === "income"}>
       {mode === "menu" && (
-        <div className="quick-grid">
-          {OPTIONS.map(([k, l, g]) => <button key={k} className="quick-item" onClick={() => pick(k)}><span className="quick-glyph"><Icon name={g} /></span><span>{l}</span></button>)}
+        <div className="quick-menu">
+          {OPTIONS.map(([k, l, g, tone]) => <button key={k} type="button" className={"qm-item tone-" + tone} onClick={() => pick(k)}><span className="qm-glyph"><Ico name={g} size={26} /></span><span>{l}</span></button>)}
         </div>
       )}
-      {mode === "expense" && <TxForm fixedType="out" onDone={close} />}
+      {mode === "expense" && <ExpensePad onDone={close} />}
       {mode === "income" && <TxForm onDone={close} />}
       {mode === "meal" && <FoodPicker onDone={close} />}
       {mode === "task" && <TaskForm onDone={close} />}
-      {mode === "weight" && <WeightForm onDone={close} />}
-      {mode === "sleep" && <SleepForm onDone={close} />}
+      {mode === "weight" && <WeightQuick onDone={close} />}
+      {mode === "sleep" && <SleepQuick onDone={close} />}
     </Sheet>
   );
 }

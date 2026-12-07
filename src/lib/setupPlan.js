@@ -99,6 +99,11 @@ export function applySetup(answers, existing = {}, today = todayKey()) {
     };
     if (t.keepCurrent && old.workoutPlan && old.workoutPlan.length) {
       config.workoutPlan = enrichPlan(old.workoutPlan);
+    } else if (t.plan && t.plan.length) {
+      // A plan already generated (and maybe edited with swaps) in the setup preview.
+      config.workoutPlan = t.plan.map(d => ({ name: d.name, key: d.key, exercises: d.exercises }));
+      if (t.split) config.training.split = t.split;
+      if (t.notes) config.training.notes = t.notes;
     } else {
       const p = generateProgram({ days: days.length, minutes: config.training.minutes, goal, level: config.training.level, split: t.split, equipment: equipmentFor(t), limitations: config.training.limitations });
       config.workoutPlan = p.days.map(d => ({ name: d.name, key: d.key, exercises: d.exercises }));

@@ -33,7 +33,7 @@ export function todayActions(d, now = new Date(), { max = 5, dismissed = [] } = 
     push({
       id: "pay-" + p.cat, kind: "pay", prio: p.overdue ? 96 : p.today ? 92 : 62 - p.inDays,
       title: (p.overdue ? "Em atraso: " : "Pagar ") + p.cat,
-      detail: money(p.amount) + (p.overdue ? " · era dia " + p.payDay : p.today ? " · hoje" : p.inDays === 1 ? " · amanhã" : " · dia " + p.payDay),
+      detail: money(p.amount) + (p.overdue ? ", era para dia " + p.payDay : p.today ? ", hoje" : p.inDays === 1 ? ", amanhã" : ", dia " + p.payDay),
       cta: "Paguei", do: { type: "pay", due: p }
     });
   }
@@ -78,7 +78,7 @@ export function todayActions(d, now = new Date(), { max = 5, dismissed = [] } = 
     push({
       id: "workout", kind: "workout", prio: until !== null && until <= 90 && until >= -90 ? 86 : 70,
       title: "Treino de hoje: " + plan[idx].name,
-      detail: (gym ? "às " + gym.start + " · " : "") + (plan[idx].exercises || []).length + " exercícios",
+      detail: (gym ? "Às " + gym.start + ", " : "") + (plan[idx].exercises || []).length + " exercícios",
       cta: "Começar", do: { type: "workout", planDay: idx }
     });
   }

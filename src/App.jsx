@@ -15,6 +15,7 @@ import { Year } from "./views/Year.jsx";
 import { RoutineView } from "./views/Routine.jsx";
 import { Settings } from "./views/Settings.jsx";
 import { More } from "./views/More.jsx";
+import { syncNotifications } from "./native/notifications.js";
 
 /* Every screen, its hash and where it shows in the navigation. */
 export const SCREENS = [
@@ -65,8 +66,13 @@ export function Icon({ name }) {
   return <svg className="ico" viewBox="0 0 24 24" aria-hidden="true"><path d={p} /></svg>;
 }
 
-function Shell({ onSignOut }) {
+function Shell({ onSignOut, account }) {
   const data = useData();
+  useEffect(() => {
+    if (!data.config) return;
+    const t = setTimeout(() => { syncNotifications(data.config, data.tasks).catch(() => {}) }, 1500);
+    return () => clearTimeout(t);
+  }, [data.config, data.tasks]);
   const [screen, setScreen] = useState(readHash);
   const [quick, setQuick] = useState(null);
   useEffect(() => {
@@ -96,7 +102,7 @@ function Shell({ onSignOut }) {
       </header>
       <main>
         {!data.loaded && data.config === undefined ? <p className="empty">A carregar os teus dados…</p>
-          : needsSetup ? <Setup /> : <Screen onQuick={setQuick} onSignOut={onSignOut} />}
+          : needsSetup ? <Setup /> : <Screen onQuick={setQuick} onSignOut={onSignOut} account={account} />}
       </main>
       {!needsSetup && (
         <>
@@ -114,6 +120,6 @@ function Shell({ onSignOut }) {
   );
 }
 
-export function App({ db, user, onSignOut }) {
-  return <DataProvider db={db} user={user}><Shell onSignOut={onSignOut} /></DataProvider>;
+export function App({ db, user, onSignOut, account }) {
+  return <DataProvider db={db} user={user}><Shell onSignOut={onSignOut} account={account} /></DataProvider>;
 }

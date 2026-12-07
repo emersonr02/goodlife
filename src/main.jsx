@@ -2,11 +2,15 @@ import "./styles.css";
 import { createRoot } from "react-dom/client";
 import { initializeApp } from "firebase/app";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
-import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from "firebase/auth";
+import {
+  EmailAuthProvider, GoogleAuthProvider, getAuth, linkWithCredential, onAuthStateChanged,
+  sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut
+} from "firebase/auth";
 import { useEffect, useMemo, useState } from "react";
 import { createDb } from "./db.js";
 import { App } from "./App.jsx";
 import { ToastProvider } from "./ui/Toast.jsx";
+import { initNative, isNative } from "./native/bridge.js";
 
 const firebaseApp = initializeApp({
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -21,32 +25,72 @@ const firestore = initializeFirestore(firebaseApp, {
   localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
 });
 const auth = getAuth(firebaseApp);
+initNative();
+
+const AUTH_ERRORS = {
+  "auth/invalid-credential": "Email ou palavra-passe errados.",
+  "auth/wrong-password": "Email ou palavra-passe errados.",
+  "auth/user-not-found": "Não existe conta com esse email.",
+  "auth/too-many-requests": "Demasiadas tentativas. Espera um pouco.",
+  "auth/network-request-failed": "Sem ligação à internet.",
+  "auth/popup-closed-by-user": "A janela do Google foi fechada antes de terminar.",
+  "auth/operation-not-allowed": "O login por email ainda não está ativo no Firebase (Authentication → Sign-in method → Email/Password)."
+};
+const authError = e => AUTH_ERRORS[e && e.code] || "Não foi possível entrar." + (e && e.code ? " (" + e.code + ")" : "");
+
+function Login() {
+  const native = isNative();
+  const [mode, setMode] = useState(native ? "email" : "google");
+  const [email, setEmail] = useState("");
+  const [pwd, setPwd] = useState("");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function run(fn) { setBusy(true); setMsg(""); try { await fn() } catch (e) { setMsg(authError(e)) } setBusy(false) }
+  return (
+    <section className="login">
+      <div className="login-card">
+        <img src="/icon-192.png" alt="" width="64" height="64" />
+        <h1>GoodLife</h1>
+        <p className="muted">Rotina, finanças, saúde e alimentação num só sítio.</p>
+        {mode === "google" ? (
+          <>
+            <button className="btn primary" type="button" disabled={busy} onClick={() => run(() => signInWithPopup(auth, new GoogleAuthProvider()))}>Entrar com Google</button>
+            <button className="linklike small" onClick={() => setMode("email")}>Entrar com email e palavra-passe</button>
+          </>
+        ) : (
+          <form className="f" style={{ width: "100%" }} onSubmit={e => { e.preventDefault(); run(() => signInWithEmailAndPassword(auth, email.trim(), pwd)) }}>
+            <label className="fld">Email<input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>
+            <label className="fld">Palavra-passe<input type="password" autoComplete="current-password" required value={pwd} onChange={e => setPwd(e.target.value)} /></label>
+            <button className="btn primary" type="submit" disabled={busy}>Entrar</button>
+            <button type="button" className="linklike small" onClick={() => email.trim() ? run(async () => { await sendPasswordResetEmail(auth, email.trim()); setMsg("Enviámos um email para definires a palavra-passe.") }) : setMsg("Escreve primeiro o teu email.")}>Esqueci-me da palavra-passe</button>
+            {native ? <p className="muted small">A palavra-passe define-se no site, em Ajustes → App Android, com a tua conta Google.</p>
+              : <button type="button" className="linklike small" onClick={() => setMode("google")}>Voltar ao login com Google</button>}
+          </form>
+        )}
+        {msg && <p className="small" role="status">{msg}</p>}
+      </div>
+    </section>
+  );
+}
 
 function Root() {
   const [user, setUser] = useState(undefined);
-  const [error, setError] = useState("");
+  const [providersVersion, setProvidersVersion] = useState(0);
   useEffect(() => onAuthStateChanged(auth, u => setUser(u || null)), []);
   const db = useMemo(() => (user ? createDb(firestore, user.uid) : null), [user && user.uid]);
+  const account = useMemo(() => user && ({
+    email: user.email,
+    hasPassword: user.providerData.some(p => p.providerId === "password"),
+    linkPassword: async pwd => {
+      await linkWithCredential(user, EmailAuthProvider.credential(user.email, pwd));
+      await user.reload();
+      setProvidersVersion(v => v + 1);
+    }
+  }), [user, providersVersion]);
 
   if (user === undefined) return <div className="splash"><img src="/icon-192.png" alt="" width="56" height="56" /></div>;
-  if (!user) {
-    return (
-      <section className="login">
-        <div className="login-card">
-          <img src="/icon-192.png" alt="" width="64" height="64" />
-          <h1>GoodLife</h1>
-          <p className="muted">Rotina, finanças, saúde e alimentação num só sítio.</p>
-          <button className="btn primary" type="button" onClick={async () => {
-            setError("");
-            try { await signInWithPopup(auth, new GoogleAuthProvider()) }
-            catch (e) { setError("Não foi possível entrar. Tenta de novo." + (e && e.code ? " (" + e.code + ")" : "")) }
-          }}>Entrar com Google</button>
-          {error && <p className="small" style={{ color: "var(--bad)" }}>{error}</p>}
-        </div>
-      </section>
-    );
-  }
-  return <App db={db} user={{ uid: user.uid, email: user.email, name: user.displayName }} onSignOut={() => signOut(auth)} />;
+  if (!user) return <Login />;
+  return <App db={db} user={{ uid: user.uid, email: user.email, name: user.displayName }} account={account} onSignOut={() => signOut(auth)} />;
 }
 
 createRoot(document.getElementById("root")).render(<ToastProvider><Root /></ToastProvider>);

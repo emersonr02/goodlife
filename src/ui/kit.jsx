@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { monthLabel, shiftMonth } from "../lib/dates.js";
+import { pushBack } from "../native/bridge.js";
 import { pct } from "../lib/format.js";
 
 export function Card({ title, aside, children, className = "", style }) {
@@ -104,9 +105,10 @@ export function Sheet({ open, onClose, title, children }) {
     if (!open) return;
     const onKey = e => { if (e.key === "Escape") onClose() };
     document.addEventListener("keydown", onKey);
+    const popBack = pushBack(onClose);
     const first = ref.current && ref.current.querySelector("input,select,textarea,button:not(.sheet-close)");
     if (first) setTimeout(() => first.focus(), 30);
-    return () => document.removeEventListener("keydown", onKey);
+    return () => { document.removeEventListener("keydown", onKey); popBack() };
   }, [open, onClose]);
   if (!open) return null;
   return (

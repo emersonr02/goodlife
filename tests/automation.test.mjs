@@ -206,3 +206,27 @@ test("today's action stack", () => {
   const sunday = todayActions({ ...d, tx: paid, tasks: [] }, new Date(2027, 0, 17, 19, 0));
   assert.deepEqual(sunday.map(a => a.id), ["review"]);
 });
+
+test("contas do mês: states, direct debit once, tasks that repeat a bill", async () => {
+  const { billsOf, dueDirectDebits, billForTask } = await import("../src/lib/bills.js");
+  const config = { salaryDay: 25, budget: [
+    { cat: "Renda", amount: 500, fixed: true, payDay: 1, auto: true },
+    { cat: "Prestação do terreno (R$ 700)", amount: 115, fixed: true, payDay: 10 },
+    { cat: "Ginásio", amount: 30, fixed: true },
+    { cat: "Alimentação", amount: 200 }
+  ] };
+  const tx = [{ type: "out", date: "2026-11-30", month: "2026-11", category: "Ginásio", amount: 30 }];
+  const bills = billsOf(config, tx, [], "2026-12-08");
+  const by = Object.fromEntries(bills.map(b => [b.cat, b]));
+  assert.equal(by["Renda"].due, "2026-12-01");
+  assert.equal(by["Renda"].state, "late"); // direct debit day passed, no movement yet
+  assert.equal(by["Prestação do terreno (R$ 700)"].state, "soon");
+  assert.equal(by["Ginásio"].state, "paid");
+  const auto = dueDirectDebits(config, tx, [], "2026-12-08");
+  assert.deepEqual(auto.map(a => a[0]), ["auto-renda-2026-12-01"]);
+  assert.equal(auto[0][1].source, "assumido");
+  const after = [...tx, { id: auto[0][0], ...auto[0][1] }];
+  assert.equal(dueDirectDebits(config, after, [], "2026-12-09").length, 0);
+  assert.equal(billForTask({ title: "Pagar a prestação do terreno" }, config).cat, "Prestação do terreno (R$ 700)");
+  assert.equal(billForTask({ title: "Ligar ao banco" }, config), null);
+});

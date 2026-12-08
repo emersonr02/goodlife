@@ -8,6 +8,7 @@ import { TYPE_LABEL, budgetAmount, budgetClass, debtStatus, missingFixed, sums, 
 import { currentMonthKey, daysIn, fmtDate, fmtShort, monthLabel, monthName, shiftMonth, todayKey, pad } from "../lib/dates.js";
 import { money, round2, toNum, pct } from "../lib/format.js";
 import { monthForecast, duePayments, paymentTx } from "../lib/forecast.js";
+import { billsOf, billTx } from "../lib/bills.js";
 import { Ico } from "../ui/icons.jsx";
 import { saveTextFile } from "../native/files.js";
 
@@ -42,6 +43,56 @@ function TxEdit({ tx, onClose }) {
         <div><button className="btn primary" type="submit">Guardar</button></div>
       </form>
     </Sheet>
+  );
+}
+
+const BILL_STATE = {
+  paid: ["Paga", "good"], auto: ["Débito direto", "calm"], late: ["Em atraso", "bad"], today: ["Hoje", "warn"],
+  soon: ["Esta semana", "warn"], later: ["Mais tarde", ""], open: ["Por pagar", ""]
+};
+
+/** Contas do mês: every fixed cost of the cycle with its state, Paguei and direct debit. */
+function BillsCard() {
+  const d = useData();
+  const toast = useToast();
+  const tk = todayKey();
+  const [busy, setBusy] = useState("");
+  const bills = billsOf(d.config, d.tx, d.debts, tk);
+  if (!bills.length) return null;
+  const paid = bills.filter(b => b.state === "paid").length;
+  const left = bills.filter(b => b.state !== "paid").reduce((a, b) => a + b.amount, 0);
+  async function pay(b) {
+    setBusy(b.cat);
+    if (await d.add("transactions", billTx(b, tk))) toast(b.cat + ": " + money(b.amount) + " pago.");
+    setBusy("");
+  }
+  async function setAuto(b, on) {
+    const budget = (d.config.budget || []).map(x => (x.cat === b.cat ? { ...x, auto: on } : x));
+    if (await d.patch("config/main", { budget })) toast(on ? b.cat + " passa a ser dada como paga no dia " + b.payDay + "." : b.cat + " volta a pedir confirmação.");
+  }
+  return (
+    <section className="card bills">
+      <div className="card-head"><h2>Contas do mês</h2><span className="muted small">{paid} de {bills.length} pagas{left > 0 ? ", faltam " + money(left) : ""}</span></div>
+      <ul className="bill-list">
+        {bills.map(b => {
+          const [label, tone] = BILL_STATE[b.state];
+          return (
+            <li key={b.cat} className={"bill " + b.state}>
+              <div className="bill-main">
+                <b>{b.cat}</b>
+                <span className="muted small">{money(b.amount)}{b.due ? ", dia " + Number(b.due.slice(8)) : ""}{b.state === "paid" ? ", paga a " + fmtShort(b.paid[0].date) + (b.paid[0].source === "assumido" ? " (débito direto)" : "") : ""}</span>
+              </div>
+              <span className={"pill " + tone}>{label}</span>
+              <div className="bill-actions">
+                {b.state !== "paid" && b.state !== "auto" && <button type="button" className={"btn small " + (["late", "today", "soon"].includes(b.state) ? "money" : "soft")} disabled={busy === b.cat} onClick={() => pay(b)}>Paguei</button>}
+                {b.payDay && <label className="bill-auto"><input type="checkbox" checked={b.auto} onChange={e => setAuto(b, e.target.checked)} /> Débito direto</label>}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="muted small" style={{ margin: 0 }}>Com débito direto, a conta fica paga sozinha no dia dela. Os lembretes e o Hoje deixam de a pedir.</p>
+    </section>
   );
 }
 
@@ -263,7 +314,7 @@ export function Finance() {
         <Tile label="Sobra na conta" value={money(free)} tone="accent" sub={reserved ? money(reserved) + " reservados para a wishlist" : null} />
       </div>
       <ForecastCard month={month} />
-      <FixedCard month={month} monthTx={monthTx} />
+      {month === currentMonthKey() ? <BillsCard /> : <FixedCard month={month} monthTx={monthTx} />}
       <div className="grid">
         <Card title="Orçamento por categoria" aside={<a href="#ajustes">Editar</a>}>
           <div className="bars">

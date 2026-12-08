@@ -2,6 +2,7 @@
 // Rules are deliberately quiet: at most a handful of cards, only when they are timely.
 import { dayKey, daysIn, mondayOf, shiftDay } from "./dates.js";
 import { blocksFor, isSleep } from "./routine.js";
+import { billForTask } from "./bills.js";
 import { duePayments, expectedIncome } from "./forecast.js";
 import { nextPlanDay } from "./training.js";
 import { dailyTargets, totals } from "./nutrition.js";
@@ -101,7 +102,8 @@ export function todayActions(d, now = new Date(), { max = 5, dismissed = [] } = 
   }
 
   // Tasks due today or late.
-  const due = (d.tasks || []).filter(t => !t.done && t.due && t.due <= today);
+  // tasks that only repeat a bill ("Pagar a prestação…") are already asked by the payment card
+  const due = (d.tasks || []).filter(t => !t.done && t.due && t.due <= today && !billForTask(t, cfg));
   if (due.length) {
     const late = due.filter(t => t.due < today).length;
     push({

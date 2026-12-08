@@ -32,6 +32,7 @@ export function duePayments(config, tx, debts = [], today = todayKey(), ahead = 
     if (!b.fixed || !b.payDay || paid.has(b.cat)) continue;
     const payDay = Math.min(Number(b.payDay), dim);
     if (payDay - day > ahead) continue;
+    if (b.auto) continue; // direct debit: paid on its own (see bills.js)
     const linked = debts.find(x => !x.closed && x.category === b.cat) || null;
     if (linked && debtStatus(linked, tx).done) continue;
     const due = {

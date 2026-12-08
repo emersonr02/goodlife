@@ -440,3 +440,15 @@ details.fold > summary span span{display:block;font-size:13.5px;color:var(--mute
 details.fold .fold-body{padding:0 6px 6px}
 details.fold .fold-body > .card{box-shadow:none;margin:0}
 .settings-note{margin:4px 2px 0}
+/* Contas do mês */
+.bill-list{list-style:none;margin:0;padding:0;display:grid}
+.bill{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.bill:last-child{border-bottom:0}
+.bill-main{min-width:0;display:grid;gap:2px}
+.bill-main b{font-weight:650;overflow-wrap:anywhere}
+.bill-actions{grid-column:1 / -1;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.bill-actions:empty{display:none}
+.bill-auto{display:inline-flex;gap:6px;align-items:center;font-size:13.5px;color:var(--muted);cursor:pointer}
+.bill-auto input{accent-color:var(--ink)}
+.bill.paid .bill-main b{color:var(--muted)}
+.bill-note{margin-top:4px}

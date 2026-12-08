@@ -5,6 +5,7 @@ import { Card, Chips, DeleteButton, Empty, Field, PageHead, Pill } from "../ui/k
 import { BUCKETS, REPEATS, bucket, completion, repeatLabel } from "../lib/tasks.js";
 import { fmtShort, todayKey } from "../lib/dates.js";
 import { parseCommand } from "../lib/nlp.js";
+import { billForTask } from "../lib/bills.js";
 
 const DEFAULT_PROJECTS = ["Pessoal", "Casa", "Finanças", "Saúde", "Trabalho"];
 
@@ -38,6 +39,7 @@ export function TaskRow({ task }) {
           {task.project && <span>, {task.project}</span>}
           {task.notes && <span>, {task.notes}</span>}
         </div>
+        {!task.done && billForTask(task, d.config) && <div className="muted small bill-note">Esta conta já está em <a href="#financas">Contas do mês</a>, que te lembra dela. Podes apagar esta tarefa.</div>}
       </div>
       <DeleteButton label={"Apagar " + task.title} onConfirm={() => d.remove("tasks/" + task.id)} />
     </div>

@@ -21,6 +21,7 @@ import { syncNotifications } from "./native/notifications.js";
 import { Ico } from "./ui/icons.jsx";
 import { Agenda } from "./views/Agenda.jsx";
 import { autoSync } from "./data/calendarSources.js";
+import { dueDirectDebits } from "./lib/bills.js";
 import { CloseDay } from "./views/CloseDay.jsx";
 
 /* Every screen, its hash and where it shows in the navigation. */
@@ -70,6 +71,12 @@ function Shell({ onSignOut, account }) {
   const dataRef = useRef(data);
   dataRef.current = data;
   useEffect(() => { if (data.loaded) autoSync(data) }, [data.loaded]);
+  // Direct debits whose day has come are recorded once (fixed ids, so never twice).
+  useEffect(() => {
+    if (!data.loaded || !data.ready || !data.config) return;
+    const due = dueDirectDebits(data.config, data.tx, data.debts);
+    due.forEach(([id, tx]) => data.save("transactions/" + id, { ...tx, createdAt: new Date().toISOString() }));
+  }, [data.loaded, data.ready, data.config, data.tx.length]);
   useEffect(() => {
     const on = () => { if (document.visibilityState === "visible") autoSync(dataRef.current) };
     document.addEventListener("visibilitychange", on);

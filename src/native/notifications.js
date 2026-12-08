@@ -7,6 +7,7 @@ import { money } from "../lib/format.js";
 import { routinePeriods, isSleep } from "../lib/routine.js";
 import { bedtimeFor } from "../lib/body.js";
 import { dayBrief } from "../lib/brief.js";
+import { billForTask } from "../lib/bills.js";
 import { closingTime } from "../lib/closeDay.js";
 
 export const NOTIFICATION_KINDS = [
@@ -70,7 +71,7 @@ export function buildNotifications(config, tasks, now = new Date(), routine = nu
     });
   }
   if (prefs.payments) {
-    ((config && config.budget) || []).filter(b => b.fixed && b.payDay).forEach((b, i) => {
+    ((config && config.budget) || []).filter(b => b.fixed && b.payDay && !b.auto).forEach((b, i) => {
       const pd = Number(b.payDay);
       const body = money(budgetAmount(b)) + ". Depois de pagar, toca em Paguei no Hoje.";
       if (pd <= 28) { add(100 + i, "Pagamento hoje: " + b.cat, body, { on: { day: pd, hour: 9, minute: 0 } }, "hoje"); return }
@@ -84,7 +85,7 @@ export function buildNotifications(config, tasks, now = new Date(), routine = nu
   }
   if (prefs.tasks) {
     const limit = shiftDay(todayKey(), 60);
-    tasks.filter(t => !t.done && t.due && t.due <= limit).forEach((t, i) => {
+    tasks.filter(t => !t.done && t.due && t.due <= limit && !billForTask(t, config)).forEach((t, i) => {
       const at = parseDay(t.due);
       if (t.time) at.setHours(0, toMin(t.time) - 15, 0, 0); else at.setHours(9, 0, 0, 0);
       if (at > now) add(1000 + i, "Tarefa: " + t.title, t.time ? "Às " + t.time : t.project ? "Projeto: " + t.project : "Para hoje", { at }, "tarefas");

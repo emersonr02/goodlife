@@ -24,15 +24,20 @@ function AddMedia() {
       if (f.status === "done") data.finishedAt = tk;
       if (await d.add("media", data)) { toast("«" + title + "» adicionado."); setF(s => ({ ...s, title: "", detail: "" })) }
     }}>
-      <div className="row">
-        <Field label="Tipo"><select value={f.type} onChange={e => set("type", e.target.value)}>{MEDIA_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
-        <Field label="Título" wide><input type="text" maxLength={100} required value={f.title} onChange={e => set("title", e.target.value)} /></Field>
+      <div className="chipset small" role="group" aria-label="Tipo">
+        {MEDIA_TYPES.map(([k, l]) => <button key={k} type="button" aria-pressed={f.type === k} onClick={() => set("type", k)}>{l}</button>)}
       </div>
-      <div className="row">
-        <Field label="Autor, plataforma ou onde ver"><input type="text" maxLength={80} value={f.detail} onChange={e => set("detail", e.target.value)} /></Field>
-        <Field label="Estado"><select value={f.status} onChange={e => set("status", e.target.value)}>{MEDIA_STATUS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+      <div className="task-line">
+        <input type="text" maxLength={100} required value={f.title} onChange={e => set("title", e.target.value)} placeholder={{ livro: "Título do livro", jogo: "Nome do jogo", filme: "Título do filme", serie: "Nome da série" }[f.type]} aria-label="Título" />
+        <button className="btn primary" type="submit">Adicionar</button>
       </div>
-      <div><button className="btn primary" type="submit">Adicionar</button></div>
+      <div className="chipset small" role="group" aria-label="Estado">
+        {MEDIA_STATUS.filter(([k]) => k !== "dropped").map(([k, l]) => <button key={k} type="button" aria-pressed={f.status === k} onClick={() => set("status", k)}>{l}</button>)}
+      </div>
+      <details className="guide">
+        <summary>{f.type === "livro" ? "Autor" : "Plataforma ou onde ver"}</summary>
+        <input type="text" maxLength={80} value={f.detail} onChange={e => set("detail", e.target.value)} aria-label="Autor, plataforma ou onde ver" style={{ marginBottom: 14, width: "100%" }} />
+      </details>
     </form>
   );
 }

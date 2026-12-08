@@ -167,7 +167,9 @@ main{max-width:1120px;margin:0 auto;padding:8px 16px 140px;display:grid;gap:18px
 .card .tile{background:var(--paper)}
 .tile .v{font-size:22px;font-weight:780;font-stretch:118%;letter-spacing:-.01em;line-height:1.15}
 .tile .v-sm{font-size:16px;font-weight:650;font-stretch:100%}
-.tile::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:transparent}
+/* the tone is a small mark in the corner, not a stripe: the number is what matters */
+.tile::before{content:"";position:absolute;right:14px;top:16px;width:8px;height:8px;border-radius:50%;background:transparent}
+.tile > .muted.small:first-child{padding-right:16px}
 .tile.good::before{background:var(--train)}
 .tile.bad::before{background:var(--alert)}
 .tile.warn::before{background:var(--money)}
@@ -204,9 +206,9 @@ form.f{display:grid;gap:12px}
 label.fld{display:grid;gap:5px;font-size:14px;color:var(--ink-2);font-weight:550}
 .fld.wide{grid-column:1/-1}
 .fld .hint{font-size:12.5px;color:var(--muted);font-weight:450}
-label.fld input,label.fld select,label.fld textarea,.input{border:1.5px solid var(--line);background:var(--paper);border-radius:12px;padding:10px 12px;color:var(--ink);width:100%;min-height:44px;font-weight:500}
+label.fld input,label.fld select,label.fld textarea,.input,.task-line input,details.guide > input{border:1.5px solid var(--line);background:var(--paper);border-radius:12px;padding:10px 12px;color:var(--ink);width:100%;min-height:44px;font-weight:500}
 .card label.fld input,.card label.fld select,.card label.fld textarea{background:var(--paper)}
-label.fld input:focus,label.fld select:focus,label.fld textarea:focus,.input:focus{border-color:var(--ink);outline:none}
+label.fld input:focus,label.fld select:focus,label.fld textarea:focus,.input:focus,.task-line input:focus,details.guide > input:focus{border-color:var(--ink);outline:none}
 .seg{display:flex;background:var(--panel-2);border-radius:12px;padding:3px;gap:3px}
 .seg button{flex:1;border:0;background:transparent;padding:8px 10px;border-radius:9px;color:var(--ink-2);font-weight:600}
 .seg button[aria-pressed="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}

@@ -4,7 +4,7 @@ import { isNative } from "./bridge.js";
 import { parseDay, todayKey, shiftDay } from "../lib/dates.js";
 import { budgetAmount } from "../lib/finance.js";
 import { money } from "../lib/format.js";
-import { routinePeriods } from "../lib/routine.js";
+import { routinePeriods, isSleep } from "../lib/routine.js";
 import { bedtimeFor } from "../lib/body.js";
 import { dayBrief } from "../lib/brief.js";
 import { closingTime } from "../lib/closeDay.js";
@@ -34,7 +34,7 @@ export function dayAnchors(config, routine) {
   const today = todayKey();
   const p = periods.find(x => (!x.validFrom || x.validFrom <= today) && (!x.validUntil || today <= x.validUntil)) || periods[0];
   const wd = (p && p.blocks && p.blocks.weekday) || [];
-  const sleep = wd.find(b => /dormir/i.test(b.label));
+  const sleep = wd.find(b => isSleep(b));
   const gym = wd.find(b => b.kind === "gym");
   const prof = (config && config.profile) || {};
   const wake = sleep ? sleep.end : prof.wakeTime || null;

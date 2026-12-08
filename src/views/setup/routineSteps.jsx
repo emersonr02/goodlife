@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { ChoiceCards, ChipSelect, DayStrip, Switch } from "../../ui/controls.jsx";
 import { generateRoutine } from "../../lib/routineGen.js";
 import { bedtimeFor } from "../../lib/body.js";
-import { routinePeriods } from "../../lib/routine.js";
+import { routinePeriods, isSleep } from "../../lib/routine.js";
 import { fmtDate } from "../../lib/dates.js";
 import { num1 } from "../../lib/format.js";
 
@@ -19,7 +19,7 @@ export function routineAnswersFromDoc(doc) {
   const p = periods[0];
   const wd = (p.blocks && p.blocks.weekday) || [];
   if (!wd.length) return def;
-  const sleep = wd.find(b => /dormir/i.test(b.label));
+  const sleep = wd.find(b => isSleep(b));
   const wake = sleep ? sleep.end : def.wake;
   const sleepHours = sleep ? Math.max(5, Math.round(((dur(sleep) - 15) / 60) * 4) / 4) : def.sleepHours;
   const work = wd.find(b => b.kind === "work");

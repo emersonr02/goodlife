@@ -1,7 +1,7 @@
 // iCalendar (.ics): reads calendars exported from Google, Outlook or iCloud, and writes
 // GoodLife's own plan (routine, workouts, payments, tasks) so any calendar app can show it.
 import { dayKey, pad, parseDay, shiftDay, todayKey } from "./dates.js";
-import { routinePeriods } from "./routine.js";
+import { routinePeriods, isSleep } from "./routine.js";
 
 /* ------------------------------ reading ------------------------------ */
 
@@ -133,7 +133,7 @@ export function buildICS({ routine, config = {}, tasks = [], events = [] }, { fr
       const start = p.validFrom && p.validFrom > from ? p.validFrom : from;
       for (const [set, days] of Object.entries(DAYSETS)) {
         (p.blocks[set] || []).forEach((b, bi) => {
-          if (/dormir/i.test(b.label)) return;
+          if (isSleep(b)) return;
           // first day of this set on or after the start
           let first = start;
           for (let i = 0; i < 7 && !days.includes(parseDay(first).getDay()); i++) first = shiftDay(first, 1);

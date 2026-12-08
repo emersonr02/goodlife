@@ -41,7 +41,7 @@ export function applyMoves(blocks, moves) {
     if (!m) { out.push(b); continue }
     if (m.to) out.push({ ...b, start: m.to.start, end: m.to.end, moved: true });
   }
-  return out.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0)).sort((a, b) => (/dormir/i.test(a.label) ? 1 : 0) - (/dormir/i.test(b.label) ? 1 : 0));
+  return out.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0)).sort((a, b) => (isSleep(a) ? 1 : 0) - (isSleep(b) ? 1 : 0));
 }
 
 export function inBlock(b, hm) {
@@ -81,4 +81,15 @@ export function routineEnding(routineDoc, today, warnDays = 14) {
   const daysLeft = Math.round((new Date(cur.validUntil + "T12:00") - new Date(today + "T12:00")) / 864e5);
   if (daysLeft > warnDays) return null;
   return { name: cur.name || "Rotina", until: cur.validUntil, daysLeft, ended: daysLeft < 0 };
+}
+
+/**
+ * The night's sleep block: kind "sleep", a label like "Dormir" or "Sono", or a rest block
+ * that crosses midnight (so renaming the block keeps bedtime, the sleep guess and the agenda).
+ */
+export function isSleep(b) {
+  if (!b) return false;
+  if (b.kind === "sleep") return true;
+  if (/dormir|\bsono\b|deitar/i.test(String(b.label || ""))) return true;
+  return b.kind === "rest" && String(b.end || "") < String(b.start || "") && String(b.start || "") >= "20:00";
 }

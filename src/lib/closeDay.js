@@ -2,7 +2,7 @@
 // confirms it. Nothing is saved without that tap, and what is left untouched stays "por
 // registar", never zero.
 import { shiftDay } from "./dates.js";
-import { blocksFor } from "./routine.js";
+import { blocksFor, isSleep } from "./routine.js";
 import { nextPlanDay } from "./training.js";
 import { startSession, sessionToWorkout } from "./workoutSession.js";
 import { mealTemplates, lastMeal } from "./meals.js";
@@ -68,7 +68,7 @@ export function closeDayPlan(d, day, now = new Date()) {
 
 /** Minute of the day from which the day can be closed: 45 min before bed, not before 20:30. */
 export function closingTime(routine, now = new Date()) {
-  const night = blocksFor(routine, now).find(b => /dormir/i.test(b.label));
+  const night = blocksFor(routine, now).find(b => isSleep(b));
   const bed = night ? Number(night.start.slice(0, 2)) * 60 + Number(night.start.slice(3)) : 23 * 60;
   return Math.max(20 * 60 + 30, bed - 45);
 }

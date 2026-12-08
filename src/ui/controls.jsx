@@ -2,7 +2,7 @@
 // action cards, the numpad and the animated numbers.
 import { useEffect, useRef, useState } from "react";
 import { Ico } from "./icons.jsx";
-import { inBlock } from "../lib/routine.js";
+import { inBlock, isSleep } from "../lib/routine.js";
 import { num0, num1 } from "../lib/format.js";
 
 const reduced = () => typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -164,7 +164,7 @@ const toMin = hm => { const [h, m] = String(hm || "0:0").split(":").map(Number);
  */
 export function DayStrip({ blocks, hm, compact = false, marks = [] }) {
   if (!blocks || !blocks.length) return null;
-  const sleep = blocks.find(b => /dormir/i.test(b.label)) || null;
+  const sleep = blocks.find(b => isSleep(b)) || null;
   const dayStart = sleep ? toMin(sleep.end) : toMin(blocks[0].start);
   const dayEnd = sleep ? toMin(sleep.start) + (toMin(sleep.start) < dayStart ? 1440 : 0) : toMin(blocks[blocks.length - 1].end);
   const span = Math.max(60, dayEnd - dayStart);

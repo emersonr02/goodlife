@@ -1,7 +1,7 @@
 // The action stack on Hoje: the few things worth doing now, each with a one-tap answer.
 // Rules are deliberately quiet: at most a handful of cards, only when they are timely.
 import { dayKey, daysIn, mondayOf, shiftDay } from "./dates.js";
-import { blocksFor } from "./routine.js";
+import { blocksFor, isSleep } from "./routine.js";
 import { duePayments, expectedIncome } from "./forecast.js";
 import { nextPlanDay } from "./training.js";
 import { dailyTargets, totals } from "./nutrition.js";
@@ -20,7 +20,7 @@ const FALL_ASLEEP = 15;
  */
 export function plannedSleep(routineDoc, day) {
   const prev = new Date(day.getFullYear(), day.getMonth(), day.getDate() - 1, 12);
-  const block = blocksFor(routineDoc, prev).find(b => /dormir/i.test(b.label));
+  const block = blocksFor(routineDoc, prev).find(b => isSleep(b));
   if (!block) return null;
   const s = toMin(block.start), e = toMin(block.end);
   if (s === e) return null;
@@ -63,7 +63,7 @@ export function todayActions(d, now = new Date(), { max = 5, dismissed = [] } = 
 
   // Sleep, in the morning (from half an hour before the planned wake-up), if it is not logged yet.
   // The routine gives a one-tap guess.
-  const prevNight = blocksFor(d.routine, new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12)).find(b => /dormir/i.test(b.label));
+  const prevNight = blocksFor(d.routine, new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12)).find(b => isSleep(b));
   const wakeMin = prevNight ? toMin(prevNight.end) : 6 * 60;
   if (mins >= Math.min(wakeMin - 30, 10 * 60) && mins < 13 * 60 && !d.sleep.some(s => s.date === today)) {
     const est = plannedSleep(d.routine, now);

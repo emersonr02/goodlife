@@ -2,7 +2,7 @@
 // commitments). Finds clashes (a meeting over the gym), proposes where to move what was pushed
 // out, and places untimed tasks in the free gaps, so the person only has to confirm.
 import { parseDay, shiftDay, dayKey, pad } from "./dates.js";
-import { blocksFor } from "./routine.js";
+import { blocksFor, isSleep } from "./routine.js";
 import { dedupeEvents } from "./calendarSync.js";
 
 export const toMin = hm => { const [h, m] = String(hm || "0:0").split(":").map(Number); return (h || 0) * 60 + (m || 0) };
@@ -74,7 +74,7 @@ export function openGaps(items, dayStart, dayEnd, minLen = 30) {
 
 /** Gaps between busy things where something can be placed, within the waking day. */
 export function freeSlots(items, dayStart, dayEnd, minLen = 15) {
-  const busy = items.filter(i => i.hard || ["work", "intern", "gym"].includes(i.block) || (i.kind === "block" && /dormir/i.test(i.label)))
+  const busy = items.filter(i => i.hard || ["work", "intern", "gym"].includes(i.block) || (i.kind === "block" && isSleep(i)))
     .map(i => [Math.max(dayStart, i.startMin), Math.min(dayEnd, i.endMin)]).filter(([s, e]) => e > s).sort((a, b) => a[0] - b[0]);
   const out = [];
   let cur = dayStart;
@@ -92,9 +92,9 @@ export function dayAgenda({ routine, events = [], tasks = [], config = {} }, day
   const { timed, allDay } = eventsOnDay(events, day);
   const tt = timedTasks(tasks, day);
   const hard = [...timed, ...tt];
-  const sleep = blocks.find(b => /dormir/i.test(b.label));
+  const sleep = blocks.find(b => isSleep(b));
   const wake = (() => {
-    const prev = routineItems(routine, shiftDay(day, -1)).find(b => /dormir/i.test(b.label));
+    const prev = routineItems(routine, shiftDay(day, -1)).find(b => isSleep(b));
     return prev ? toMin(prev.end) : 7 * 60;
   })();
   const bed = sleep ? toMin(sleep.start) : 23 * 60;
@@ -104,7 +104,7 @@ export function dayAgenda({ routine, events = [], tasks = [], config = {} }, day
   const clashes = [];
   for (const h of hard) {
     for (const b of blocks) {
-      const key = /dormir/i.test(b.label) ? "rest" : b.block;
+      const key = isSleep(b) ? "rest" : b.block;
       if (!PROTECTED[key] || overlap(h, b) < 10) continue;
       if (key === "work" || key === "intern") { clashes.push({ item: h, block: b, kind: key, text: h.title + " calha durante " + PROTECTED[key] + "." }); continue }
       if (key === "rest") { clashes.push({ item: h, block: b, kind: "sleep", text: h.title + " acaba depois da hora de deitar (" + b.start + ")." }); continue }

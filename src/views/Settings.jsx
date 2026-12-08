@@ -142,6 +142,7 @@ function Calendars() {
       <div><a className="btn" href="#agenda">Abrir a Agenda</a></div>
       <details className="guide">
         <summary>No telemóvel Android</summary>
+        <p>Para a GoodLife pôr os treinos e os pagamentos no teu Google Calendar (e não só no telemóvel), cria primeiro em calendar.google.com um calendário chamado GoodLife; depois, na Agenda, toca em Ativar em "Pôr a GoodLife no calendário". Sem ele, a app cria um calendário só no telemóvel.</p>
         <p>Na Agenda, toca em Ligar no Calendário do telemóvel e aceita a permissão. Entram todos os calendários que já vês no telemóvel: Google, Samsung e Outlook. Para o Outlook aparecer, na app Outlook abre Definições, toca na tua conta e ativa Sincronizar calendários.</p>
       </details>
       <details className="guide">

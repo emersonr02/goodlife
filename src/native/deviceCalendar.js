@@ -3,7 +3,7 @@
 // so this one permission covers most people without any sign-in inside GoodLife.
 import { isNative } from "./bridge.js";
 import { parseDay, shiftDay, todayKey } from "../lib/dates.js";
-import { fromDevice, isGoodLifeCalendar } from "../lib/calendarSync.js";
+import { fromDevice, isGoodLifeCalendar, plannedEvents, reconcile, markFor, keyOf } from "../lib/calendarSync.js";
 
 const PREF = "goodlife-device-calendars";
 const plugin = async () => (await import("@ebarooni/capacitor-calendar")).CapacitorCalendar;
@@ -51,4 +51,39 @@ export async function addToDeviceCalendar({ title, start, end, location = "" }) 
   if (!r || r.result !== "granted") return false;
   await C.createEvent({ title, location, startDate: new Date(start).getTime(), endDate: new Date(end).getTime(), isAllDay: false });
   return true;
+}
+
+/**
+ * The calendar GoodLife writes to: an existing one called "GoodLife" (best: a Google calendar
+ * created on calendar.google.com, so it syncs everywhere), otherwise a new one on the phone.
+ */
+export async function ownCalendar() {
+  const C = await plugin();
+  const cals = await deviceCalendars();
+  const mine = cals.find(c => isGoodLifeCalendar(c.name));
+  if (mine) return { id: mine.id, name: mine.name, account: mine.account, created: false };
+  const r = await C.createCalendar({ title: "GoodLife", color: "#0e9f6e" });
+  return { id: String(r.id), name: "GoodLife", account: "telemóvel", created: true };
+}
+
+/** Puts the plan in the GoodLife calendar for the next `days` days. { created, removed, calendar } */
+export async function publishPlan(d, days = 14) {
+  const C = await plugin();
+  const r0 = await C.requestFullCalendarAccess();
+  if (!r0 || r0.result !== "granted") throw new Error("Sem permissão para escrever no calendário.");
+  const cal = await ownCalendar();
+  const today = todayKey();
+  const from = parseDay(shiftDay(today, -1)).getTime();
+  const to = parseDay(shiftDay(today, days + 1)).getTime();
+  const { result } = await C.listEventsInRange({ from, to });
+  const existing = (result || []).filter(e => String(e.calendarId) === cal.id).map(e => ({ id: String(e.id), key: keyOf(e.description), title: e.title, start: e.startDate, end: e.endDate }))
+    .filter(e => e.key);
+  const wanted = plannedEvents({ routine: d.routine, config: d.config || {}, events: d.events, workouts: d.workouts }, today, days);
+  const plan = reconcile(wanted, existing, Date.now());
+  if (plan.remove.length) await C.deleteEventsById({ ids: plan.remove });
+  for (const w of plan.create) {
+    await C.createEvent({ calendarId: cal.id, title: w.title, startDate: w.start, endDate: w.end, isAllDay: w.allDay, location: w.location || undefined, description: markFor(w.key) + "\nCriado pela GoodLife. Alterações aqui são substituídas.", alerts: [] });
+  }
+  setDevicePrefs({ published: new Date().toISOString() });
+  return { created: plan.create.length, removed: plan.remove.length, calendar: cal };
 }

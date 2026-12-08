@@ -1,6 +1,8 @@
 // Keeps the `events` collection in step with one calendar source (an .ics file, the phone's
 // calendar, Google or Outlook): what the source no longer has is removed, the rest is written.
-import { shiftDay } from "./dates.js";
+import { shiftDay, parseDay, daysIn } from "./dates.js";
+import { blocksFor } from "./routine.js";
+import { nextPlanDay } from "./training.js";
 import { toHM, toMin } from "./agenda.js";
 
 /** Firestore-safe document id (no slashes, bounded length). */
@@ -129,4 +131,72 @@ export function dedupeEvents(events) {
     if (!cur || prio(e) < prio(cur)) best.set(k, e);
   }
   return [...best.values()];
+}
+
+/* ---------- publishing GoodLife's plan to a calendar ---------- */
+
+/**
+ * What GoodLife puts in its own calendar for the next `days` days: the workouts (gym block of
+ * the routine, with the plan day), the payments and the commitments made in GoodLife.
+ * [{ key, title, start (ms), end (ms), allDay, location }]
+ */
+export function plannedEvents({ routine, config = {}, events = [], workouts = [] }, from, days = 14) {
+  const out = [];
+  const plan = config.workoutPlan || [];
+  const gymDays = config.gymDays || [1, 2, 3, 4, 5];
+  let idx = plan.length ? nextPlanDay(plan, workouts) : -1;
+  const trainedToday = workouts.some(w => w.date === from);
+  const ms = (day, hm) => { const d = parseDay(day); d.setHours(Number(hm.slice(0, 2)), Number(hm.slice(3, 5)), 0, 0); return d.getTime() };
+  for (let k = 0; k < days; k++) {
+    const day = shiftDay(from, k);
+    const dt = parseDay(day);
+    if (idx >= 0 && gymDays.includes(dt.getDay()) && !(k === 0 && trainedToday)) {
+      const gym = blocksFor(routine, dt).find(b => b.kind === "gym");
+      if (gym) {
+        const end = gym.end > gym.start ? ms(day, gym.end) : ms(shiftDay(day, 1), gym.end);
+        out.push({ key: "wo-" + day, title: "Treino: " + (plan[idx].name || "ginásio"), start: ms(day, gym.start), end, allDay: false, location: "" });
+      }
+      idx = (idx + 1) % plan.length;
+      for (let s = 0; s < plan.length && !((plan[idx] || {}).exercises || []).length; s++) idx = (idx + 1) % plan.length;
+    }
+    const dom = dt.getDate(), dim = daysIn(day.slice(0, 7));
+    for (const b of (config.budget || []).filter(x => x.fixed && x.payDay)) {
+      if (Math.min(Number(b.payDay), dim) !== dom) continue;
+      const amount = (Number(b.amount) || 0).toFixed(2).replace(".", ",");
+      const start = parseDay(day).setHours(0, 0, 0, 0);
+      out.push({ key: "pay-" + safeId(b.cat).toLowerCase().slice(0, 30) + "-" + day, title: (b.auto ? "Débito: " : "Pagar ") + b.cat + " (" + amount + " €)", start, end: start + 864e5, allDay: true, location: "" });
+    }
+  }
+  const until = shiftDay(from, days);
+  for (const e of events.filter(x => x.sourceId === "goodlife" && x.start >= from && x.start < until)) {
+    out.push({ key: "ev-" + e.id, title: e.title, start: new Date(e.start).getTime(), end: new Date(e.end || e.start).getTime(), allDay: false, location: e.location || "" });
+  }
+  return out;
+}
+
+/** The marker GoodLife writes in a published event: "#goodlife wo-2027-01-12". */
+export const markFor = key => GL_MARK + " " + key;
+export const keyOf = description => { const m = String(description || "").match(/#goodlife (\S+)/); return m ? m[1] : null };
+
+/**
+ * What to change in the GoodLife calendar so it shows `wanted`: events whose key is gone or
+ * whose time or title changed are deleted (and recreated); past events are left alone.
+ * existing: [{ id, key, title, start, end }]. Returns { create: [wanted], remove: [ids] }.
+ */
+export function reconcile(wanted, existing, nowMs) {
+  const have = new Map();
+  for (const e of existing || []) if (e.key) { if (have.has(e.key)) have.get(e.key).dups.push(e.id); else have.set(e.key, { ...e, dups: [] }) }
+  const create = [], remove = [];
+  for (const w of wanted) {
+    const h = have.get(w.key);
+    if (h) {
+      remove.push(...h.dups);
+      if (h.title === w.title && h.start === w.start && h.end === w.end) { have.delete(w.key); continue }
+      remove.push(h.id);
+      have.delete(w.key);
+    }
+    create.push(w);
+  }
+  for (const h of have.values()) if (h.end > nowMs) remove.push(h.id, ...h.dups);
+  return { create, remove };
 }

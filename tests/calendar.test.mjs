@@ -175,3 +175,26 @@ test("Health Connect records become nights, steps and weights; manual entries wi
   const writes = healthWrites({ nights: n, steps: s, weights: w }, { sleep: [{ date: "2027-01-12", hours: 6.5 }], steps: [], weights: [] });
   assert.deepEqual(writes.map(x => x[0]), ["steps/2027-01-12", "weights/2027-01-12"]);
 });
+
+test("publishing the plan: workouts in rotation, payments, own commitments; reconcile without duplicates", async () => {
+  const { plannedEvents, reconcile } = await import("../src/lib/calendarSync.js");
+  const routine = { periods: [{ id: "p", validFrom: "2026-01-01", blocks: {
+    weekday: [{ start: "18:00", end: "19:00", label: "Ginásio", kind: "gym" }], saturday: [], sunday: [] } }] };
+  const config = { workoutPlan: [{ name: "Peito", exercises: [{ name: "Supino" }] }, { name: "Costas", exercises: [{ name: "Remada" }] }], gymDays: [1, 2, 3, 4, 5],
+    budget: [{ cat: "Renda", amount: 500, fixed: true, payDay: 13 }] };
+  const evs = [{ id: "e1", sourceId: "goodlife", title: "Dentista", start: "2027-01-14T15:00", end: "2027-01-14T16:00" }];
+  const w = plannedEvents({ routine, config, events: evs, workouts: [] }, "2027-01-11", 5);
+  assert.deepEqual(w.filter(x => x.key.startsWith("wo")).map(x => x.title), ["Treino: Peito", "Treino: Costas", "Treino: Peito", "Treino: Costas", "Treino: Peito"]);
+  assert.ok(w.some(x => x.key === "pay-renda-2027-01-13" && x.allDay));
+  assert.ok(w.some(x => x.key === "ev-e1"));
+  const existing = [
+    { id: "1", key: "wo-2027-01-11", title: "Treino: Peito", start: w[0].start, end: w[0].end },
+    { id: "2", key: "wo-2027-01-12", title: "Treino: Pernas", start: 0, end: Date.now() + 1e9 },
+    { id: "3", key: "wo-2027-01-12", title: "Treino: Pernas", start: 0, end: Date.now() + 1e9 },
+    { id: "4", key: "old-thing", title: "x", start: 0, end: Date.now() + 1e9 }
+  ];
+  const r = reconcile(w, existing, Date.now());
+  assert.ok(!r.create.some(x => x.key === "wo-2027-01-11"));
+  assert.deepEqual(r.remove.sort(), ["2", "3", "4"]);
+  assert.equal(r.create.length, w.length - 1);
+});

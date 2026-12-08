@@ -5,7 +5,7 @@ import { useToast } from "../ui/Toast.jsx";
 import { Ico } from "../ui/icons.jsx";
 import { Sheet } from "../ui/kit.jsx";
 import { DEVICE, GOOGLE, OUTLOOK, syncDevice, syncGoogle, syncOutlook, syncSource } from "../data/calendarSources.js";
-import { deviceCalendarSupported, devicePrefs, setDevicePrefs, askCalendarAccess, deviceCalendars } from "../native/deviceCalendar.js";
+import { deviceCalendarSupported, devicePrefs, setDevicePrefs, askCalendarAccess, deviceCalendars, publishPlan } from "../native/deviceCalendar.js";
 import { googleAccount } from "../data/googleCalendar.js";
 import { outlookConfigured, forgetOutlook } from "../data/outlookCalendar.js";
 
@@ -74,6 +74,12 @@ export function CalendarLinks({ onBusy }) {
     setPrefs(devicePrefs());
     toast("Calendário do telemóvel desligado.");
   });
+  const publish = () => run("A pôr o plano no calendário…", async () => {
+    const r = await publishPlan(d);
+    setDevicePrefs({ publish: true });
+    setPrefs(devicePrefs());
+    toast((r.calendar.created ? "Criei o calendário GoodLife no telemóvel. " : "") + r.created + " eventos novos, " + r.removed + " removidos.");
+  });
   const google = () => run("A ler o Google Calendar…", async () => toast(result("Google", await syncGoogle(d, true))));
   const outlook = () => run("A ler o Outlook…", async () => toast(result("Outlook", await syncOutlook(d, true))));
   const off = (src, extra) => run("A desligar…", async () => { await syncSource(d, src, []); extra && extra(); toast(src.name + " desligado.") });
@@ -98,6 +104,12 @@ export function CalendarLinks({ onBusy }) {
         <Row icon="microsoft" name="Outlook" status={!outlookConfigured() ? "Precisa de uma configuração única (vê o guia em Ajustes)" : has("outlook") ? "Ligado" : "Conta Microsoft pessoal ou do trabalho"}>
           <button type="button" className="btn small" onClick={outlook} disabled={!outlookConfigured()}>{has("outlook") ? "Atualizar" : "Ligar"}</button>
           {has("outlook") && <button type="button" className="btn ghost small" onClick={() => off(OUTLOOK, forgetOutlook)}>Desligar</button>}
+        </Row>
+      )}
+      {native && (
+        <Row icon="addEvent" name="Pôr a GoodLife no calendário" status={prefs.publish ? "Treinos, pagamentos e compromissos dos próximos 14 dias, atualizados sozinhos" : "Os treinos e os pagamentos aparecem no teu calendário, num calendário GoodLife"}>
+          <button type="button" className="btn small" onClick={publish}>{prefs.publish ? "Atualizar" : "Ativar"}</button>
+          {prefs.publish && <button type="button" className="btn ghost small" onClick={() => { setDevicePrefs({ publish: false }); setPrefs(devicePrefs()); toast("Deixa de atualizar. Os eventos já criados ficam no calendário GoodLife.") }}>Parar</button>}
         </Row>
       )}
       {native && <p className="muted small">Para veres o Outlook aqui, na app Outlook ativa Definições, a tua conta, Sincronizar calendários.</p>}

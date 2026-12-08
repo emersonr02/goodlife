@@ -4,7 +4,7 @@
 //  - outlook: Microsoft Graph, when an Azure app id is configured (website)
 //  - ics-*: a calendar file imported by hand
 import { planSync } from "../lib/calendarSync.js";
-import { deviceCalendarSupported, devicePrefs, setDevicePrefs, deviceEvents } from "../native/deviceCalendar.js";
+import { deviceCalendarSupported, devicePrefs, setDevicePrefs, deviceEvents, publishPlan } from "../native/deviceCalendar.js";
 import { googleEvents } from "./googleCalendar.js";
 import { outlookEvents } from "./outlookCalendar.js";
 
@@ -45,5 +45,6 @@ export async function autoSync(d, minMinutes = 20) {
   if (!p.on || (p.last && Date.now() - new Date(p.last).getTime() < minMinutes * 60000)) return;
   running = true;
   try { await syncDevice(d) } catch (_) { /* permission removed or calendar provider busy: try next time */ }
+  if (p.publish) { try { await publishPlan(d) } catch (_) { /* write permission removed */ } }
   running = false;
 }

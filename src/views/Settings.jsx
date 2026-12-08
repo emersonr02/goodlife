@@ -137,7 +137,7 @@ function Profile({ c, set }) {
       </div>
       <div className="row">
         <Field label="Atividade no dia a dia (sem o treino)"><select value={p.activity || 1.35} onChange={e => setP("activity", Number(e.target.value))}>{ACTIVITY.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
-        <Field label="Objetivo"><select value={p.deficit ?? 500} onChange={e => setP("deficit", Number(e.target.value))}>{DEFICITS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
+        <Field label="Objetivo"><select value={p.deficit ?? 500} onChange={e => setP("deficit", Number(e.target.value))}>{(DEFICITS.some(([v]) => v === Number(p.deficit ?? 500)) ? DEFICITS : [...DEFICITS, [Number(p.deficit), (p.deficit < 0 ? "Ganhar peso (" + -p.deficit : "Perder peso (" + p.deficit) + " kcal por dia, da configuração guiada)"]].sort((a, b) => a[0] - b[0])).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
         <Field label="Hidratos"><select value={p.carbShare ?? 0.3} onChange={e => setP("carbShare", Number(e.target.value))}>{CARBS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
         <Field label="Proteína (g por kg)"><NumInput step="0.1" min="1" max="3" value={p.proteinPerKg ?? 2} onChange={v => setP("proteinPerKg", v)} /></Field>
       </div>

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { useToast } from "../ui/Toast.jsx";
 
 const DataContext = createContext(null);
@@ -33,7 +33,6 @@ export function DataProvider({ db, user, children }) {
     tasks: [], debts: [], foodLog: [], foods: [], goals: [], water: [], events: [],
     loaded: false, offline: false, ready: false
   });
-  const queues = useRef({});
 
   useEffect(() => {
     const unsubs = [];
@@ -50,7 +49,7 @@ export function DataProvider({ db, user, children }) {
     };
     unsubs.push(db.doc("config/main").onSnapshot(s => { const all = hear("config"); setState(st => ({
       ...st, config: s.exists ? s.data() : null,
-      loaded: st.loaded || !s.metadata.fromCache, offline: s.metadata.fromCache, ready: st.ready || all
+      loaded: st.loaded || !s.metadata.fromCache, offline: s.metadata.fromCache && !navigator.onLine, ready: st.ready || all
     })) }, failed("config")));
     unsubs.push(db.doc("config/routine").onSnapshot(s => put("routine", s.exists ? s.data() : null), failed("routine")));
     const col = (key, q) => unsubs.push(q.onSnapshot(s => put(key, docsOf(s)), failed(key)));
@@ -72,21 +71,34 @@ export function DataProvider({ db, user, children }) {
     return () => unsubs.forEach(u => { try { u() } catch (_) { /* already closed */ } });
   }, [db]);
 
+  // "Sem rede" follows the connection itself (the config listener only reports it once).
+  useEffect(() => {
+    const on = () => setState(s => ({ ...s, offline: !navigator.onLine }));
+    window.addEventListener("online", on);
+    window.addEventListener("offline", on);
+    return () => { window.removeEventListener("online", on); window.removeEventListener("offline", on) };
+  }, []);
+
   const api = useMemo(() => {
-    function queued(path, fn) {
-      const prev = queues.current[path] || Promise.resolve();
-      const p = prev.then(fn).then(() => true).catch(e => { toast(errorText(e)); return false });
-      queues.current[path] = p;
-      return p;
+    // Writes count as done as soon as the local cache has them: Firestore keeps their order and
+    // sends them when the network comes back. Waiting for the server (it may never answer offline)
+    // left sheets open and invited a second tap, which saved the same expense twice.
+    // A refusal from the server (rules, quota) still shows a message when it arrives.
+    function fire(fn) {
+      let p;
+      try { p = Promise.resolve(fn()) } catch (e) { p = Promise.reject(e) }
+      const done = p.then(() => true, e => { toast(errorText(e)); return false });
+      return Promise.race([done, new Promise(r => setTimeout(() => r(true), 900))]);
     }
     return {
       db, user,
-      save: (path, data) => queued(path, () => db.doc(path).set(data)),
-      patch: (path, data) => queued(path, () => db.doc(path).update(data)),
-      remove: path => queued(path, () => db.doc(path).delete()),
+      save: (path, data) => fire(() => db.doc(path).set(data)),
+      patch: (path, data) => fire(() => db.doc(path).update(data)),
+      remove: path => fire(() => db.doc(path).delete()),
       add: async (col, data) => {
-        try { const r = await db.collection(col).add({ ...data, createdAt: data.createdAt || new Date().toISOString() }); return r.id }
-        catch (e) { toast(errorText(e)); return null }
+        const id = db.collection(col).doc().id;
+        const ok = await fire(() => db.doc(col + "/" + id).set({ ...data, createdAt: data.createdAt || new Date().toISOString() }));
+        return ok ? id : null;
       },
       newId: col => db.collection(col).doc().id
     };

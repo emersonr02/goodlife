@@ -62,7 +62,7 @@ export function Consistency() {
               const sv = sleep[day];
               const k = kcal[day];
               return (
-                <tr key={day} className={(isToday ? "today " : "") + (wd === 0 || wd === 6 ? "weekend" : "")}>
+                <tr key={day} className={(isToday ? "is-today " : "") + (wd === 0 || wd === 6 ? "weekend" : "")}>
                   <td className="d"><span className="num">{pad(day)}</span> {WEEKDAYS_SHORT[wd]}</td>
                   <td>{g}</td>
                   <td>{sv != null ? <span className={"acell " + (sv >= 7 ? "ok" : "low")}>{num1(sv)} h</span> : <span className="acell none" />}</td>

@@ -66,7 +66,7 @@ function WorkoutCard({ d, today }) {
   const gymDays = (d.config && d.config.gymDays) || [1, 2, 3, 4, 5];
   const trained = d.workouts.some(w => w.date === today);
   const dt = parseDay(today);
-  if (!plan.length || trained || !gymDays.includes(dt.getDay())) return null;
+  if (!plan.length || trained || !gymDays.includes(dt.getDay()) || new Date().getHours() >= 22) return null;
   const idx = Math.max(0, nextPlanDay(plan, d.workouts));
   const day = plan[idx];
   const ups = (day.exercises || []).filter(e => suggestFor(d.workouts, e).up);

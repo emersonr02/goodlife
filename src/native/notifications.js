@@ -69,7 +69,15 @@ export function buildNotifications(config, tasks, now = new Date(), routine = nu
   }
   if (prefs.payments) {
     ((config && config.budget) || []).filter(b => b.fixed && b.payDay).forEach((b, i) => {
-      add(100 + i, "Pagamento hoje: " + b.cat, money(budgetAmount(b)) + ". Depois de pagar, toca em Paguei no Hoje.", { on: { day: Number(b.payDay), hour: 9, minute: 0 } }, "hoje");
+      const pd = Number(b.payDay);
+      const body = money(budgetAmount(b)) + ". Depois de pagar, toca em Paguei no Hoje.";
+      if (pd <= 28) { add(100 + i, "Pagamento hoje: " + b.cat, body, { on: { day: pd, hour: 9, minute: 0 } }, "hoje"); return }
+      // Days 29 to 31 do not exist every month: the next three dates, on the last day when shorter.
+      for (let k = 0; k < 3; k++) {
+        const when = new Date(now.getFullYear(), now.getMonth() + k, 1, 9, 0, 0);
+        when.setDate(Math.min(pd, new Date(when.getFullYear(), when.getMonth() + 1, 0).getDate()));
+        if (when > now) add(2000 + i * 3 + k, "Pagamento hoje: " + b.cat, body, { at: when }, "hoje");
+      }
     });
   }
   if (prefs.tasks) {

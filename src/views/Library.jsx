@@ -69,7 +69,7 @@ export function Library() {
     <>
       <PageHead title="Biblioteca" />
       <div className="tiles">
-        {MEDIA_TYPES.map(([k, l]) => <Tile key={k} label={l + "s terminados em " + year} value={doneYear.filter(m => m.type === k).length} tone={{ livro: "warn", jogo: "accent", filme: "bad", serie: "calm" }[k]} />)}
+        {MEDIA_TYPES.map(([k, l]) => <Tile key={k} label={{ livro: "Livros lidos", jogo: "Jogos terminados", filme: "Filmes vistos", serie: "Séries vistas" }[k] + " em " + year} value={doneYear.filter(m => m.type === k).length} tone={{ livro: "warn", jogo: "accent", filme: "bad", serie: "calm" }[k]} />)}
       </div>
       <Card title="Adicionar"><AddMedia /></Card>
       <Chips label="Filtrar por tipo" value={type} onChange={setType} options={[["all", "Tudo"], ...MEDIA_TYPES.map(([k, l]) => [k, l + "s"])]} />

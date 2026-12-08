@@ -42,7 +42,7 @@ export function QuickAdd({ mode, setMode }) {
         </div>
       )}
       {mode === "expense" && <ExpensePad onDone={close} />}
-      {mode === "income" && <TxForm onDone={close} />}
+      {mode === "income" && <TxForm fixedType="in" onDone={close} />}
       {mode === "meal" && <FoodPicker onDone={close} prefill={foodPrefill} />}
       {mode === "task" && <TaskForm onDone={close} />}
       {mode === "weight" && <WeightQuick onDone={close} />}

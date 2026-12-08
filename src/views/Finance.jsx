@@ -9,6 +9,7 @@ import { currentMonthKey, daysIn, fmtDate, fmtShort, monthLabel, monthName, shif
 import { money, round2, toNum, pct } from "../lib/format.js";
 import { monthForecast, duePayments, paymentTx } from "../lib/forecast.js";
 import { billsOf, billTx } from "../lib/bills.js";
+import { ImportStatement } from "./importStatement.jsx";
 import { Ico } from "../ui/icons.jsx";
 import { saveTextFile } from "../native/files.js";
 
@@ -286,6 +287,7 @@ function Debts() {
 
 export function Finance() {
   const [editing, setEditing] = useState(null);
+  const [importing, setImporting] = useState(false);
   const d = useData();
   const [month, setMonth] = useState(currentMonthKey());
   const monthTx = useMonthTx(month);
@@ -327,7 +329,7 @@ export function Finance() {
       </div>
       <Debts />
       <Wishlist />
-      <Card title={"Movimentos de " + monthName(month)} aside={<>{tx.length} registos {tx.length > 0 && <button className="linklike small" onClick={exportCsv}>exportar CSV</button>}</>}>
+      <Card title={"Movimentos de " + monthName(month)} aside={<>{tx.length} registos {tx.length > 0 && <button className="linklike small" onClick={exportCsv}>exportar CSV</button>} <button className="linklike small" onClick={() => setImporting(true)}>importar extrato</button></>}>
         {!tx.length ? <Empty>Ainda não há movimentos neste mês. Começa por registar o salário em Entrada.</Empty> : (
           <div className="txlist">
             {tx.map(x => (
@@ -342,6 +344,7 @@ export function Finance() {
         )}
       </Card>
       {editing && <TxEdit key={editing.id} tx={editing} onClose={() => setEditing(null)} />}
+      {importing && <ImportStatement open onClose={() => setImporting(false)} />}
       <Card title="Investimentos acumulados" aside={money(all.invest)}>
         {!assets.length ? <Empty>Quando registares um investimento, aparece aqui o total por destino.</Empty> : (
           <div className="bars">{assets.map(a => <Bar key={a} label={a} right={money(all.byAsset[a]) + ", " + pct(all.byAsset[a], all.invest) + "%"} value={all.byAsset[a]} max={all.invest} tone="accent" />)}</div>

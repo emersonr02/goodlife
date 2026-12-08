@@ -271,3 +271,36 @@ test("notification buttons: Paguei, Não gastei nada, Gastei…, peso, tarefa fe
   assert.deepEqual(writes.map(w => w[0].split("/")[0]), ["transactions", "closures", "transactions", "weights", "tasks"]);
   assert.equal(writes[2][1].amount, 12.5);
 });
+
+test("bank statements: Portuguese CSV with metadata, debit/credit columns, Revolut, duplicates", async () => {
+  const { parseStatement, parseAmount, planImport, cleanDesc } = await import("../src/lib/bankCsv.js");
+  assert.equal(parseAmount("1.234,56"), 1234.56);
+  assert.equal(parseAmount("-12,50 €"), -12.5);
+  assert.equal(parseAmount("1,234.56"), 1234.56);
+  assert.equal(parseAmount("12.50-"), -12.5);
+  const pt = ["Consultar saldos e movimentos", "Conta;0000000000", "", "Data mov.;Data valor;Descrição;Débito;Crédito;Saldo contabilístico",
+    "05-12-2026;05-12-2026;COMPRA 4567 CONTINENTE PORTO;23,40;;1.000,00", "04-12-2026;04-12-2026;TRF SALARIO EMPRESA;;1.500,00;1.023,40"].join("\r\n");
+  const a = parseStatement(pt);
+  assert.deepEqual(a.rows.map(r => [r.date, r.amount]), [["2026-12-05", -23.4], ["2026-12-04", 1500]]);
+  assert.equal(cleanDesc(a.rows[0].desc), "Continente Porto");
+  const rev = ["Type,Product,Started Date,Completed Date,Description,Amount,Fee,Currency,State,Balance",
+    "CARD_PAYMENT,Current,2026-12-03 12:01:00,2026-12-03 15:00:00,Lidl,-8.75,0.00,EUR,COMPLETED,90.00",
+    "CARD_PAYMENT,Current,2026-12-03 13:00:00,,Bolt,-5.00,0.00,EUR,REVERTED,90.00"].join("\n");
+  const b = parseStatement(rev);
+  assert.deepEqual(b.rows.map(r => [r.date, r.amount, r.desc]), [["2026-12-03", -8.75, "Lidl"]]);
+  const plan = planImport(a.rows, [{ type: "out", date: "2026-12-06", amount: 23.4, category: "Alimentação", note: "continente" }], { budget: [{ cat: "Alimentação", amount: 200 }] });
+  assert.equal(plan[0].duplicate, true);
+  assert.equal(plan[0].include, false);
+  assert.equal(plan[1].type, "in");
+  assert.equal(plan[1].include, true);
+});
+
+test("statement categories from merchant names", async () => {
+  const { guessCategory } = await import("../src/lib/bankCsv.js");
+  const cats = ["Prestação do terreno", "Casa e contas", "Alimentação", "Combustível e transporte", "Subscrições"];
+  assert.equal(guessCategory("Continente Porto", cats), "Alimentação");
+  assert.equal(guessCategory("Serv Galp", cats), "Combustível e transporte");
+  assert.equal(guessCategory("Galp Energia", cats), "Casa e contas");
+  assert.equal(guessCategory("Netflix.com", cats), "Subscrições");
+  assert.equal(guessCategory("Loja X", cats), "");
+});

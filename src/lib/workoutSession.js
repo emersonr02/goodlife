@@ -27,23 +27,26 @@ export function defaultRest(pe) {
  * A new session from a plan day. Every set comes pre-filled: the suggested load
  * (up 2.5 kg when the last session earned it) and the reps to aim for.
  */
-export function startSession(planDay, dayIndex, workouts, now = new Date()) {
+export function startSession(planDay, dayIndex, workouts, now = new Date(), { light = false } = {}) {
   return {
+    light,
     planDay: dayIndex + 1,
     name: planDay.name || "Treino",
     date: dayKey(now),
     startedAt: now.toISOString(),
     exercises: (planDay.exercises || []).map(pe => {
-      const s = suggestFor(workouts, pe);
+      const s = suggestFor(workouts, pe, { light });
       const last = lastEntry(workouts, pe.name);
       const t = parseTarget(pe.reps);
       const kg = s.kg === "" ? "" : Number(s.kg);
       const lastReps = last ? Number(last.reps) || 0 : 0;
       // After a load increase aim for the bottom of the range; otherwise one more rep than last time.
       const reps = !t ? "" : s.up || !lastReps ? t.lo : Math.min(t.hi, Math.max(t.lo, lastReps + 1));
-      const n = Math.max(1, Number(pe.sets) || 3);
+      // the light version drops one set (never below two)
+      const n0 = Math.max(1, Number(pe.sets) || 3);
+      const n = light ? Math.max(Math.min(2, n0), n0 - 1) : n0;
       return {
-        name: pe.name, target: pe.reps || "", rest: defaultRest(pe), hint: s.hint, up: !!s.up,
+        name: pe.name, target: pe.reps || "", rest: defaultRest(pe), hint: s.hint, up: !!s.up, down: !!s.down,
         last: last ? { date: last.date, kg: Number(last.kg) || 0, reps: lastReps, sets: Number(last.sets) || 0, log: last.log || null } : null,
         sets: Array.from({ length: n }, () => ({ kg, reps, done: false }))
       };

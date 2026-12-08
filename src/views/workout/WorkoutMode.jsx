@@ -8,7 +8,8 @@ import { Ico } from "../../ui/icons.jsx";
 import { Ring } from "../../ui/controls.jsx";
 import { Sheet } from "../../ui/kit.jsx";
 import { pushBack } from "../../native/bridge.js";
-import { nextPlanDay, suggestFor } from "../../lib/training.js";
+import { nextPlanDay, suggestFor, readiness } from "../../lib/training.js";
+import { todayKey } from "../../lib/dates.js";
 import { startSession, completeSet, nextOpenSet, sessionToWorkout, newRecords } from "../../lib/workoutSession.js";
 import { adaptDay, alternatives } from "../../lib/program.js";
 import { EQUIPMENT, FULL_GYM, findExerciseByName, EXERCISE_BY_ID, SLOTS } from "../../catalog/exercises.js";
@@ -89,10 +90,19 @@ function LoadNudge({ ex, nextIdx, onSet }) {
   );
 }
 
-function StartView({ plan, dayIdx, setDayIdx, atHome, setAtHome, canHome, day, workouts, onStart, onClose }) {
+function StartView({ plan, dayIdx, setDayIdx, atHome, setAtHome, canHome, day, workouts, onStart, onClose, ready, light, setLight }) {
   return (
     <div className="wo-start">
       <h1>{day.name}</h1>
+      {ready && ready.light && (
+        <div className="wo-ready" role="note">
+          <p>{ready.text}</p>
+          <div className="chipset small" role="group" aria-label="Versão do treino">
+            <button type="button" aria-pressed={light} onClick={() => setLight(true)}>Versão leve</button>
+            <button type="button" aria-pressed={!light} onClick={() => setLight(false)}>Treino normal</button>
+          </div>
+        </div>
+      )}
       {plan.length > 1 && (
         <div className="chipset small" role="group" aria-label="Dia do plano">
           {plan.map((p, i) => <button key={i} type="button" aria-pressed={i === dayIdx} onClick={() => setDayIdx(i)}>{p.name.replace(/ \(.*\)/, "")}</button>)}
@@ -106,16 +116,17 @@ function StartView({ plan, dayIdx, setDayIdx, atHome, setAtHome, canHome, day, w
       )}
       <div className="ex-list">
         {(day.exercises || []).map((e, i) => {
-          const s = suggestFor(workouts, e);
+          const s = suggestFor(workouts, e, { light });
+          const sets = light ? Math.max(Math.min(2, Number(e.sets) || 3), (Number(e.sets) || 3) - 1) : e.sets;
           return (
             <div key={i}>
               <span>{e.name}{e.adaptedFrom && <span className="muted small"> em vez de {e.adaptedFrom}</span>}</span>
-              <span className={"num" + (s.up ? " up" : "")}>{e.sets} × {e.reps}{s.kg !== "" ? "  " + num1(s.kg) + " kg" : ""}</span>
+              <span className={"num" + (s.up ? " up" : s.down ? " down" : "")}>{sets} × {e.reps}{s.kg !== "" ? "  " + num1(s.kg) + " kg" : ""}</span>
             </div>
           );
         })}
       </div>
-      <p className="muted small">As cargas vêm do teu último treino. Quando chegas ao topo das repetições em todas as séries, a app sobe 2,5 kg.</p>
+      <p className="muted small">As cargas vêm do teu último treino. Quando chegas ao topo das repetições em todas as séries, a carga sobe (5 kg nas pernas, 2,5 kg nos básicos, 1 a 2 kg nos isolados). Se ficares duas vezes abaixo do mínimo, baixa 10 %.</p>
       <div style={{ display: "grid", gap: 8 }}>
         <button type="button" className="btn train lg block" onClick={onStart}><Ico name="play" size={22} />Começar treino</button>
         <button type="button" className="btn ghost block" onClick={onClose}>Agora não</button>
@@ -138,6 +149,9 @@ export function WorkoutMode({ arg, onClose }) {
   const [picked, setDayIdx] = useState(null);
   const dayIdx = picked !== null && picked < plan.length ? picked : arg && /^\d+$/.test(arg) && Number(arg) < plan.length ? Number(arg) : Math.max(0, nextPlanDay(plan, d.workouts));
   const [atHome, setAtHome] = useState(false);
+  // After a short night the start screen offers the light version (chosen by default).
+  const ready = readiness(d.sleep, todayKey(), Number(d.config && d.config.sleepTarget) || 7.5);
+  const [light, setLight] = useState(() => !!(ready && ready.light));
   const [swapOpen, setSwapOpen] = useState(false);
   const [result, setResult] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -184,7 +198,7 @@ export function WorkoutMode({ arg, onClose }) {
   }
 
   function begin() {
-    const s = startSession(day, dayIdx, d.workouts);
+    const s = startSession(day, dayIdx, d.workouts, new Date(), { light });
     setSession({ ...s, cur: 0, atHome, rest: null });
     setPhase("run");
   }
@@ -254,7 +268,7 @@ export function WorkoutMode({ arg, onClose }) {
       )}
       <div className="wo-scroll">
         <div className="wo-body">
-          {phase === "start" && <StartView plan={plan} dayIdx={dayIdx} setDayIdx={setDayIdx} atHome={atHome} setAtHome={setAtHome} canHome={canHome} day={day} workouts={d.workouts} onStart={begin} onClose={onClose} />}
+          {phase === "start" && <StartView plan={plan} dayIdx={dayIdx} setDayIdx={setDayIdx} atHome={atHome} setAtHome={setAtHome} canHome={canHome} day={day} workouts={d.workouts} onStart={begin} onClose={onClose} ready={ready} light={light} setLight={setLight} />}
           {phase === "run" && ex && (
             <>
               <div>

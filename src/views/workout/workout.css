@@ -64,3 +64,6 @@
 .wo-start .ex-list div{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
 .wo-start .ex-list div:last-child{border-bottom:0}
 .wo-start .ex-list .up{color:var(--train-ink);font-weight:700}
+.wo-start .ex-list .down{color:var(--sleep-ink);font-weight:700}
+.wo-ready{background:var(--sleep-soft);color:var(--sleep-ink);border-radius:16px;padding:12px 14px;display:grid;gap:10px}
+.wo-ready p{margin:0;font-weight:600}

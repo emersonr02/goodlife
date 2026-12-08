@@ -11,26 +11,72 @@ export function parseTarget(t) {
 const byRecent = (a, b) => b.date.localeCompare(a.date) || String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
 const norm = s => String(s || "").trim().toLowerCase();
 
+// Workouts confirmed in "Fechar o dia" are assumed, not measured: they never drive the loads.
+const measured = w => w && w.source !== "fechar-o-dia";
+
 export function lastEntry(workouts, name) {
-  const key = norm(name);
-  if (!key) return null;
-  for (const w of workouts.slice().sort(byRecent)) {
-    const e = (w.exercises || []).find(x => norm(x.name) === key);
-    if (e) return { date: w.date, ...e };
-  }
-  return null;
+  return history(workouts, name, 1)[0] || null;
 }
 
-/** Double progression: top of the rep range on all planned sets -> +2.5 kg next time. */
-export function suggestFor(workouts, pe) {
-  const last = lastEntry(workouts, pe.name);
-  if (!last) return { kg: "", hint: "", up: false };
+/** The last `n` times an exercise was done (most recent first), measured workouts only. */
+export function history(workouts, name, n = 3) {
+  const key = norm(name);
+  if (!key) return [];
+  const out = [];
+  for (const w of (workouts || []).filter(measured).sort(byRecent)) {
+    const e = (w.exercises || []).find(x => norm(x.name) === key);
+    if (e) out.push({ date: w.date, ...e });
+    if (out.length >= n) break;
+  }
+  return out;
+}
+
+const LEGS = /agachamento|leg press|prensa|peso morto|hip thrust|levantamento terra|stiff|afundo|búlgaro|bulgaro/i;
+const SMALL = /elevaç|elevac|curl|rosca|tríceps|triceps|extensão|extensao|crucifixo|face pull|abdominal|gémeos|gemeos|panturrilha|encolhimento|flexão de punho|kickback|pullover/i;
+
+/** How much a load goes up: legs take bigger jumps, small muscles and light dumbbells smaller ones. */
+export function loadStep(name, kg) {
+  if (kg > 0 && kg < 10) return 1;
+  if (LEGS.test(name)) return 5;
+  if (SMALL.test(name)) return /halter|haltere|dumbbell/i.test(name) ? 2 : 1;
+  return 2.5;
+}
+const round = (x, step) => Math.max(0, Math.round(x / step) * step);
+
+/**
+ * Double progression: the top of the rep range on all planned sets -> a step up next time.
+ * Two sessions in a row below the bottom of the range at the same load -> 10 % down, to build
+ * back up (a stall usually means the jump was too big or recovery is short).
+ * With `light` (a bad night) the load is held and nothing goes up.
+ */
+export function suggestFor(workouts, pe, { light = false } = {}) {
+  const [last, prev] = history(workouts, pe.name, 2);
+  if (!last) return { kg: "", hint: "", up: false, down: false };
   const t = parseTarget(pe.reps);
   const kg = Number(last.kg) || 0;
   const did = (last.sets || "?") + "×" + (last.reps || "?") + (kg ? " @ " + num1(kg) + " kg" : "");
-  if (t && kg > 0 && Number(last.reps) >= t.hi && Number(last.sets) >= Number(pe.sets || 0))
-    return { kg: kg + 2.5, hint: "Sobe a carga: da última vez fizeste " + did, up: true };
-  return { kg: kg || "", hint: "Última vez: " + did, up: false };
+  if (light) return { kg: kg || "", hint: "Hoje mantém a carga: " + did, up: false, down: false };
+  if (t && kg > 0 && Number(last.reps) >= t.hi && Number(last.sets) >= Number(pe.sets || 0)) {
+    const step = loadStep(pe.name, kg);
+    return { kg: kg + step, hint: "Sobe " + num1(step) + " kg: da última vez fizeste " + did, up: true, down: false };
+  }
+  if (t && kg > 0 && prev && Number(prev.kg) === kg && Number(last.reps) < t.lo && Number(prev.reps) < t.lo) {
+    const lower = round(kg * 0.9, kg < 10 ? 0.5 : kg < 20 ? 1 : 2.5);
+    return { kg: lower, hint: "Duas sessões abaixo de " + t.lo + " repetições com " + num1(kg) + " kg: baixa para " + num1(lower) + " kg e volta a subir", up: false, down: true };
+  }
+  return { kg: kg || "", hint: "Última vez: " + did, up: false, down: false };
+}
+
+/**
+ * Readiness from last night: under 6 h (or 1.5 h short of the target) suggests a lighter
+ * workout. Returns { light, hours, text } or null without data.
+ */
+export function readiness(sleep, today, targetHours = 7.5) {
+  const night = (sleep || []).find(s => s.date === today);
+  if (!night || !(Number(night.hours) > 0)) return null;
+  const h = Number(night.hours);
+  const light = h < 6 || h < targetHours - 1.5;
+  return { light, hours: h, text: light ? "Dormiste " + num1(h) + " h. Faz a versão leve: uma série a menos e a carga de sempre." : "" };
 }
 
 /** Index of the plan day that comes next in the rotation, skipping days with no exercises. */

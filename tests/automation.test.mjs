@@ -230,3 +230,24 @@ test("contas do mês: states, direct debit once, tasks that repeat a bill", asyn
   assert.equal(billForTask({ title: "Pagar a prestação do terreno" }, config).cat, "Prestação do terreno (R$ 700)");
   assert.equal(billForTask({ title: "Ligar ao banco" }, config), null);
 });
+
+test("progression: steps by exercise, deload after a stall, light day, assumed workouts ignored", async () => {
+  const { suggestFor, loadStep, readiness } = await import("../src/lib/training.js");
+  const wo = (date, name, kg, reps, sets = 3, source) => ({ date, source, exercises: [{ name, kg, reps, sets }] });
+  assert.equal(loadStep("Agachamento livre", 80), 5);
+  assert.equal(loadStep("Elevação lateral com halteres", 10), 2);
+  assert.equal(loadStep("Supino reto", 60), 2.5);
+  assert.equal(loadStep("Rosca direta", 8), 1);
+  const up = suggestFor([wo("2027-01-10", "Agachamento livre", 80, 10)], { name: "Agachamento livre", sets: 3, reps: "8-10" });
+  assert.equal(up.kg, 85);
+  const stall = [wo("2027-01-10", "Supino reto", 60, 6), wo("2027-01-07", "Supino reto", 60, 7)];
+  const down = suggestFor(stall, { name: "Supino reto", sets: 3, reps: "8-10" });
+  assert.equal(down.down, true);
+  assert.equal(down.kg, 55);
+  const assumed = [wo("2027-01-11", "Supino reto", 62.5, 10, 3, "fechar-o-dia"), wo("2027-01-10", "Supino reto", 60, 9)];
+  assert.equal(suggestFor(assumed, { name: "Supino reto", sets: 3, reps: "8-10" }).kg, 60);
+  assert.equal(suggestFor([wo("2027-01-10", "Supino reto", 60, 10)], { name: "Supino reto", sets: 3, reps: "8-10" }, { light: true }).kg, 60);
+  assert.equal(readiness([{ date: "2027-01-12", hours: 5.5 }], "2027-01-12").light, true);
+  assert.equal(readiness([{ date: "2027-01-12", hours: 7.5 }], "2027-01-12").light, false);
+  assert.equal(readiness([], "2027-01-12"), null);
+});

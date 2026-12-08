@@ -162,7 +162,7 @@ const toMin = hm => { const [h, m] = String(hm || "0:0").split(":").map(Number);
  * The day as one horizontal band, from waking up to going to bed, each routine block a layer
  * in its colour, with a needle at the current time.
  */
-export function DayStrip({ blocks, hm, compact = false }) {
+export function DayStrip({ blocks, hm, compact = false, marks = [] }) {
   if (!blocks || !blocks.length) return null;
   const sleep = blocks.find(b => /dormir/i.test(b.label)) || null;
   const dayStart = sleep ? toMin(sleep.end) : toMin(blocks[0].start);
@@ -177,11 +177,17 @@ export function DayStrip({ blocks, hm, compact = false }) {
   const needle = now != null && (sleep ? !inBlock(sleep, hm) : true) ? pos(now) : null;
   const hours = [];
   for (let h = Math.ceil(dayStart / 60); h * 60 <= dayStart + span; h += compact ? 4 : 3) hours.push(h);
+  const pins = marks.map(m => { const s = pos(m.startMin); const e = pos(m.endMin); return { m, s: Math.max(0, s), w: Math.max(1.2, Math.min(100, e) - Math.max(0, s)) } }).filter(x => x.s <= 100);
   return (
     <div className={"daystrip" + (compact ? " compact" : "")} aria-hidden="true">
+      {pins.length > 0 && (
+        <div className="ds-marks">
+          {pins.map(({ m, s, w }, i) => <span key={i} className={"ds-mark k-" + m.kind} style={{ left: s + "%", width: w + "%" }} title={m.start + "–" + m.end + " " + m.title} />)}
+        </div>
+      )}
       <div className="ds-band">
         {items.map(({ b, s, w }, i) => (
-          <span key={i} className={"ds-blk k-" + (b.kind || "home") + (hm && inBlock(b, hm) ? " now" : "")} style={{ left: s + "%", width: w + "%" }} title={b.start + "–" + b.end + " " + b.label} />
+          <span key={i} className={"ds-blk k-" + (b.kind || "home") + (hm && inBlock(b, hm) ? " now" : "") + (b.moved ? " moved" : "")} style={{ left: s + "%", width: w + "%" }} title={b.start + "–" + b.end + " " + b.label} />
         ))}
         {needle != null && needle >= 0 && needle <= 100 && <span className="ds-needle" style={{ left: needle + "%" }} />}
       </div>
@@ -195,8 +201,8 @@ export function DayStrip({ blocks, hm, compact = false }) {
 }
 
 /* --------------------------- action card --------------------------- */
-const KIND_TONE = { pay: "money", income: "money", sleep: "sleep", weight: "ink", workout: "train", tasks: "ink", food: "food", review: "ink" };
-const KIND_ICON = { pay: "receipt", income: "cash", sleep: "sleep", weight: "weight", workout: "training", tasks: "tasks", food: "food", review: "week" };
+const KIND_TONE = { pay: "money", income: "money", sleep: "sleep", weight: "ink", workout: "train", tasks: "ink", food: "food", review: "ink", clash: "alert", slot: "ink" };
+const KIND_ICON = { pay: "receipt", income: "cash", sleep: "sleep", weight: "weight", workout: "training", tasks: "tasks", food: "food", review: "week", clash: "alert", slot: "routine" };
 
 export function ActionCard({ a, onDo, onDismiss, busy }) {
   return (

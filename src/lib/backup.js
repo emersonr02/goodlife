@@ -1,5 +1,6 @@
+import { saveTextFile } from "../native/files.js";
 const DOCS = ["config/main", "config/routine"];
-export const COLLECTIONS = ["transactions", "weights", "sleep", "workouts", "media", "wishlist", "reviews", "tasks", "debts", "foodLog", "foods", "goals", "water"];
+export const COLLECTIONS = ["transactions", "weights", "sleep", "workouts", "media", "wishlist", "reviews", "tasks", "debts", "foodLog", "foods", "goals", "water", "events"];
 
 export async function exportAll(db) {
   const out = { app: "goodlife", version: 2, exportedAt: new Date().toISOString(), docs: {} };
@@ -9,11 +10,7 @@ export async function exportAll(db) {
 }
 
 export function downloadJson(name, data) {
-  const blob = new Blob([JSON.stringify(data, null, 1)], { type: "application/json" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob); a.download = name;
-  document.body.appendChild(a); a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 1000);
+  return saveTextFile(name, JSON.stringify(data, null, 1), "application/json");
 }
 
 /** Writes every document of a backup file. Returns the number written. */

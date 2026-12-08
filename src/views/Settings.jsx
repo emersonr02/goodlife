@@ -241,7 +241,7 @@ export function Settings({ onSignOut, account }) {
               setBusy("");
             }} /></Field>
             <div className="inline-form">
-              <button className="btn" onClick={async () => { setBusy("A preparar a cópia…"); try { const data = await exportAll(d.db); downloadJson("goodlife-backup-" + new Date().toISOString().slice(0, 10) + ".json", data); toast("Cópia criada (" + Object.keys(data.docs).length + " registos).") } catch (_) { toast("Não foi possível criar a cópia.") } setBusy("") }}>Exportar cópia de segurança</button>
+              <button className="btn" onClick={async () => { setBusy("A preparar a cópia…"); try { const data = await exportAll(d.db); await downloadJson("goodlife-backup-" + new Date().toISOString().slice(0, 10) + ".json", data); toast("Cópia criada (" + Object.keys(data.docs).length + " registos).") } catch (_) { toast("Não foi possível criar a cópia.") } setBusy("") }}>Exportar cópia de segurança</button>
               {onSignOut && <button className="btn" onClick={onSignOut}>Terminar sessão</button>}
             </div>
           </>

@@ -9,14 +9,9 @@ import { currentMonthKey, daysIn, fmtDate, monthLabel, monthName, shiftMonth, to
 import { money, round2, toNum, pct } from "../lib/format.js";
 import { monthForecast, duePayments, paymentTx } from "../lib/forecast.js";
 import { Ico } from "../ui/icons.jsx";
+import { saveTextFile } from "../native/files.js";
 
-function downloadText(name, text, mime) {
-  const blob = new Blob([text], { type: mime });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob); a.download = name;
-  document.body.appendChild(a); a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 1000);
-}
+const downloadText = (name, text, mime) => saveTextFile(name, text, mime);
 
 function FixedCard({ month, monthTx }) {
   const d = useData();

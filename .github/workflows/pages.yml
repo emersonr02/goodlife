@@ -28,6 +28,8 @@ jobs:
       - run: npm run build
         env:
           VITE_BASE: /goodlife/
+          # Optional: id of the Microsoft app registration for the Outlook calendar (public, not a secret)
+          VITE_MS_CLIENT_ID: ${{ vars.MS_CLIENT_ID }}
       - run: cp dist/index.html dist/404.html
       - uses: actions/upload-pages-artifact@v3
         with:

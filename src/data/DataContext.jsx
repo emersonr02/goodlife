@@ -30,7 +30,7 @@ export function DataProvider({ db, user, children }) {
   const [state, setState] = useState({
     config: undefined, routine: undefined,
     tx: [], weights: [], sleep: [], workouts: [], media: [], wishlist: [], reviews: [],
-    tasks: [], debts: [], foodLog: [], foods: [], goals: [], water: [],
+    tasks: [], debts: [], foodLog: [], foods: [], goals: [], water: [], events: [],
     loaded: false, offline: false
   });
   const queues = useRef({});
@@ -58,6 +58,8 @@ export function DataProvider({ db, user, children }) {
     col("foods", db.collection("foods"));
     col("goals", db.collection("goals"));
     col("water", db.collection("water").where("date", ">=", daysAgoKey(120)));
+    // Calendar events copied from the person's calendars (device, Google, Outlook, .ics files).
+    col("events", db.collection("events").where("end", ">=", daysAgoKey(7)));
     return () => unsubs.forEach(u => { try { u() } catch (_) { /* already closed */ } });
   }, [db]);
 

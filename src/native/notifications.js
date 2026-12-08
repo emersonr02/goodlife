@@ -12,13 +12,14 @@ export const NOTIFICATION_KINDS = [
   ["review", "Domingo às 20h: revisão da semana"],
   ["monthStart", "Dia 1 de cada mês: salário e gastos fixos"],
   ["payments", "No dia de cada pagamento fixo, às 9h"],
-  ["tasks", "Tarefas com data, às 9h do dia"],
+  ["tasks", "Tarefas com data, às 9h do dia (ou 15 min antes da hora marcada)"],
+  ["events", "Compromissos da agenda, 15 min antes"],
   ["meals", "Às 14h e às 20h30 se ainda não registaste a refeição"],
   ["bedtime", "Meia hora antes da hora de deitar"],
   ["workout", "Nos dias de treino, 15 minutos antes do ginásio"],
   ["weighIn", "À segunda de manhã: pesagem da semana"]
 ];
-export const notificationPrefs = config => ({ expenses: true, review: true, monthStart: true, payments: true, tasks: true, meals: false, bedtime: true, workout: true, weighIn: true, ...((config && config.notifications) || {}) });
+export const notificationPrefs = config => ({ expenses: true, review: true, monthStart: true, payments: true, tasks: true, meals: false, bedtime: true, workout: true, weighIn: true, events: true, ...((config && config.notifications) || {}) });
 
 const toMin = hm => { const [h, m] = String(hm || "0:0").split(":").map(Number); return (h || 0) * 60 + (m || 0) };
 const at = mins => { const v = ((mins % 1440) + 1440) % 1440; return { hour: Math.floor(v / 60), minute: v % 60 } };
@@ -40,7 +41,7 @@ export function dayAnchors(config, routine) {
 // Capacitor weekday numbering: 1 = Sunday … 7 = Saturday
 const SUNDAY = 1;
 
-export function buildNotifications(config, tasks, now = new Date(), routine = null) {
+export function buildNotifications(config, tasks, now = new Date(), routine = null, events = []) {
   const prefs = notificationPrefs(config);
   const anchors = dayAnchors(config, routine);
   const list = [];
@@ -72,17 +73,29 @@ export function buildNotifications(config, tasks, now = new Date(), routine = nu
   if (prefs.tasks) {
     const limit = shiftDay(todayKey(), 60);
     tasks.filter(t => !t.done && t.due && t.due <= limit).forEach((t, i) => {
-      const at = parseDay(t.due); at.setHours(9, 0, 0, 0);
-      if (at > now) add(1000 + i, "Tarefa: " + t.title, t.project ? "Projeto: " + t.project : "Para hoje", { at }, "tarefas");
+      const at = parseDay(t.due);
+      if (t.time) at.setHours(0, toMin(t.time) - 15, 0, 0); else at.setHours(9, 0, 0, 0);
+      if (at > now) add(1000 + i, "Tarefa: " + t.title, t.time ? "Às " + t.time : t.project ? "Projeto: " + t.project : "Para hoje", { at }, "tarefas");
     });
+  }
+  if (prefs.events) {
+    const until = new Date(now.getTime() + 14 * 864e5);
+    (events || []).filter(e => !e.allDay && /T\d{2}:\d{2}/.test(e.start || ""))
+      .map(e => ({ e, at: new Date(e.start.slice(0, 16)) }))
+      .filter(x => !isNaN(x.at) && x.at > now && x.at < until)
+      .sort((a, b) => a.at - b.at).slice(0, 60)
+      .forEach(({ e, at }, i) => {
+        const when = new Date(at.getTime() - 15 * 60000);
+        if (when > now) add(3000 + i, e.title, "Às " + e.start.slice(11, 16) + (e.location ? ", " + e.location : ""), { at: when }, "agenda");
+      });
   }
   return list;
 }
 
 let last = "";
-export async function syncNotifications(config, tasks, routine) {
+export async function syncNotifications(config, tasks, routine, events) {
   if (!isNative() || !config) return;
-  const list = buildNotifications(config, tasks, new Date(), routine);
+  const list = buildNotifications(config, tasks, new Date(), routine, events);
   const sig = JSON.stringify(list.map(n => [n.id, n.title, n.body, n.schedule]));
   if (sig === last) return;
   last = sig;

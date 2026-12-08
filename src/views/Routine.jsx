@@ -66,10 +66,10 @@ export function RoutineView() {
     const clean = { ...draft, blocks: Object.fromEntries(DAYS.map(([k]) => [k, sortBlocks(draft.blocks[k] || [])])) };
     const others = periods.filter(p => p.id !== clean.id);
     const all = [...others, clean].sort((a, b) => (a.validFrom || "").localeCompare(b.validFrom || ""));
-    if (await d.save("config/routine", { periods: all })) { toast("Rotina guardada."); setSelId(clean.id); setDraft(null) }
+    if (await d.save("config/routine", { ...(d.routine || {}), periods: all })) { toast("Rotina guardada."); setSelId(clean.id); setDraft(null) }
   }
   async function removePeriod(id) {
-    if (await d.save("config/routine", { periods: periods.filter(p => p.id !== id) })) { toast("Rotina apagada."); setSelId(null); setDraft(null) }
+    if (await d.save("config/routine", { ...(d.routine || {}), periods: periods.filter(p => p.id !== id) })) { toast("Rotina apagada."); setSelId(null); setDraft(null) }
   }
 
   if (draft) return (

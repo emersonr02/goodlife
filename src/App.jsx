@@ -19,6 +19,8 @@ import { SetupFlow, SECTIONS } from "./views/setup/SetupFlow.jsx";
 import { WorkoutMode } from "./views/workout/WorkoutMode.jsx";
 import { syncNotifications } from "./native/notifications.js";
 import { Ico } from "./ui/icons.jsx";
+import { Agenda } from "./views/Agenda.jsx";
+import { autoSync } from "./data/calendarSources.js";
 
 /* Every screen, its hash and where it shows in the navigation. */
 export const SCREENS = [
@@ -26,6 +28,7 @@ export const SCREENS = [
   { id: "financas", label: "Finanças", short: "Dinheiro", icon: "money", main: true, C: Finance },
   { id: "nutricao", label: "Alimentação", short: "Comida", icon: "food", main: true, C: Nutrition },
   { id: "saude", label: "Treino e saúde", short: "Treino", icon: "training", main: true, C: Health },
+  { id: "agenda", label: "Agenda", icon: "calendar", C: Agenda },
   { id: "tarefas", label: "Tarefas", icon: "tasks", C: Tasks },
   { id: "semana", label: "Revisão da semana", short: "Semana", icon: "week", C: Week },
   { id: "metas", label: "Metas", icon: "goals", C: Goals },
@@ -59,9 +62,18 @@ function Shell({ onSignOut, account }) {
   const data = useData();
   useEffect(() => {
     if (!data.config) return;
-    const t = setTimeout(() => { syncNotifications(data.config, data.tasks, data.routine).catch(() => {}) }, 1500);
+    const t = setTimeout(() => { syncNotifications(data.config, data.tasks, data.routine, data.events).catch(() => {}) }, 1500);
     return () => clearTimeout(t);
-  }, [data.config, data.tasks, data.routine]);
+  }, [data.config, data.tasks, data.routine, data.events]);
+  // The phone's calendar is refreshed when the app opens and whenever it comes back to the front.
+  const dataRef = useRef(data);
+  dataRef.current = data;
+  useEffect(() => { if (data.loaded) autoSync(data) }, [data.loaded]);
+  useEffect(() => {
+    const on = () => { if (document.visibilityState === "visible") autoSync(dataRef.current) };
+    document.addEventListener("visibilitychange", on);
+    return () => document.removeEventListener("visibilitychange", on);
+  }, []);
   const [route, setRoute] = useState(readHash);
   const [quick, setQuick] = useState(null);
   const [lastScreen, setLastScreen] = useState("hoje");

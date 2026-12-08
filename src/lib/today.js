@@ -48,8 +48,11 @@ export function todayActions(d, now = new Date(), { max = 5, dismissed = [] } = 
     });
   }
 
-  // Sleep, in the morning, if it is not logged yet. The routine gives a one-tap guess.
-  if (mins < 13 * 60 && !d.sleep.some(s => s.date === today)) {
+  // Sleep, in the morning (from half an hour before the planned wake-up), if it is not logged yet.
+  // The routine gives a one-tap guess.
+  const prevNight = blocksFor(d.routine, new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12)).find(b => /dormir/i.test(b.label));
+  const wakeMin = prevNight ? toMin(prevNight.end) : 6 * 60;
+  if (mins >= Math.min(wakeMin - 30, 10 * 60) && mins < 13 * 60 && !d.sleep.some(s => s.date === today)) {
     const est = plannedSleep(d.routine, now);
     push({
       id: "sleep", kind: "sleep", prio: 80, title: "Como dormiste?",

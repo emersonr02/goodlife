@@ -10,7 +10,10 @@
   "dependencies": {
     "@capacitor/app": "^7.1.2",
     "@capacitor/core": "^7.6.11",
+    "@capacitor/filesystem": "^7.1.9",
     "@capacitor/local-notifications": "^7.0.7",
+    "@capacitor/share": "^7.0.4",
+    "@ebarooni/capacitor-calendar": "~7.5.0",
     "@fontsource-variable/archivo": "^5.3.1",
     "@tabler/icons-react": "^3.55.0",
     "firebase": "^11.10.0",

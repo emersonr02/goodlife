@@ -11,6 +11,7 @@ import { completion } from "../lib/tasks.js";
 import { dailyRings, insights, moneyPace } from "../lib/insights.js";
 import { monthForecast, paymentTx } from "../lib/forecast.js";
 import { todayActions } from "../lib/today.js";
+import { dayAgenda } from "../lib/agenda.js";
 import { nextPlanDay, suggestFor } from "../lib/training.js";
 import { hasActiveSession } from "./workout/WorkoutMode.jsx";
 import { navigate } from "../App.jsx";
@@ -34,7 +35,7 @@ function useDismissed(day) {
   return [ids, add];
 }
 
-function NowCard({ routine, now }) {
+function NowCard({ routine, now, marks }) {
   const hm = nowHM();
   const blocks = blocksFor(routine, now);
   if (!blocks.length) return (
@@ -49,7 +50,7 @@ function NowCard({ routine, now }) {
   const left = cur ? Math.max(0, total - gone) : 0;
   return (
     <a className="nowcard" href="#rotina" style={{ textDecoration: "none", color: "inherit" }}>
-      <DayStrip blocks={blocks} hm={hm} />
+      <DayStrip blocks={blocks} hm={hm} marks={marks} />
       <div className="now-line">
         <div className="now-what"><span className="lbl">Agora</span><span className="what">{cur ? cur.label : "Tempo livre"}</span></div>
         {cur && <div className="now-when"><span className="left num">{leftText(left)}</span><span className="until">até às {cur.end}</span></div>}
@@ -128,6 +129,57 @@ function FoodMini({ nut, onQuick }) {
   );
 }
 
+/** Today's commitments (calendar events and tasks with a time), in order. */
+function AgendaList({ agenda, hm }) {
+  const hard = agenda.items.filter(i => i.hard);
+  if (!hard.length && !agenda.allDay.length) return null;
+  const cur = toMin(hm);
+  return (
+    <>
+      <div className="sec-title"><h2>Agenda de hoje</h2><a href="#agenda">Semana</a></div>
+      <div className="agenda">
+        {agenda.allDay.length > 0 && <div className="ag-allday">{agenda.allDay.map(e => <span key={e.id} className="pill">{e.title}</span>)}</div>}
+        {hard.map(i => {
+          const past = i.endMin <= cur;
+          const isNow = i.startMin <= cur && cur < i.endMin;
+          return (
+            <div key={i.kind + i.id} className={"ag-row" + (isNow ? " now" : "")} style={past ? { opacity: .55 } : undefined}>
+              <span className="t num">{i.start}<span>{isNow ? "agora" : "até " + i.end}</span></span>
+              <span className="ttl">{i.title}<span>{[i.location, i.kind === "task" ? "Tarefa" : i.sourceId === "goodlife" ? "" : i.calendar || i.sourceName].filter(Boolean).join(", ")}</span></span>
+              <span className="src"><Ico name={i.kind === "task" ? "tasks" : "event"} size={18} /></span>
+            </div>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+/** Action cards from the agenda: clashes with the plan, and where to fit today's tasks. */
+function agendaActions(agenda, dismissed) {
+  const out = [];
+  // Work overlaps are left out: meetings during work hours are normal. The gym and bedtime are
+  // the parts of the plan a commitment quietly pushes out.
+  for (const c of agenda.clashes.filter(x => x.kind === "gym" || x.kind === "sleep")) {
+    const id = "clash-" + c.item.id + "-" + c.block.start;
+    if (dismissed.includes(id)) continue;
+    out.push(c.kind === "gym" ? {
+      id, kind: "clash", title: c.item.title + " calha com o treino",
+      detail: c.move ? "Treinar das " + c.move.start + " às " + c.move.end + "?" : "Hoje não há outro espaço livre.",
+      cta: c.move ? "Mudar" : "Saltar treino", do: { type: "move", clash: c }
+    } : {
+      id, kind: "clash", title: c.item.title + " acaba depois da hora de deitar",
+      detail: "Deitas-te às " + c.block.start + ". Amanhã acordas à hora de sempre?", cta: "Agenda", do: { type: "agenda" }
+    });
+  }
+  for (const p of agenda.proposals.slice(0, 2)) {
+    const id = "slot-" + p.task.id;
+    if (dismissed.includes(id)) continue;
+    out.push({ id, kind: "slot", title: p.task.title, detail: "Encaixa das " + p.start + " às " + p.end, cta: "Marcar", do: { type: "slot", p } });
+  }
+  return out;
+}
+
 export function Today({ onQuick, account }) {
   const d = useData();
   const toast = useToast();
@@ -145,9 +197,32 @@ export function Today({ onQuick, account }) {
   const notes = useMemo(() => insights({ config: d.config, tx: d.tx, sleep: d.sleep, workouts: d.workouts, weights: d.weights, foodLog: d.foodLog }, tk).slice(0, 4), [d.config, d.tx, d.sleep, d.workouts, d.weights, d.foodLog, tk]);
   const lastReview = d.reviews.find(r => r.id === shiftDay(mondayOf(dt), -7)) || d.reviews.find(r => r.id === mondayOf(dt));
   const resume = hasActiveSession(d.user && d.user.uid);
+  const agenda = useMemo(() => dayAgenda({ routine: d.routine, events: d.events, tasks: d.tasks, config: cfg }, tk, now), [d.routine, d.events, d.tasks, tk, now]);
+  const marks = agenda.items.filter(i => i.hard);
+  const agActions = agendaActions(agenda, dismissed);
+
+  async function moveBlock(c) {
+    if (c.kind !== "gym") { dismiss("clash-" + c.item.id + "-" + c.block.start); return }
+    const doc = d.routine || {};
+    const keep = Object.fromEntries(Object.entries(doc.overrides || {}).filter(([k]) => k >= shiftDay(tk, -1)));
+    const prev = (keep[tk] || []).find(m => m.label === c.block.label);
+    const moves = (keep[tk] || []).filter(m => m !== prev);
+    const move = { label: c.block.label, start: prev ? prev.start : c.block.start, to: c.move ? { start: c.move.start, end: c.move.end } : null };
+    if (await d.patch("config/routine", { overrides: { ...keep, [tk]: [...moves, move] } }))
+      toast(c.move ? c.block.label + " passa para as " + c.move.start + " só hoje." : c.block.label + " fica para outro dia.");
+  }
 
   async function act(a) {
     const x = a.do || {};
+    if (x.type === "move") { setBusy(a.id); await moveBlock(x.clash); setBusy(null); return }
+    if (x.type === "agenda") { navigate("agenda"); return }
+    if (x.type === "slot") {
+      setBusy(a.id);
+      const ok = await d.patch("tasks/" + x.p.task.id, { time: x.p.start, minutes: Number(x.p.task.minutes) || 30, due: tk });
+      setBusy(null);
+      if (ok) toast(x.p.task.title + " marcada para as " + x.p.start + ".");
+      return;
+    }
     if (x.type === "pay") {
       setBusy(a.id);
       const id = await d.add("transactions", paymentTx(x.due, tk));
@@ -200,19 +275,20 @@ export function Today({ onQuick, account }) {
 
       {resume && <a className="resume" href="#treinar"><span><Ico name="training" size={20} /> Treino a decorrer</span><span>Continuar</span></a>}
 
-      <NowCard routine={d.routine} now={now} />
+      <NowCard routine={d.routine} now={now} marks={marks} />
       <DayRings rings={rings} onPick={pickRing} />
 
       <div className="today-cols">
         <div className="today" style={{ gap: 14 }}>
-          {actions.length > 0 && (
+          {actions.length + agActions.length > 0 && (
             <>
               <div className="sec-title"><h2>Para fazer</h2></div>
               <div className="actions">
-                {actions.map(a => <ActionCard key={a.id} a={a} busy={busy === a.id} onDo={act} onDismiss={x => dismiss(x.id)} />)}
+                {[...agActions, ...actions].map(a => <ActionCard key={a.id} a={a} busy={busy === a.id} onDo={act} onDismiss={x => dismiss(x.id)} />)}
               </div>
             </>
           )}
+          <AgendaList agenda={agenda} hm={nowHM()} />
           <WorkoutCard d={d} today={tk} />
           {notes.length > 0 && (
             <>

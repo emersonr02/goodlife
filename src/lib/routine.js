@@ -21,12 +21,27 @@ export function activePeriod(routineDoc, dKey) {
 }
 
 export function blocksFor(routineDoc, date) {
-  const p = activePeriod(routineDoc, dayKey(date));
+  const key = dayKey(date);
+  const p = activePeriod(routineDoc, key);
   if (!p || !p.blocks) return [];
   const wd = date.getDay();
-  if (wd === 6) return p.blocks.saturday || [];
-  if (wd === 0) return p.blocks.sunday || [];
-  return p.blocks.weekday || [];
+  const base = wd === 6 ? p.blocks.saturday || [] : wd === 0 ? p.blocks.sunday || [] : p.blocks.weekday || [];
+  const moves = (routineDoc && routineDoc.overrides && routineDoc.overrides[key]) || [];
+  return moves.length ? applyMoves(base, moves) : base;
+}
+
+/**
+ * One-day changes to the plan, e.g. the gym moved because of a meeting:
+ * moves = [{ label, start, end, to: { start, end } | null }] (null = skipped that day).
+ */
+export function applyMoves(blocks, moves) {
+  const out = [];
+  for (const b of blocks) {
+    const m = moves.find(x => x.label === b.label && x.start === b.start);
+    if (!m) { out.push(b); continue }
+    if (m.to) out.push({ ...b, start: m.to.start, end: m.to.end, moved: true });
+  }
+  return out.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0)).sort((a, b) => (/dormir/i.test(a.label) ? 1 : 0) - (/dormir/i.test(b.label) ? 1 : 0));
 }
 
 export function inBlock(b, hm) {

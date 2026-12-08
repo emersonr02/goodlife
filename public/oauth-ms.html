@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="pt-PT">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GoodLife</title></head>
+<body style="font-family:system-ui,sans-serif;padding:24px;color:#17191e">
+<p>A voltar à GoodLife…</p>
+<script>
+  // Sends the sign-in answer back to the window that opened it, on the same site only.
+  if (window.opener) { window.opener.postMessage({ type: "goodlife-ms", search: location.search }, location.origin); window.close(); }
+  else document.querySelector("p").textContent = "Podes fechar esta janela.";
+</script>
+</body>
+</html>

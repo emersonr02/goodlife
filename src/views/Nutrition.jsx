@@ -50,7 +50,7 @@ function PortionStep({ food, meal, date, onBack, onDone }) {
   const toast = useToast();
   const lib = d.foods.find(x => x.id === foodKey(food));
   const portions = (food.portions || []).filter(p => p.grams > 0);
-  const firstGrams = (lib && lib.lastGrams) || food.lastGrams || (portions[0] && portions[0].grams) || food.servingGrams || 100;
+  const firstGrams = food.lastGrams || (lib && lib.lastGrams) || (portions[0] && portions[0].grams) || food.servingGrams || 100;
   const [grams, setGrams] = useState(Number(firstGrams));
   const [m, setM] = useState(meal);
   const n = portion(food.per100, grams);
@@ -108,12 +108,12 @@ function ManualFood({ onPick }) {
 }
 
 /** Food search: the user's foods and the Portuguese catalogue first (instant, offline), then Open Food Facts. */
-export function FoodPicker({ date = todayKey(), meal: initialMeal = mealForHour(), onDone }) {
+export function FoodPicker({ date = todayKey(), meal: initialMeal = mealForHour(), onDone, prefill = null }) {
   const d = useData();
   const toast = useToast();
   const [meal, setMeal] = useState(initialMeal);
   const [tab, setTab] = useState("search");
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState((prefill && prefill.query) || "");
   const [results, setResults] = useState([]);
   const [status, setStatus] = useState("");
   const [picked, setPicked] = useState(null);
@@ -159,7 +159,12 @@ export function FoodPicker({ date = todayKey(), meal: initialMeal = mealForHour(
     catch (_) { setStatus("Sem ligação. Tenta de novo ou cria à mão.") }
   }
 
-  if (picked) return <PortionStep food={picked} meal={meal} date={date} onBack={() => setPicked(null)} onDone={onDone} />;
+  if (picked) {
+    // "comi 2 ovos" -> two portions; "comi 150 g de frango" -> 150 g
+    const portion1 = (picked.portions || []).find(p => p.grams > 0);
+    const grams = prefill && (prefill.grams || (prefill.count && portion1 ? prefill.count * portion1.grams : null));
+    return <PortionStep food={grams ? { ...picked, lastGrams: grams } : picked} meal={meal} date={date} onBack={() => setPicked(null)} onDone={onDone} />;
+  }
   const Row = ({ f }) => (
     <button type="button" className="food-row" onClick={() => setPicked(f)}>
       <span className="main"><span>{f.favorite ? "★ " : ""}{f.name}</span>{f.brand && <span className="muted small"> {f.brand}</span>}</span>

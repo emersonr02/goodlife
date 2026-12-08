@@ -8,6 +8,8 @@ import { ExpensePad, SleepQuick, WeightQuick } from "./quick.jsx";
 import { todayKey } from "../lib/dates.js";
 import { num1 } from "../lib/format.js";
 import { navigate } from "../App.jsx";
+import { CommandBar } from "./command.jsx";
+import { useState } from "react";
 
 const OPTIONS = [
   ["expense", "Gasto", "money", "money"],
@@ -23,8 +25,9 @@ const TITLES = { menu: "Registar", expense: "Novo gasto", income: "Entrada ou in
 
 export function QuickAdd({ mode, setMode }) {
   const toast = useToast();
+  const [foodPrefill, setFoodPrefill] = useState(null);
   const water = useWater(todayKey());
-  const close = () => setMode(null);
+  const close = () => { setMode(null); setFoodPrefill(null) };
   function pick(k) {
     if (k === "workout") { close(); navigate("treinar"); return }
     if (k === "water") { water.addMl(250); toast("Água: " + num1((water.ml + 250) / 1000) + " L hoje."); close(); return }
@@ -32,6 +35,7 @@ export function QuickAdd({ mode, setMode }) {
   }
   return (
     <Sheet open={!!mode} onClose={close} title={TITLES[mode] || "Registar"} focusFirst={mode === "task" || mode === "income"}>
+      {mode === "menu" && <CommandBar onDone={close} onFood={pf => { setFoodPrefill(pf); setMode("meal") }} />}
       {mode === "menu" && (
         <div className="quick-menu">
           {OPTIONS.map(([k, l, g, tone]) => <button key={k} type="button" className={"qm-item tone-" + tone} onClick={() => pick(k)}><span className="qm-glyph"><Ico name={g} size={26} /></span><span>{l}</span></button>)}
@@ -39,7 +43,7 @@ export function QuickAdd({ mode, setMode }) {
       )}
       {mode === "expense" && <ExpensePad onDone={close} />}
       {mode === "income" && <TxForm onDone={close} />}
-      {mode === "meal" && <FoodPicker onDone={close} />}
+      {mode === "meal" && <FoodPicker onDone={close} prefill={foodPrefill} />}
       {mode === "task" && <TaskForm onDone={close} />}
       {mode === "weight" && <WeightQuick onDone={close} />}
       {mode === "sleep" && <SleepQuick onDone={close} />}

@@ -20,6 +20,12 @@ export async function initNative() {
     if (h && h !== "hoje") { location.hash = "hoje"; return }
     App.exitApp();
   });
+  // goodlife://gasto and goodlife://hoje from the home-screen widget
+  App.addListener("appUrlOpen", e => {
+    const path = String(e.url || "").replace(/^goodlife:\/\//, "").replace(/\/$/, "");
+    if (path === "gasto") { location.hash = "hoje"; window.dispatchEvent(new CustomEvent("goodlife-quick", { detail: "expense" })) }
+    else if (path) location.hash = path;
+  });
   const { LocalNotifications } = await import("@capacitor/local-notifications");
   LocalNotifications.addListener("localNotificationActionPerformed", e => {
     const extra = (e.notification && e.notification.extra) || {};

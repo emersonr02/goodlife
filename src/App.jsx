@@ -23,6 +23,7 @@ import { Agenda } from "./views/Agenda.jsx";
 import { autoSync } from "./data/calendarSources.js";
 import { dueDirectDebits } from "./lib/bills.js";
 import { autoHealth } from "./native/health.js";
+import { updateWidget } from "./native/widget.js";
 import { onNotificationAction } from "./native/bridge.js";
 import { handleNotificationAction } from "./native/notifActions.js";
 import { useToast } from "./ui/Toast.jsx";
@@ -96,6 +97,14 @@ function Shell({ onSignOut, account }) {
   }, []);
   const [route, setRoute] = useState(readHash);
   const [quick, setQuick] = useState(null);
+  // "+ Gasto" on the home-screen widget opens the expense pad
+  useEffect(() => {
+    const on = e => setQuick(e.detail || "menu");
+    window.addEventListener("goodlife-quick", on);
+    return () => window.removeEventListener("goodlife-quick", on);
+  }, []);
+  // the widget shows today's allowance and the next thing on the plan
+  useEffect(() => { updateWidget(data) }, [data.loaded, data.tx, data.config, data.routine, data.events, data.workouts]);
   const [lastScreen, setLastScreen] = useState("hoje");
   const firstRun = useRef(null);
   useEffect(() => {

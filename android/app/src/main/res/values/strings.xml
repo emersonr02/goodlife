@@ -4,4 +4,5 @@
     <string name="title_activity_main">GoodLife</string>
     <string name="package_name">app.goodlife.emerson</string>
     <string name="custom_url_scheme">app.goodlife.emerson</string>
+    <string name="widget_description">Quanto podes gastar hoje e o próximo treino</string>
 </resources>

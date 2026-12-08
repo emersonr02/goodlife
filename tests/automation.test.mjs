@@ -327,3 +327,12 @@ test("shopping list from foods eaten on two or more days", async () => {
   assert.equal(l[0].count, 14);
   assert.equal(l[1].grams, 800);
 });
+
+test("widget texts: today's allowance and the next thing", async () => {
+  const { widgetTexts } = await import("../src/native/widget.js");
+  const now = new Date();
+  const t = widgetTexts({ config: { budget: [{ cat: "Alimentação", amount: 300 }] }, tx: [], routine: null, events: [], tasks: [], workouts: [] }, now);
+  assert.equal(t.title, "Podes gastar hoje");
+  assert.match(t.value, /€/);
+  assert.equal(widgetTexts({ config: {}, tx: [] }, now).value, "Abre para configurar");
+});

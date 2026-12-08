@@ -11,6 +11,7 @@ import { NOTIFICATION_KINDS, notificationPrefs } from "../native/notifications.j
 import { isNative } from "../native/bridge.js";
 import { SECTIONS } from "./setup/SetupFlow.jsx";
 import { Ico } from "../ui/icons.jsx";
+import { bankStatus, openBankSettings } from "../native/bankWatch.js";
 import { healthSupported, healthPrefs, setHealthPrefs, healthAvailability, askHealthAccess, syncHealth, openHealthSettings } from "../native/health.js";
 
 const APK_URL = "https://github.com/emersonr02/goodlife/releases/latest";
@@ -131,6 +132,27 @@ function Watch() {
         <summary>Relógio Amazfit (Zepp)</summary>
         <p>Na app Zepp: Perfil, Adicionar contas, Health Connect, e ativa Sono, Passos e Peso. Depois toca em Ligar aqui.</p>
       </details>
+    </Card>
+  );
+}
+
+/** Payments from bank notifications (Android app only, off until allowed in Android settings). */
+function BankNotifications() {
+  const [st, setSt] = useState({ supported: false, enabled: false });
+  useEffect(() => {
+    bankStatus().then(setSt);
+    const on = () => { if (document.visibilityState === "visible") bankStatus().then(setSt) };
+    document.addEventListener("visibilitychange", on);
+    return () => document.removeEventListener("visibilitychange", on);
+  }, []);
+  if (!st.supported) return null;
+  return (
+    <Card title="Gastos das notificações do banco" aside={st.enabled ? "ligado" : "desligado"}>
+      <p className="muted small" style={{ margin: 0 }}>Quando o banco, o MB WAY ou o Revolut avisam de um pagamento, a GoodLife propõe o gasto no Hoje, já com a categoria. Só ficam guardadas neste telemóvel as notificações com um valor em euros, e nada é registado sem o teu toque.</p>
+      <div className="inline-form">
+        <button className="btn primary" onClick={openBankSettings}>{st.enabled ? "Gerir acesso" : "Dar acesso às notificações"}</button>
+      </div>
+      {!st.enabled && <p className="muted small" style={{ margin: 0 }}>No ecrã que abre, ativa a GoodLife e confirma. Volta aqui depois.</p>}
     </Card>
   );
 }
@@ -320,6 +342,7 @@ export function Settings({ onSignOut, account }) {
       <Fold title="Plano de treino" hint={((draft.workoutPlan || []).length) + " dias"}><TrainingPlan c={draft} set={set} /></Fold>
       <Fold title="Projetos das tarefas" hint={((draft.projects || []).length || "sem") + " projetos"}><Card title="Tarefas"><ListField label="Projetos" value={draft.projects} onChange={v => set("projects", v)} /></Card></Fold>
       <Watch />
+      <BankNotifications />
       <Calendars />
       <Notifications c={draft} set={set} />
       <AndroidApp account={account} />

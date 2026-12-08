@@ -336,3 +336,17 @@ test("widget texts: today's allowance and the next thing", async () => {
   assert.match(t.value, /€/);
   assert.equal(widgetTexts({ config: {}, tx: [] }, now).value, "Abre para configurar");
 });
+
+test("payment notifications become proposed movements", async () => {
+  const { parseBankNotification, freshProposals } = await import("../src/lib/bankNotif.js");
+  const t = new Date(2027, 0, 12, 13, 5).getTime();
+  const a = parseBankNotification({ pkg: "com.revolut.revolut", title: "Lidl", text: "Paid €8.75 at Lidl", time: t });
+  assert.deepEqual([a.type, a.amount, a.merchant, a.app, a.date], ["out", 8.75, "Lidl", "Revolut", "2027-01-12"]);
+  const b = parseBankNotification({ pkg: "pt.cgd.caixadirecta", title: "Caixadirecta", text: "Compra de 23,40 EUR em CONTINENTE PORTO com o cartão ****1234.", time: t });
+  assert.deepEqual([b.type, b.amount, b.merchant], ["out", 23.4, "Continente Porto"]);
+  const c = parseBankNotification({ pkg: "pt.sibs.android.mbway", title: "MB WAY", text: "Recebeu 15,00 € de João Silva", time: t });
+  assert.equal(c.type, "in");
+  assert.equal(parseBankNotification({ pkg: "x", title: "Banco", text: "O seu saldo disponível é 1.234,56 €", time: t }), null);
+  const fresh = freshProposals([a, b, a], [{ type: "out", date: "2027-01-12", amount: 23.4 }]);
+  assert.deepEqual(fresh.map(x => x.amount), [8.75]);
+});

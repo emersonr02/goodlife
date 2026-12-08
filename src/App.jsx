@@ -24,6 +24,7 @@ import { autoSync } from "./data/calendarSources.js";
 import { dueDirectDebits } from "./lib/bills.js";
 import { autoHealth } from "./native/health.js";
 import { updateWidget } from "./native/widget.js";
+import { collectPayments } from "./native/bankWatch.js";
 import { onNotificationAction } from "./native/bridge.js";
 import { handleNotificationAction } from "./native/notifActions.js";
 import { useToast } from "./ui/Toast.jsx";
@@ -75,7 +76,7 @@ function Shell({ onSignOut, account }) {
   // The phone's calendar is refreshed when the app opens and whenever it comes back to the front.
   const dataRef = useRef(data);
   dataRef.current = data;
-  useEffect(() => { if (data.loaded) { autoSync(data); autoHealth(data) } }, [data.loaded]);
+  useEffect(() => { if (data.loaded) { autoSync(data); autoHealth(data); collectPayments(data.tx) } }, [data.loaded]);
   // Buttons pressed on notifications ("Paguei", "Gastei…") are handled once the data is in.
   const shellToast = useToast();
   useEffect(() => {
@@ -91,7 +92,7 @@ function Shell({ onSignOut, account }) {
     due.forEach(([id, tx]) => data.save("transactions/" + id, { ...tx, createdAt: new Date().toISOString() }));
   }, [data.loaded, data.ready, data.config, data.tx.length]);
   useEffect(() => {
-    const on = () => { if (document.visibilityState === "visible") { autoSync(dataRef.current); autoHealth(dataRef.current) } };
+    const on = () => { if (document.visibilityState === "visible") { autoSync(dataRef.current); autoHealth(dataRef.current); collectPayments(dataRef.current.tx) } };
     document.addEventListener("visibilitychange", on);
     return () => document.removeEventListener("visibilitychange", on);
   }, []);

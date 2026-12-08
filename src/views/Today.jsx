@@ -14,6 +14,9 @@ import { todayActions } from "../lib/today.js";
 import { dayAgenda } from "../lib/agenda.js";
 import { closingTime } from "../lib/closeDay.js";
 import { routineEnding } from "../lib/routine.js";
+import { useDetected, settleDetected } from "../native/bankWatch.js";
+import { rankCategories } from "../lib/quickLog.js";
+import { guessCategory } from "../lib/bankCsv.js";
 import { fmtShort } from "../lib/dates.js";
 import { closingDay } from "./CloseDay.jsx";
 import { nextPlanDay, suggestFor } from "../lib/training.js";
@@ -194,6 +197,7 @@ export function Today({ onQuick, account }) {
   const [dismissed, dismiss] = useDismissed(tk);
   const [busy, setBusy] = useState(null);
   const [showAll, setShowAll] = useState(false);
+  const detected = useDetected();
   const [setupLater, setSetupLater] = useState(() => { try { return (localStorage.getItem("goodlife-setup-later") || "") > todayKey() } catch (_) { return false } });
   const cfg = d.config || {};
   const name = cfg.profile && cfg.profile.name;
@@ -206,6 +210,13 @@ export function Today({ onQuick, account }) {
   const agenda = useMemo(() => dayAgenda({ routine: d.routine, events: d.events, tasks: d.tasks, config: cfg }, tk, now), [d.routine, d.events, d.tasks, tk, now]);
   const marks = agenda.items.filter(i => i.hard);
   const agActions = agendaActions(agenda, dismissed);
+  // Payments seen in bank notifications: one tap to record, with the category guessed.
+  for (const p of detected) {
+    const cats = p.type === "out" ? ((d.config && d.config.budget) || []).map(b => b.cat) : ["Salário"];
+    const cat = guessCategory(p.merchant, cats) || rankCategories(d.tx, d.config, { note: p.merchant, amount: p.amount, date: p.date, type: p.type })[0] || cats[0];
+    agActions.unshift({ id: "bank-" + p.id, kind: p.type === "in" ? "income" : "pay", title: (p.type === "in" ? "Recebeste " : "Gastaste ") + money(p.amount) + (p.merchant ? (p.type === "in" ? " de " : " em ") + p.merchant : ""),
+      detail: (p.app ? p.app + ", " : "") + (p.date === tk ? "hoje" : fmtShort(p.date)) + (cat ? ". Fica em " + cat + "." : ""), cta: "Guardar", do: { type: "bank", p, cat } });
+  }
   // A routine period about to end (or over) with nothing after it.
   const ending = routineEnding(d.routine, tk);
   if (ending && !dismissed.includes("routine-end"))
@@ -234,6 +245,17 @@ export function Today({ onQuick, account }) {
     if (x.type === "move") { setBusy(a.id); await moveBlock(x.clash); setBusy(null); return }
     if (x.type === "agenda") { navigate("agenda"); return }
     if (x.type === "close") { navigate("fechar"); return }
+    if (x.type === "bank") {
+      if (!x.cat) { navigate("financas"); return }
+      setBusy(a.id);
+      const t = { type: x.p.type, date: x.p.date, month: x.p.date.slice(0, 7), category: x.cat, amount: x.p.amount, note: x.p.merchant || "", source: "notificação" };
+      const debt = t.type === "out" ? (d.debts || []).find(z => !z.closed && z.category === x.cat) : null;
+      if (debt) t.debtId = debt.id;
+      const ok = await d.add("transactions", t);
+      setBusy(null);
+      if (ok) { settleDetected(x.p.id); toast(money(t.amount) + " em " + x.cat + " guardado.") }
+      return;
+    }
     if (x.type === "routine") { navigate("configurar/rotina"); return }
     if (x.type === "slot") {
       setBusy(a.id);
@@ -306,7 +328,7 @@ export function Today({ onQuick, account }) {
             <div className="o1 stack">
               <div className="sec-title"><h2>Para fazer</h2></div>
               <div className="actions">
-                {(showAll ? allActions : allActions.slice(0, 3)).map(a => <ActionCard key={a.id} a={a} busy={busy === a.id} onDo={act} onDismiss={x => dismiss(x.id)} />)}
+                {(showAll ? allActions : allActions.slice(0, 3)).map(a => <ActionCard key={a.id} a={a} busy={busy === a.id} onDo={act} onDismiss={x => (x.id.startsWith("bank-") ? settleDetected(x.id.slice(5)) : dismiss(x.id))} />)}
               </div>
               {allActions.length > 3 && <button type="button" className="btn ghost small more-actions" aria-expanded={showAll} onClick={() => setShowAll(v => !v)}>{showAll ? "Mostrar menos" : "Mais " + (allActions.length - 3)}</button>}
             </div>

@@ -30,7 +30,7 @@ export function DataProvider({ db, user, children }) {
   const [state, setState] = useState({
     config: undefined, routine: undefined,
     tx: [], weights: [], sleep: [], workouts: [], media: [], wishlist: [], reviews: [],
-    tasks: [], debts: [], foodLog: [], foods: [], goals: [], water: [], events: [],
+    tasks: [], debts: [], foodLog: [], foods: [], goals: [], water: [], events: [], closures: [],
     loaded: false, offline: false, ready: false
   });
 
@@ -38,7 +38,7 @@ export function DataProvider({ db, user, children }) {
     const unsubs = [];
     // `ready` turns true once every listener has answered once (or failed), so screens that
     // read several collections at mount (the guided setup) never start from half the data.
-    const KEYS = ["config", "routine", "tx", "weights", "sleep", "workouts", "media", "wishlist", "reviews", "tasks", "debts", "foodLog", "foods", "goals", "water", "events"];
+    const KEYS = ["config", "routine", "tx", "weights", "sleep", "workouts", "media", "wishlist", "reviews", "tasks", "debts", "foodLog", "foods", "goals", "water", "events", "closures"];
     const heard = new Set();
     const hear = key => { heard.add(key); return heard.size >= KEYS.length };
     const put = (key, value) => { const all = hear(key); setState(s => ({ ...s, [key]: value, ready: s.ready || all })) };
@@ -68,6 +68,8 @@ export function DataProvider({ db, user, children }) {
     col("water", db.collection("water").where("date", ">=", daysAgoKey(120)));
     // Calendar events copied from the person's calendars (device, Google, Outlook, .ics files).
     col("events", db.collection("events").where("end", ">=", daysAgoKey(7)));
+    // Days closed with "Fechar o dia" (what was confirmed, and that nothing was spent).
+    col("closures", db.collection("closures").where("date", ">=", daysAgoKey(60)));
     return () => unsubs.forEach(u => { try { u() } catch (_) { /* already closed */ } });
   }, [db]);
 

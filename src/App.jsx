@@ -21,6 +21,7 @@ import { syncNotifications } from "./native/notifications.js";
 import { Ico } from "./ui/icons.jsx";
 import { Agenda } from "./views/Agenda.jsx";
 import { autoSync } from "./data/calendarSources.js";
+import { CloseDay } from "./views/CloseDay.jsx";
 
 /* Every screen, its hash and where it shows in the navigation. */
 export const SCREENS = [
@@ -39,7 +40,7 @@ export const SCREENS = [
   { id: "ajustes", label: "Ajustes", icon: "settings", C: Settings },
   { id: "mais", label: "Mais", icon: "more", C: More, hidden: true }
 ];
-const OVERLAYS = ["configurar", "treinar"];
+const OVERLAYS = ["configurar", "treinar", "fechar"];
 
 function readHash() {
   const raw = (location.hash || "").replace("#", "");
@@ -138,6 +139,7 @@ function Shell({ onSignOut, account }) {
       </nav>
       <QuickAdd mode={quick} setMode={setQuick} />
       {overlay === "treinar" && <WorkoutMode arg={route.arg} onClose={closeOverlay} />}
+      {overlay === "fechar" && <CloseDay onClose={closeOverlay} />}
     </div>
     {setup}
     </>

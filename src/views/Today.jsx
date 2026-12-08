@@ -12,6 +12,8 @@ import { dailyRings, insights, moneyPace } from "../lib/insights.js";
 import { monthForecast, paymentTx } from "../lib/forecast.js";
 import { todayActions } from "../lib/today.js";
 import { dayAgenda } from "../lib/agenda.js";
+import { closingTime } from "../lib/closeDay.js";
+import { closingDay } from "./CloseDay.jsx";
 import { nextPlanDay, suggestFor } from "../lib/training.js";
 import { hasActiveSession } from "./workout/WorkoutMode.jsx";
 import { navigate } from "../App.jsx";
@@ -200,6 +202,11 @@ export function Today({ onQuick, account }) {
   const agenda = useMemo(() => dayAgenda({ routine: d.routine, events: d.events, tasks: d.tasks, config: cfg }, tk, now), [d.routine, d.events, d.tasks, tk, now]);
   const marks = agenda.items.filter(i => i.hard);
   const agActions = agendaActions(agenda, dismissed);
+  // At night, closing the day comes first.
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const cday = closingDay(now);
+  if ((nowMin >= closingTime(d.routine, now) || now.getHours() < 4) && !d.closures.some(c => c.date === cday) && !dismissed.includes("close-" + cday))
+    agActions.unshift({ id: "close-" + cday, kind: "review", title: "Fechar o dia", detail: "Confirma o treino, os gastos e a comida num toque.", cta: "Fechar", do: { type: "close" } });
 
   async function moveBlock(c) {
     if (c.kind !== "gym") { dismiss("clash-" + c.item.id + "-" + c.block.start); return }
@@ -216,6 +223,7 @@ export function Today({ onQuick, account }) {
     const x = a.do || {};
     if (x.type === "move") { setBusy(a.id); await moveBlock(x.clash); setBusy(null); return }
     if (x.type === "agenda") { navigate("agenda"); return }
+    if (x.type === "close") { navigate("fechar"); return }
     if (x.type === "slot") {
       setBusy(a.id);
       const ok = await d.patch("tasks/" + x.p.task.id, { time: x.p.start, minutes: Number(x.p.task.minutes) || 30, due: tk });

@@ -128,3 +128,21 @@ test("real-world .ics: moved occurrence, old yearly series, 2nd Tuesday, Paris t
   assert.deepEqual(at("Paris"), ["2027-01-20T14:00"]);
   assert.deepEqual(at("Cancelada"), []);
 });
+
+test("closing the day proposes the planned workout and the usual food", async () => {
+  const { closeDayPlan, closingTime } = await import("../src/lib/closeDay.js");
+  const routine = { periods: [{ id: "p", validFrom: "2026-01-01", blocks: {
+    weekday: [{ start: "18:00", end: "19:00", label: "Ginásio", kind: "gym" }, { start: "23:00", end: "07:00", label: "Dormir", kind: "rest" }], saturday: [], sunday: [] } }] };
+  const config = { workoutPlan: [{ name: "Pernas", exercises: [{ name: "Agachamento", sets: 3, reps: "8-10" }] }], gymDays: [1, 2, 3, 4, 5] };
+  const egg = (date, meal) => ({ id: date + meal, date, meal, name: "Ovo", grams: 100, kcal: 150, protein: 12, carbs: 1, fat: 10 });
+  const foodLog = [egg("2027-01-10", "breakfast"), egg("2027-01-11", "breakfast")];
+  const d = { config, routine, workouts: [], tx: [], foodLog, water: [], closures: [], tasks: [{ id: "t", title: "Ligar ao banco", due: "2027-01-13", done: false }] };
+  const p = closeDayPlan(d, "2027-01-12", new Date(2027, 0, 12, 22, 30));
+  assert.equal(p.workout.planned.name, "Pernas");
+  assert.equal(p.workout.planned.durationMin, 60);
+  assert.equal(p.workout.planned.exercises[0].sets, 3);
+  assert.deepEqual(p.food.options.map(o => o.id), ["usual", "yesterday"]);
+  assert.equal(p.food.options[0].kcal, 150);
+  assert.equal(p.tomorrow.tasks.length, 1);
+  assert.equal(closingTime(routine, new Date(2027, 0, 12, 12)), 22 * 60 + 15);
+});

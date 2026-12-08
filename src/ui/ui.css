@@ -265,3 +265,13 @@
 .slot{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;background:var(--panel);border-radius:14px;padding:10px 8px 10px 14px}
 .slot b{font-weight:650}
 .slot span{font-size:13.5px;color:var(--muted)}
+
+/* ----- Fechar o dia ----- */
+.cd{display:grid;gap:10px}
+.cd-part{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;background:var(--panel);border-radius:16px;padding:14px}
+.cd-ico{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--t-soft,var(--panel-2));color:var(--t-ink,var(--ink))}
+.cd-body{display:grid;gap:8px;min-width:0}
+.cd-body h3{font-size:16px;font-weight:750;margin:0}
+.cd-body p{margin:0}
+.cd-water{display:flex;gap:6px}
+.cd .btn.lg{margin-top:6px}

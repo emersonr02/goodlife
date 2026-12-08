@@ -7,6 +7,7 @@ import { money } from "../lib/format.js";
 import { routinePeriods } from "../lib/routine.js";
 import { bedtimeFor } from "../lib/body.js";
 import { dayBrief } from "../lib/brief.js";
+import { closingTime } from "../lib/closeDay.js";
 
 export const NOTIFICATION_KINDS = [
   ["expenses", "Às 21h: lembrar de registar os gastos do dia"],
@@ -15,13 +16,14 @@ export const NOTIFICATION_KINDS = [
   ["payments", "No dia de cada pagamento fixo, às 9h"],
   ["tasks", "Tarefas com data, às 9h do dia (ou 15 min antes da hora marcada)"],
   ["brief", "Resumo do dia ao acordar (treino, compromissos, pagamentos)"],
+  ["closeDay", "Fechar o dia, à noite (confirmar treino, gastos e comida)"],
   ["events", "Compromissos marcados na GoodLife, 15 min antes"],
   ["meals", "Às 14h e às 20h30 se ainda não registaste a refeição"],
   ["bedtime", "Meia hora antes da hora de deitar"],
   ["workout", "Nos dias de treino, 15 minutos antes do ginásio"],
   ["weighIn", "À segunda de manhã: pesagem da semana"]
 ];
-export const notificationPrefs = config => ({ expenses: true, review: true, monthStart: true, payments: true, tasks: true, meals: false, bedtime: true, workout: true, weighIn: true, events: true, brief: true, ...((config && config.notifications) || {}) });
+export const notificationPrefs = config => ({ expenses: true, review: true, monthStart: true, payments: true, tasks: true, meals: false, bedtime: true, workout: true, weighIn: true, events: true, brief: true, closeDay: true, ...((config && config.notifications) || {}) });
 
 const toMin = hm => { const [h, m] = String(hm || "0:0").split(":").map(Number); return (h || 0) * 60 + (m || 0) };
 const at = mins => { const v = ((mins % 1440) + 1440) % 1440; return { hour: Math.floor(v / 60), minute: v % 60 } };
@@ -87,6 +89,11 @@ export function buildNotifications(config, tasks, now = new Date(), routine = nu
       if (t.time) at.setHours(0, toMin(t.time) - 15, 0, 0); else at.setHours(9, 0, 0, 0);
       if (at > now) add(1000 + i, "Tarefa: " + t.title, t.time ? "Às " + t.time : t.project ? "Projeto: " + t.project : "Para hoje", { at }, "tarefas");
     });
+  }
+  if (prefs.closeDay) {
+    // every evening at the closing time of the routine
+    const m = closingTime(routine, now);
+    add(40, "Fechar o dia", "Um toque para confirmar o treino, os gastos e a comida de hoje.", { on: { hour: Math.floor(m / 60), minute: m % 60 } }, "fechar");
   }
   if (prefs.brief) {
     // today's brief if the wake-up is still ahead, and tomorrow's; refreshed on every change

@@ -81,6 +81,16 @@ function GuidedSetup() {
   );
 }
 
+/** A long settings section, closed until it is needed. */
+function Fold({ title, hint, children }) {
+  return (
+    <details className="fold">
+      <summary><span><b>{title}</b>{hint && <span>{hint}</span>}</span></summary>
+      <div className="fold-body">{children}</div>
+    </details>
+  );
+}
+
 function Calendars() {
   return (
     <Card title="Calendários" aside="ligações na Agenda">
@@ -256,10 +266,11 @@ export function Settings({ onSignOut, account }) {
     <>
       <PageHead title="Ajustes" />
       <GuidedSetup />
-      <Profile c={draft} set={set} />
-      <Budget c={draft} set={set} />
-      <TrainingPlan c={draft} set={set} />
-      <Card title="Tarefas"><ListField label="Projetos" value={draft.projects} onChange={v => set("projects", v)} /></Card>
+      <p className="muted small settings-note">Para mudanças grandes usa a configuração guiada. Aqui em baixo podes afinar cada valor à mão.</p>
+      <Fold title="Perfil e metas" hint="peso, altura, objetivo, calorias"><Profile c={draft} set={set} /></Fold>
+      <Fold title="Orçamento" hint={((draft.budget || []).length) + " categorias"}><Budget c={draft} set={set} /></Fold>
+      <Fold title="Plano de treino" hint={((draft.workoutPlan || []).length) + " dias"}><TrainingPlan c={draft} set={set} /></Fold>
+      <Fold title="Projetos das tarefas" hint={((draft.projects || []).length || "sem") + " projetos"}><Card title="Tarefas"><ListField label="Projetos" value={draft.projects} onChange={v => set("projects", v)} /></Card></Fold>
       <Calendars />
       <Notifications c={draft} set={set} />
       <AndroidApp account={account} />

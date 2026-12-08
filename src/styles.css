@@ -429,3 +429,14 @@ details.guide ol{padding-left:20px;display:grid;gap:6px}
 .task-hint{margin:-4px 0 0}
 button.linkrow{all:unset;cursor:pointer;display:block;min-width:0;border-radius:8px}
 button.linkrow:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+/* settings sections that open on demand */
+details.fold{background:var(--panel);border-radius:var(--r-lg)}
+details.fold > summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px}
+details.fold > summary::-webkit-details-marker{display:none}
+details.fold > summary::after{content:"+";font-weight:700;font-size:20px;color:var(--muted)}
+details.fold[open] > summary::after{content:"–"}
+details.fold > summary b{display:block;font-size:17px;font-weight:750}
+details.fold > summary span span{display:block;font-size:13.5px;color:var(--muted)}
+details.fold .fold-body{padding:0 6px 6px}
+details.fold .fold-body > .card{box-shadow:none;margin:0}
+.settings-note{margin:4px 2px 0}

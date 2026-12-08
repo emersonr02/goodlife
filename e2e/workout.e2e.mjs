@@ -35,7 +35,10 @@ test("workout mode: start, sets, rest, swap, reload, finish and save", async () 
   assert.ok(await pressed(wo.getByRole("button", { name: "Desmarcar série 1" })));
   const rest = wo.getByRole("timer");
   await rest.getByText("Descanso").waitFor();
-  assert.equal(await wo.getByRole("textbox", { name: "Carga da série 2" }).inputValue(), "40", "the load is carried to the next sets");
+  // the copy to the next sets happens on the next render: give a slow machine a moment
+  const load2 = wo.getByRole("textbox", { name: "Carga da série 2" });
+  for (let i = 0; i < 20 && (await load2.inputValue()) !== "40"; i++) await page.waitForTimeout(100);
+  assert.equal(await load2.inputValue(), "40", "the load is carried to the next sets");
   await rest.getByRole("button", { name: "+30 s" }).click();
   await rest.getByRole("button", { name: "Fechar descanso" }).click();
   assert.equal(await wo.getByRole("timer").count(), 0, "skipping closes the rest timer");

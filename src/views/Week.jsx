@@ -8,6 +8,7 @@ import { budgetAmount, budgetClass, fixedCats } from "../lib/finance.js";
 import { upNext } from "../lib/training.js";
 import { totals } from "../lib/nutrition.js";
 import { weekSummary } from "../lib/weekReview.js";
+import { weekLoad } from "../lib/agenda.js";
 
 export function Week() {
   const d = useData();
@@ -61,6 +62,7 @@ export function Week() {
           {auto.fix.map(t => <div className="insight warn" key={t}><span className="dot" /><span><b>{t}</b></span></div>)}
         </div>
       )}
+      <AgendaAhead d={d} from={ws > tk ? ws : shiftDay(ws, 7)} />
       <div className="tiles">
         <Tile label="Gastos variáveis" tone={varSum > weekBudget ? "bad" : "good"} value={money(varSum)} sub={"ritmo da semana: " + money(weekBudget)} />
         <Tile label="Treinos" tone={due ? (wos.length >= due ? "good" : "bad") : ""} value={wos.length + " / " + due} />
@@ -82,6 +84,20 @@ export function Week() {
       </div>
       <FocusForm key={ws + "|" + (cur ? cur.savedAt : "")} ws={ws} current={cur ? cur.focus : ""} suggested={auto.focus} />
     </>
+  );
+}
+
+/** The coming week as the agenda sees it: how busy it is and which days push the workout out. */
+function AgendaAhead({ d, from }) {
+  const load = weekLoad({ routine: d.routine, events: d.events, tasks: d.tasks, config: d.config || {} }, from, 7);
+  const events = load.reduce((n, x) => n + x.events, 0);
+  const clash = load.filter(x => x.clashes > 0).map(x => { const dt = parseDay(x.day); return WEEKDAYS_SHORT[dt.getDay()] + " " + dt.getDate() });
+  if (!events && !clash.length) return null;
+  return (
+    <div className={"insight " + (clash.length ? "warn" : "good")}>
+      <span className="dot" />
+      <span><b>Semana de {fmtShort(from)}: {events === 1 ? "1 compromisso" : events + " compromissos"}.</b> {clash.length ? "Calham com o treino em " + clash.join(", ") + ". " : "Nenhum calha com o treino. "}<a href="#agenda">Ver na Agenda</a></span>
+    </div>
   );
 }
 

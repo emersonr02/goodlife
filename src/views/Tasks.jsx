@@ -4,6 +4,7 @@ import { useToast } from "../ui/Toast.jsx";
 import { Card, Chips, DeleteButton, Empty, Field, PageHead, Pill } from "../ui/kit.jsx";
 import { BUCKETS, REPEATS, bucket, completion, repeatLabel } from "../lib/tasks.js";
 import { fmtShort, todayKey } from "../lib/dates.js";
+import { parseCommand } from "../lib/nlp.js";
 
 const DEFAULT_PROJECTS = ["Pessoal", "Casa", "Finanças", "Saúde", "Trabalho"];
 
@@ -32,7 +33,7 @@ export function TaskRow({ task }) {
       <div className="main">
         <div className="task-title">{task.title}</div>
         <div className="muted small">
-          {task.due && <span className={b === "overdue" ? "overdue" : ""}>{task.due === todayKey() ? "hoje" : fmtShort(task.due)}</span>}
+          {task.due && <span className={b === "overdue" ? "overdue" : ""}>{task.due === todayKey() ? "hoje" : fmtShort(task.due)}{task.time ? " às " + task.time : ""}</span>}
           {recurring && <span>, {repeatLabel(task.repeat).toLowerCase()}</span>}
           {task.project && <span>, {task.project}</span>}
           {task.notes && <span>, {task.notes}</span>}
@@ -43,28 +44,52 @@ export function TaskRow({ task }) {
   );
 }
 
+/** What a typed line means as a task: "sexta às 10h ligar ao banco" -> title, day, time. */
+function readLine(text) {
+  const r = parseCommand(text);
+  if (!r || (r.kind !== "task" && r.kind !== "event")) return { title: String(text || "").trim() };
+  return { title: r.title || String(text).trim(), due: r.due || "", time: r.time || "", minutes: r.minutes || 0, repeat: r.repeat || "" };
+}
+
 export function TaskForm({ onDone, defaultProject }) {
   const d = useData();
   const toast = useToast();
   const projects = useProjects();
-  const [f, setF] = useState({ title: "", due: todayKey(), repeat: "none", project: defaultProject || "", notes: "" });
+  const blank = { line: "", due: "", time: "", repeat: "", project: defaultProject || "", notes: "" };
+  const [f, setF] = useState(blank);
   const set = (k, v) => setF(s => ({ ...s, [k]: v }));
+  const read = readLine(f.line);
+  const due = f.due || read.due || todayKey();
+  const time = f.time || read.time || "";
+  const repeat = f.repeat || read.repeat || "none";
+  const hint = f.line.trim() ? [(due === todayKey() ? "Hoje" : fmtShort(due)) + (time ? " às " + time : ""), repeat !== "none" && repeatLabel(repeat).toLowerCase()].filter(Boolean).join(", ") : "";
   return (
     <form className="f" onSubmit={async e => {
       e.preventDefault();
-      if (!f.title.trim()) return toast("Escreve a tarefa.");
-      const id = await d.add("tasks", { title: f.title.trim(), due: f.due || "", repeat: f.repeat, project: f.project.trim(), notes: f.notes.trim(), done: false });
-      if (id) { toast("Tarefa criada."); setF(s => ({ ...s, title: "", notes: "" })); onDone && onDone() }
+      if (!read.title) return toast("Escreve a tarefa.");
+      const task = { title: read.title, due, repeat, project: f.project.trim(), notes: f.notes.trim(), done: false };
+      if (time) { task.time = time; task.minutes = read.minutes || 30 }
+      const id = await d.add("tasks", task);
+      if (id) { toast("Tarefa criada: " + read.title + ", " + hint.charAt(0).toLowerCase() + hint.slice(1) + "."); setF({ ...blank, project: f.project }); onDone && onDone() }
     }}>
-      <Field label="Tarefa" wide><input type="text" maxLength={120} required value={f.title} onChange={e => set("title", e.target.value)} placeholder="ex.: pagar a prestação do terreno" /></Field>
-      <div className="row">
-        <Field label="Data"><input type="date" value={f.due} onChange={e => set("due", e.target.value)} /></Field>
-        <Field label="Repete"><select value={f.repeat} onChange={e => set("repeat", e.target.value)}>{REPEATS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
-        <Field label="Projeto"><input type="text" list="projects" maxLength={40} value={f.project} onChange={e => set("project", e.target.value)} /></Field>
+      <div className="task-line">
+        <input type="text" maxLength={140} required value={f.line} onChange={e => set("line", e.target.value)} placeholder="ex.: sexta às 10h ligar ao banco" aria-label="Nova tarefa" aria-describedby="task-hint" />
+        <button className="btn primary" type="submit">Criar</button>
       </div>
-      <datalist id="projects">{projects.map(p => <option key={p} value={p} />)}</datalist>
-      <Field label="Nota" wide><input type="text" maxLength={140} value={f.notes} onChange={e => set("notes", e.target.value)} /></Field>
-      <div><button className="btn primary" type="submit">Criar tarefa</button></div>
+      <p id="task-hint" className="muted small task-hint" aria-live="polite">{hint ? read.title + ": " + hint : "Escreve a tarefa com o dia e a hora, se tiver."}</p>
+      <details className="guide">
+        <summary>Mais opções</summary>
+        <div className="row">
+          <Field label="Data"><input type="date" value={f.due || due} onChange={e => set("due", e.target.value)} /></Field>
+          <Field label="Hora"><input type="time" value={f.time || time} onChange={e => set("time", e.target.value)} /></Field>
+          <Field label="Repete"><select value={repeat} onChange={e => set("repeat", e.target.value)}>{REPEATS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+        </div>
+        <div className="row">
+          <Field label="Projeto"><input type="text" list="projects" maxLength={40} value={f.project} onChange={e => set("project", e.target.value)} /></Field>
+          <Field label="Nota"><input type="text" maxLength={140} value={f.notes} onChange={e => set("notes", e.target.value)} /></Field>
+        </div>
+        <datalist id="projects">{projects.map(p => <option key={p} value={p} />)}</datalist>
+      </details>
     </form>
   );
 }

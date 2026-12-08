@@ -413,3 +413,12 @@ body:has(.sheet-backdrop) .toast,body:has(.flow) .toast,body:has(.wo) .toast{bot
 input[type=search]::-webkit-search-cancel-button{filter:grayscale(1);opacity:.6}
 .card .more-item{background:var(--paper)}
 .card .more-item:hover{background:var(--panel-2)}
+
+/* step-by-step guides that open on demand */
+details.guide{background:var(--paper);border-radius:14px;padding:0 14px}
+details.guide summary{cursor:pointer;font-weight:650;padding:13px 0;list-style:none;display:flex;justify-content:space-between;gap:10px}
+details.guide summary::-webkit-details-marker{display:none}
+details.guide summary::after{content:"+";font-weight:700;color:var(--muted)}
+details.guide[open] summary::after{content:"–"}
+details.guide p,details.guide ol{margin:0 0 14px;color:var(--ink-2);font-size:14.5px;line-height:1.5}
+details.guide ol{padding-left:20px;display:grid;gap:6px}

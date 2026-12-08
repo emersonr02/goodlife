@@ -90,3 +90,41 @@ test("GoodLife's own commitments are exported to the .ics file and read back", (
   assert.equal(got.end, "2099-03-02T15:45");
   assert.equal(got.location, "Porto");
 });
+
+test("the morning brief names the workout, the commitments and the payments of the day", async () => {
+  const { dayBrief } = await import("../src/lib/brief.js");
+  const routine = { periods: [{ id: "p", validFrom: "2026-01-01", blocks: {
+    weekday: [{ start: "09:00", end: "17:00", label: "Trabalho", kind: "work" }, { start: "18:00", end: "19:00", label: "Ginásio", kind: "gym" }, { start: "23:00", end: "07:00", label: "Dormir", kind: "rest" }],
+    saturday: [], sunday: [] } }] };
+  const config = { workoutPlan: [{ name: "Peito", exercises: [] }], gymDays: [1, 2, 3, 4, 5], budget: [{ cat: "Renda", fixed: true, payDay: 12 }] };
+  const quiet = dayBrief({ routine, config, events: [], tasks: [], workouts: [] }, "2027-01-12");
+  assert.equal(quiet.wake, "07:00");
+  assert.match(quiet.body, /Treino de Peito às 18:00/);
+  assert.match(quiet.body, /pagar Renda/);
+  const ev = { id: "e", sourceId: "device", title: "Consulta", start: "2027-01-12T18:00", end: "2027-01-12T18:45", allDay: false, busy: true };
+  const busy = dayBrief({ routine, config, events: [ev], tasks: [], workouts: [] }, "2027-01-12");
+  assert.equal(busy.clash, true);
+  assert.match(busy.body, /^Consulta calha com o treino/);
+  assert.equal(dayBrief({ routine, config: {}, events: [], tasks: [], workouts: [] }, "2027-01-16"), null);
+});
+
+test("real-world .ics: moved occurrence, old yearly series, 2nd Tuesday, Paris time, cancelled", async () => {
+  const { readICS } = await import("../src/lib/icsRead.js");
+  const ics = [
+"BEGIN:VCALENDAR","VERSION:2.0","X-WR-CALNAME:Teste",
+"BEGIN:VEVENT","UID:r1","DTSTART;TZID=Europe/Lisbon:20270104T100000","DTEND;TZID=Europe/Lisbon:20270104T110000","RRULE:FREQ=WEEKLY;BYDAY=MO","SUMMARY:Semanal","END:VEVENT",
+"BEGIN:VEVENT","UID:r1","RECURRENCE-ID;TZID=Europe/Lisbon:20270111T100000","DTSTART;TZID=Europe/Lisbon:20270111T150000","DTEND;TZID=Europe/Lisbon:20270111T160000","SUMMARY:Semanal (mudada)","END:VEVENT",
+"BEGIN:VEVENT","UID:b1","DTSTART;VALUE=DATE:19900315","DTEND;VALUE=DATE:19900316","RRULE:FREQ=YEARLY","SUMMARY:Aniversário","TRANSP:TRANSPARENT","END:VEVENT",
+"BEGIN:VEVENT","UID:m1","DTSTART:20270112T090000Z","DTEND:20270112T093000Z","RRULE:FREQ=MONTHLY;BYDAY=2TU;COUNT=3","SUMMARY:Segunda terça","END:VEVENT",
+"BEGIN:VEVENT","UID:p1","DTSTART;TZID=Europe/Paris:20270120T150000","DTEND;TZID=Europe/Paris:20270120T160000","SUMMARY:Paris","END:VEVENT",
+"BEGIN:VEVENT","UID:c1","DTSTART:20270121T090000Z","DTEND:20270121T100000Z","STATUS:CANCELLED","SUMMARY:Cancelada","END:VEVENT",
+"END:VCALENDAR"].join("\r\n");
+  const r = await readICS(ics, { from: "2027-01-01", to: "2027-03-31" });
+  const at = t => r.events.filter(e => e.title === t).map(e => e.start);
+  assert.deepEqual(at("Semanal (mudada)"), ["2027-01-11T15:00"]);
+  assert.ok(!at("Semanal").includes("2027-01-11T10:00"));
+  assert.deepEqual(at("Aniversário"), ["2027-03-15"]);
+  assert.deepEqual(at("Segunda terça"), ["2027-01-12T09:00", "2027-02-09T09:00", "2027-03-09T09:00"]);
+  assert.deepEqual(at("Paris"), ["2027-01-20T14:00"]);
+  assert.deepEqual(at("Cancelada"), []);
+});

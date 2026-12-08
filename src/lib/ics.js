@@ -149,9 +149,12 @@ export function buildICS({ routine, config = {}, tasks = [], events = [] }, { fr
   }
   if (include.payments) {
     (config.budget || []).filter(b => b.fixed && b.payDay).forEach((b, i) => {
-      const d = parseDay(from); let day = dayKey(new Date(d.getFullYear(), d.getMonth(), Math.min(28, Number(b.payDay)), 12));
+      // day 29 to 31 becomes "last day of the month" so no month is skipped
+      const pd = Number(b.payDay), last = pd > 28;
+      const d = parseDay(from); let day = dayKey(new Date(d.getFullYear(), d.getMonth(), last ? 28 : pd, 12));
       if (day < from) { const x = parseDay(day); x.setMonth(x.getMonth() + 1); day = dayKey(x) }
-      add("pay-" + i, ["SUMMARY:" + esc("Pagar " + b.cat), "DTSTART;VALUE=DATE:" + icsDate(day), "DTEND;VALUE=DATE:" + icsDate(shiftDay(day, 1)), "RRULE:FREQ=MONTHLY", "TRANSP:TRANSPARENT"]);
+      const slug = String(b.cat).toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").slice(0, 30);
+      add("pay-" + slug, ["SUMMARY:" + esc("Pagar " + b.cat), "DTSTART;VALUE=DATE:" + icsDate(day), "DTEND;VALUE=DATE:" + icsDate(shiftDay(day, 1)), "RRULE:FREQ=MONTHLY;BYMONTHDAY=" + (last ? -1 : pd), "TRANSP:TRANSPARENT"]);
     });
   }
   if (include.tasks) {

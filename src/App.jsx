@@ -62,9 +62,9 @@ function Shell({ onSignOut, account }) {
   const data = useData();
   useEffect(() => {
     if (!data.config) return;
-    const t = setTimeout(() => { syncNotifications(data.config, data.tasks, data.routine, data.events).catch(() => {}) }, 1500);
+    const t = setTimeout(() => { syncNotifications(data.config, data.tasks, data.routine, data.events, data.workouts).catch(() => {}) }, 1500);
     return () => clearTimeout(t);
-  }, [data.config, data.tasks, data.routine, data.events]);
+  }, [data.config, data.tasks, data.routine, data.events, data.workouts]);
   // The phone's calendar is refreshed when the app opens and whenever it comes back to the front.
   const dataRef = useRef(data);
   dataRef.current = data;

@@ -6,6 +6,7 @@ import { budgetAmount } from "../lib/finance.js";
 import { money } from "../lib/format.js";
 import { routinePeriods } from "../lib/routine.js";
 import { bedtimeFor } from "../lib/body.js";
+import { dayBrief } from "../lib/brief.js";
 
 export const NOTIFICATION_KINDS = [
   ["expenses", "Às 21h: lembrar de registar os gastos do dia"],
@@ -13,13 +14,14 @@ export const NOTIFICATION_KINDS = [
   ["monthStart", "Dia 1 de cada mês: salário e gastos fixos"],
   ["payments", "No dia de cada pagamento fixo, às 9h"],
   ["tasks", "Tarefas com data, às 9h do dia (ou 15 min antes da hora marcada)"],
-  ["events", "Compromissos da agenda, 15 min antes"],
+  ["brief", "Resumo do dia ao acordar (treino, compromissos, pagamentos)"],
+  ["events", "Compromissos marcados na GoodLife, 15 min antes"],
   ["meals", "Às 14h e às 20h30 se ainda não registaste a refeição"],
   ["bedtime", "Meia hora antes da hora de deitar"],
   ["workout", "Nos dias de treino, 15 minutos antes do ginásio"],
   ["weighIn", "À segunda de manhã: pesagem da semana"]
 ];
-export const notificationPrefs = config => ({ expenses: true, review: true, monthStart: true, payments: true, tasks: true, meals: false, bedtime: true, workout: true, weighIn: true, events: true, ...((config && config.notifications) || {}) });
+export const notificationPrefs = config => ({ expenses: true, review: true, monthStart: true, payments: true, tasks: true, meals: false, bedtime: true, workout: true, weighIn: true, events: true, brief: true, ...((config && config.notifications) || {}) });
 
 const toMin = hm => { const [h, m] = String(hm || "0:0").split(":").map(Number); return (h || 0) * 60 + (m || 0) };
 const at = mins => { const v = ((mins % 1440) + 1440) % 1440; return { hour: Math.floor(v / 60), minute: v % 60 } };
@@ -41,7 +43,7 @@ export function dayAnchors(config, routine) {
 // Capacitor weekday numbering: 1 = Sunday … 7 = Saturday
 const SUNDAY = 1;
 
-export function buildNotifications(config, tasks, now = new Date(), routine = null, events = []) {
+export function buildNotifications(config, tasks, now = new Date(), routine = null, events = [], workouts = []) {
   const prefs = notificationPrefs(config);
   const anchors = dayAnchors(config, routine);
   const list = [];
@@ -78,9 +80,20 @@ export function buildNotifications(config, tasks, now = new Date(), routine = nu
       if (at > now) add(1000 + i, "Tarefa: " + t.title, t.time ? "Às " + t.time : t.project ? "Projeto: " + t.project : "Para hoje", { at }, "tarefas");
     });
   }
+  if (prefs.brief) {
+    // today's brief if the wake-up is still ahead, and tomorrow's; refreshed on every change
+    [0, 1].forEach(k => {
+      const day = shiftDay(todayKey(), k);
+      const b = dayBrief({ routine, events, tasks, config, workouts }, day);
+      if (!b) return;
+      const when = parseDay(day); when.setHours(0, toMin(b.wake) + 15, 0, 0);
+      if (when > now) add(8 + k, b.title, b.body, { at: when }, b.clash ? "agenda" : "hoje");
+    });
+  }
   if (prefs.events) {
     const until = new Date(now.getTime() + 14 * 864e5);
-    (events || []).filter(e => !e.allDay && /T\d{2}:\d{2}/.test(e.start || ""))
+    // Only commitments made in GoodLife: imported ones already get a reminder from their own calendar app.
+    (events || []).filter(e => e.sourceId === "goodlife" && !e.allDay && /T\d{2}:\d{2}/.test(e.start || ""))
       .map(e => ({ e, at: new Date(e.start.slice(0, 16)) }))
       .filter(x => !isNaN(x.at) && x.at > now && x.at < until)
       .sort((a, b) => a.at - b.at).slice(0, 60)
@@ -93,9 +106,9 @@ export function buildNotifications(config, tasks, now = new Date(), routine = nu
 }
 
 let last = "";
-export async function syncNotifications(config, tasks, routine, events) {
+export async function syncNotifications(config, tasks, routine, events, workouts) {
   if (!isNative() || !config) return;
-  const list = buildNotifications(config, tasks, new Date(), routine, events);
+  const list = buildNotifications(config, tasks, new Date(), routine, events, workouts);
   const sig = JSON.stringify(list.map(n => [n.id, n.title, n.body, n.schedule]));
   if (sig === last) return;
   last = sig;

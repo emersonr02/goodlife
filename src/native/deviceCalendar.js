@@ -3,7 +3,7 @@
 // so this one permission covers most people without any sign-in inside GoodLife.
 import { isNative } from "./bridge.js";
 import { parseDay, shiftDay, todayKey } from "../lib/dates.js";
-import { fromDevice } from "../lib/calendarSync.js";
+import { fromDevice, isGoodLifeCalendar } from "../lib/calendarSync.js";
 
 const PREF = "goodlife-device-calendars";
 const plugin = async () => (await import("@ebarooni/capacitor-calendar")).CapacitorCalendar;
@@ -35,11 +35,13 @@ export async function deviceEvents(ids = null, days = 90) {
   const C = await plugin();
   const cals = await deviceCalendars();
   const names = new Map(cals.map(c => [c.id, c.name]));
-  const want = ids ? new Set(ids.map(String)) : new Set(cals.filter(c => c.visible).map(c => c.id));
+  // GoodLife's own calendar (where it publishes the plan) is never read back as commitments.
+  const own = new Set(cals.filter(c => isGoodLifeCalendar(c.name)).map(c => c.id));
+  const want = new Set((ids ? ids.map(String) : cals.filter(c => c.visible).map(c => c.id)).filter(id => !own.has(id)));
   const from = parseDay(shiftDay(todayKey(), -7)).getTime();
   const to = parseDay(shiftDay(todayKey(), days)).getTime();
   const { result } = await C.listEventsInRange({ from, to });
-  return (result || []).filter(e => want.has(String(e.calendarId))).map(e => fromDevice(e, names.get(String(e.calendarId)) || ""));
+  return (result || []).filter(e => want.has(String(e.calendarId))).map(e => fromDevice(e, names.get(String(e.calendarId)) || "")).filter(Boolean);
 }
 
 /** Puts a GoodLife commitment in the phone's default calendar (asks for write access once). */

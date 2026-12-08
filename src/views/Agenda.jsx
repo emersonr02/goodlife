@@ -5,7 +5,7 @@ import { Ico } from "../ui/icons.jsx";
 import { Sheet } from "../ui/kit.jsx";
 import { WEEKDAYS_SHORT, WEEKDAYS_LONG, MONTHS, todayKey, mondayOf, shiftDay, parseDay, fmtShort } from "../lib/dates.js";
 import { dayAgenda, weekLoad, toMin, toHM } from "../lib/agenda.js";
-import { parseICS, buildICS } from "../lib/ics.js";
+import { buildICS } from "../lib/ics.js";
 import { planSync, sourcesOf, localEvent } from "../lib/calendarSync.js";
 import { applyPlan } from "../data/calendarSources.js";
 import { saveTextFile } from "../native/files.js";
@@ -150,7 +150,8 @@ export function Agenda() {
     setBusy("A ler o calendário…");
     try {
       const text = await file.text();
-      const parsed = parseICS(text, { from: shiftDay(tk, -7), to: shiftDay(tk, 120), sourceId: "x" });
+      const { readICS } = await import("../lib/icsRead.js");
+      const parsed = await readICS(text, { from: shiftDay(tk, -7), to: shiftDay(tk, 120) });
       if (!parsed.events.length) { toast("O ficheiro não tem eventos entre a semana passada e os próximos 4 meses."); setBusy(""); return }
       const name = parsed.name || file.name.replace(/\.ics$/i, "");
       const source = { id: "ics-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40), name, kind: "ics" };

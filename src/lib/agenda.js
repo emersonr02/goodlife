@@ -3,6 +3,7 @@
 // out, and places untimed tasks in the free gaps, so the person only has to confirm.
 import { parseDay, shiftDay, dayKey, pad } from "./dates.js";
 import { blocksFor } from "./routine.js";
+import { dedupeEvents } from "./calendarSync.js";
 
 export const toMin = hm => { const [h, m] = String(hm || "0:0").split(":").map(Number); return (h || 0) * 60 + (m || 0) };
 export const toHM = mins => { const v = ((Math.round(mins) % 1440) + 1440) % 1440; return pad(Math.floor(v / 60)) + ":" + pad(v % 60) };
@@ -24,7 +25,7 @@ export function localParts(v) {
  */
 export function eventsOnDay(events, day) {
   const out = [], allDay = [];
-  for (const e of events || []) {
+  for (const e of dedupeEvents(events)) {
     const s = localParts(e.start), en = localParts(e.end || e.start);
     if (!s) continue;
     if (e.allDay || s.dateOnly) {

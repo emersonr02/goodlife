@@ -5,7 +5,8 @@ import { getAuth, GoogleAuthProvider, reauthenticateWithPopup } from "firebase/a
 import { shiftDay, todayKey, parseDay } from "../lib/dates.js";
 import { fromGoogle } from "../lib/calendarSync.js";
 
-const SCOPE = "https://www.googleapis.com/auth/calendar.readonly";
+// Only the list of calendars and their events, read-only.
+const SCOPES = ["https://www.googleapis.com/auth/calendar.calendarlist.readonly", "https://www.googleapis.com/auth/calendar.events.readonly"];
 const KEY = "goodlife-google-token";
 const API = "https://www.googleapis.com/calendar/v3/";
 
@@ -31,7 +32,7 @@ export async function googleToken(interactive) {
   const user = getAuth().currentUser;
   if (!googleAccount()) throw new CalendarError("not-google", "Para ligar o Google Calendar, entra na GoodLife com a conta Google.");
   const provider = new GoogleAuthProvider();
-  provider.addScope(SCOPE);
+  SCOPES.forEach(x => provider.addScope(x));
   provider.setCustomParameters({ login_hint: user.email || "" });
   const res = await reauthenticateWithPopup(user, provider);
   const cred = GoogleAuthProvider.credentialFromResult(res);
@@ -67,7 +68,11 @@ export async function googleEvents(interactive = true, days = 90) {
     for (let i = 0; i < 8; i++) {
       const q = "calendars/" + encodeURIComponent(c.id) + "/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin=" + encodeURIComponent(timeMin) + "&timeMax=" + encodeURIComponent(timeMax) + (page ? "&pageToken=" + encodeURIComponent(page) : "");
       const r = await get(q, token);
-      for (const e of r.items || []) { const x = fromGoogle(e, c.summaryOverride || c.summary || ""); if (x) out.push({ ...x, id: c.id.slice(0, 20) + "_" + x.id }) }
+      for (const e of r.items || []) {
+        if ((e.attendees || []).some(a => a.self && a.responseStatus === "declined")) continue;
+        const x = fromGoogle(e, c.summaryOverride || c.summary || "");
+        if (x) out.push({ ...x, id: c.id.slice(0, 20) + "_" + x.id });
+      }
       if (!r.nextPageToken) break;
       page = r.nextPageToken;
     }

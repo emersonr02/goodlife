@@ -5,7 +5,11 @@ export const COLLECTIONS = ["transactions", "weights", "sleep", "workouts", "med
 export async function exportAll(db) {
   const out = { app: "goodlife", version: 2, exportedAt: new Date().toISOString(), docs: {} };
   for (const p of DOCS) { const s = await db.doc(p).get(); if (s.exists) out.docs[p] = s.data() }
-  for (const c of COLLECTIONS) { const s = await db.collection(c).get(); s.docs.forEach(d => { out.docs[c + "/" + d.id] = d.data() }) }
+  for (const c of COLLECTIONS) {
+    const s = await db.collection(c).get();
+    // Calendar copies are left out (they come back on the next sync and hold other people's meetings).
+    s.docs.forEach(d => { const v = d.data(); if (c !== "events" || v.sourceId === "goodlife") out.docs[c + "/" + d.id] = v });
+  }
   return out;
 }
 

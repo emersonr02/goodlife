@@ -72,8 +72,13 @@ export function localStamp(v) {
 /** "YYYY-MM-DD" of a UTC midnight timestamp (how Android stores all-day events). */
 export const utcDay = ms => new Date(ms).toISOString().slice(0, 10);
 
+/** Marker GoodLife writes in the description of events it publishes, so they never come back in. */
+export const GL_MARK = "#goodlife";
+export const isGoodLifeCalendar = name => /^goodlife\b/i.test(String(name || "").trim());
+
 /** An event from the phone's calendar (Android CalendarContract instance) in the shared shape. */
 export function fromDevice(e, calName = "") {
+  if (!e || e.status === "canceled" || String(e.description || "").includes(GL_MARK)) return null;
   const allDay = !!e.isAllDay;
   return {
     id: e.id + "_" + e.startDate, title: e.title, location: e.location || "", calendar: calName,
@@ -105,4 +110,23 @@ export function fromGraph(e, calName = "") {
     end: e.isAllDay ? t(e.end.dateTime).slice(0, 10) : t(e.end.dateTime),
     allDay: !!e.isAllDay, busy: !["free", "workingElsewhere"].includes(e.showAs)
   };
+}
+
+const PRIORITY = { goodlife: 0, google: 1, outlook: 2, device: 3 };
+const prio = e => PRIORITY[e.sourceId] ?? (String(e.sourceId || "").startsWith("ics") ? 4 : 5);
+const norm = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+/**
+ * The same meeting can arrive twice (the phone's copy of Google and Google itself, or an
+ * imported file): same title, start and end count once, keeping the most direct source.
+ * Events GoodLife published itself are never commitments.
+ */
+export function dedupeEvents(events) {
+  const best = new Map();
+  for (const e of events || []) {
+    if (String(e.description || "").includes(GL_MARK) || isGoodLifeCalendar(e.calendar)) continue;
+    const k = norm(e.title) + "|" + e.start + "|" + (e.end || "");
+    const cur = best.get(k);
+    if (!cur || prio(e) < prio(cur)) best.set(k, e);
+  }
+  return [...best.values()];
 }

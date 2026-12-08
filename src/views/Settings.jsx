@@ -81,6 +81,39 @@ function GuidedSetup() {
   );
 }
 
+function Calendars() {
+  return (
+    <Card title="Calendários" aside="ligações na Agenda">
+      <p className="muted small" style={{ margin: 0 }}>A Agenda junta os teus compromissos à rotina: avisa quando um choca com o treino, encontra espaço para as tarefas e lembra-te 15 minutos antes.</p>
+      <div><a className="btn" href="#agenda">Abrir a Agenda</a></div>
+      <details className="guide">
+        <summary>No telemóvel Android</summary>
+        <p>Na Agenda, toca em Ligar no Calendário do telemóvel e aceita a permissão. Entram todos os calendários que já vês no telemóvel: Google, Samsung e Outlook. Para o Outlook aparecer, na app Outlook abre Definições, toca na tua conta e ativa Sincronizar calendários.</p>
+      </details>
+      <details className="guide">
+        <summary>Google Calendar no computador (configuração única)</summary>
+        <ol>
+          <li>Abre console.cloud.google.com com a mesma conta do Firebase e escolhe o projeto da GoodLife.</li>
+          <li>Em APIs e serviços, Biblioteca, procura Google Calendar API e toca em Ativar.</li>
+          <li>Em Google Auth Platform, Público-alvo, confirma Externo e Em produção (em teste, o acesso caduca ao fim de 7 dias).</li>
+          <li>Em Acesso a dados, adiciona os âmbitos calendar.calendarlist.readonly e calendar.events.readonly. Ignora o pedido de verificação.</li>
+          <li>Entra na GoodLife com a conta Google e, na Agenda, toca em Ligar no Google Calendar. Se aparecer "A Google não validou esta app", toca em Avançadas e continua.</li>
+        </ol>
+      </details>
+      <details className="guide">
+        <summary>Outlook no computador (configuração única)</summary>
+        <ol>
+          <li>Em entra.microsoft.com (precisa de uma conta Azure gratuita), Registos de aplicações, cria um registo novo: contas pessoais e de organizações.</li>
+          <li>Em Autenticação, adiciona a plataforma Aplicação de página única com o endereço do site seguido de oauth-ms.html.</li>
+          <li>Em Permissões da API, adiciona Microsoft Graph, Calendars.Read (delegada).</li>
+          <li>Copia o ID da aplicação (cliente) e, no GitHub, em Settings, Secrets and variables, Actions, Variables, cria MS_CLIENT_ID com esse valor. O próximo envio do site já traz o Outlook.</li>
+        </ol>
+        <p>Sem isto, exporta o calendário do Outlook como ficheiro .ics e importa-o na Agenda.</p>
+      </details>
+    </Card>
+  );
+}
+
 const DEFICITS = [[0, "Manter o peso"], [250, "Perder devagar (~0,25 kg/semana)"], [500, "Perder (~0,5 kg/semana)"], [750, "Perder depressa (~0,75 kg/semana)"]];
 const CARBS = [[0.2, "Baixo em hidratos (20%)"], [0.3, "Moderado (30%)"], [0.45, "Normal (45%)"]];
 
@@ -227,6 +260,7 @@ export function Settings({ onSignOut, account }) {
       <Budget c={draft} set={set} />
       <TrainingPlan c={draft} set={set} />
       <Card title="Tarefas"><ListField label="Projetos" value={draft.projects} onChange={v => set("projects", v)} /></Card>
+      <Calendars />
       <Notifications c={draft} set={set} />
       <AndroidApp account={account} />
       <Card title="Conta e cópias de segurança">

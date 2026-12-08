@@ -69,23 +69,35 @@ export async function outlookToken(interactive) {
   return keepToken(await tokenCall({ grant_type: "authorization_code", code, redirect_uri: redirectUri(), code_verifier: verifier }));
 }
 
-/** Events of the default Outlook calendar view, a week back to 90 days ahead, in local time. */
+async function graph(url, token, tz) {
+  const r = await fetch(url, { headers: { Authorization: "Bearer " + token, Prefer: 'outlook.timezone="' + tz + '"' } });
+  if (r.status === 401) { forgetOutlook(); throw new CalendarError("expired", "A ligação ao Outlook expirou. Toca em Atualizar.") }
+  if (!r.ok) throw new CalendarError("http", "O Outlook não respondeu (" + r.status + ").");
+  return r.json();
+}
+
+/** Events of every Outlook calendar of the account, a week back to 90 days ahead, in local time. */
 export async function outlookEvents(interactive = true, days = 90) {
   const token = await outlookToken(interactive);
   if (!token) throw new CalendarError("expired", "Toca em Atualizar para voltar a ligar o Outlook.");
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Lisbon";
-  let url = "https://graph.microsoft.com/v1.0/me/calendarView?" + new URLSearchParams({
+  const range = new URLSearchParams({
     startDateTime: parseDay(shiftDay(todayKey(), -7)).toISOString(), endDateTime: parseDay(shiftDay(todayKey(), days)).toISOString(),
-    $top: "200", $select: "id,subject,start,end,isAllDay,location,showAs,isCancelled"
+    $top: "200", $select: "id,subject,start,end,isAllDay,location,showAs,isCancelled,responseStatus"
   });
+  const cals = (await graph("https://graph.microsoft.com/v1.0/me/calendars?$select=id,name&$top=50", token, tz)).value || [];
   const out = [];
-  for (let i = 0; url && i < 10; i++) {
-    const r = await fetch(url, { headers: { Authorization: "Bearer " + token, Prefer: 'outlook.timezone="' + tz + '"' } });
-    if (r.status === 401) { forgetOutlook(); throw new CalendarError("expired", "A ligação ao Outlook expirou. Toca em Atualizar.") }
-    if (!r.ok) throw new CalendarError("http", "O Outlook não respondeu (" + r.status + ").");
-    const j = await r.json();
-    for (const e of j.value || []) { const x = fromGraph(e, "Outlook"); if (x) out.push(x) }
-    url = j["@odata.nextLink"] || "";
+  for (const c of cals) {
+    let url = "https://graph.microsoft.com/v1.0/me/calendars/" + encodeURIComponent(c.id) + "/calendarView?" + range;
+    for (let i = 0; url && i < 10; i++) {
+      const j = await graph(url, token, tz);
+      for (const e of j.value || []) {
+        if (e.responseStatus && e.responseStatus.response === "declined") continue;
+        const x = fromGraph(e, c.name || "Outlook");
+        if (x) out.push({ ...x, id: c.id.slice(-12) + "_" + x.id.slice(-40) });
+      }
+      url = j["@odata.nextLink"] || "";
+    }
   }
   return out;
 }

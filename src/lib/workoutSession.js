@@ -51,11 +51,14 @@ export function startSession(planDay, dayIndex, workouts, now = new Date()) {
   };
 }
 
-/** Marks a set as done and copies its numbers forward to the sets that are still open. */
-export function completeSet(session, exIndex, setIndex, values = {}) {
+/**
+ * Marks a set as done (with the time, `at`) and copies its numbers forward to the sets that
+ * are still open.
+ */
+export function completeSet(session, exIndex, setIndex, values = {}, now = new Date()) {
   const exercises = session.exercises.map((ex, i) => {
     if (i !== exIndex) return ex;
-    const sets = ex.sets.map((s, j) => (j === setIndex ? { ...s, ...values, done: true } : s));
+    const sets = ex.sets.map((s, j) => (j === setIndex ? { ...s, ...values, done: true, at: values.at || now.toISOString() } : s));
     const doneSet = sets[setIndex];
     for (let j = setIndex + 1; j < sets.length; j++) if (!sets[j].done) sets[j] = { ...sets[j], kg: doneSet.kg };
     return { ...ex, sets };
@@ -93,11 +96,17 @@ export function summarizeExercise(ex) {
 
 const setVolume = log => log.reduce((a, s) => a + (Number(s.kg) || 0) * (Number(s.reps) || 0), 0);
 
+/** A session left open (minimised and finished hours later) ends ~10 min after its last set. */
+const LAST_SET_GRACE = 10 * 60000;
+
 /** The workout document saved at the end. */
 export function sessionToWorkout(session, now = new Date()) {
   const exercises = session.exercises.map(summarizeExercise).filter(Boolean);
   const started = new Date(session.startedAt);
-  const durationMin = Math.max(1, Math.round((now - started) / 60000));
+  const sets = session.exercises.flatMap(e => e.sets || []).filter(s => s.done && s.at)
+    .map(s => new Date(s.at).getTime()).filter(t => t >= started.getTime() && t <= now.getTime());
+  const end = sets.length ? Math.min(now.getTime(), Math.max(...sets) + LAST_SET_GRACE) : now.getTime();
+  const durationMin = Math.max(1, Math.round((end - started) / 60000) || 1);
   return {
     date: session.date, planDay: session.planDay, name: session.name, durationMin,
     kcal: Math.round(durationMin * 5), exercises, createdAt: now.toISOString(),

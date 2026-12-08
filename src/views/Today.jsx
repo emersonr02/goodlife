@@ -86,7 +86,7 @@ function WorkoutCard({ d, today }) {
 
 function SpendCard({ d, today, onQuick }) {
   const pace = moneyPace(d.config, d.tx, today);
-  const f = monthForecast(d.config, d.tx, today);
+  const f = monthForecast(d.config, d.tx, today, d.debts);
   const can = Math.max(0, pace.dailyAllowance - pace.spentToday);
   return (
     <div className="spend tone-money">

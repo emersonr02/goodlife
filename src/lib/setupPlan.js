@@ -36,11 +36,17 @@ function enrichPlan(plan) {
   }));
 }
 
-/** Debts from the flow merged with the saved ones (same name or category = same debt). */
+/**
+ * Debts from the flow merged with the saved ones (same name or category = same debt).
+ * An answer without counts (no installments typed) never wipes the saved ones.
+ */
 export function mergeDebts(fresh, existing = []) {
   return fresh.map(f => {
-    const old = existing.find(x => norm(x.category) === norm(f.category) || norm(x.name) === norm(f.name));
-    return old ? { ...old, ...f, id: old.id } : f;
+    const old = (existing || []).find(x => norm(x.category) === norm(f.category) || norm(x.name) === norm(f.name));
+    if (!old) return f;
+    const merged = { ...old, ...f, id: old.id };
+    if (!(Number(f.installments) > 0) && Number(old.installments) > 0) { merged.installments = old.installments; merged.paidBefore = old.paidBefore }
+    return merged;
   });
 }
 

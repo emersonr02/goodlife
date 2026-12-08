@@ -1,6 +1,6 @@
 // The action stack on Hoje: the few things worth doing now, each with a one-tap answer.
 // Rules are deliberately quiet: at most a handful of cards, only when they are timely.
-import { dayKey, mondayOf, shiftDay } from "./dates.js";
+import { dayKey, daysIn, mondayOf, shiftDay } from "./dates.js";
 import { blocksFor } from "./routine.js";
 import { duePayments, expectedIncome } from "./forecast.js";
 import { nextPlanDay } from "./training.js";
@@ -10,13 +10,26 @@ import { money, num0, num1, numH } from "./format.js";
 
 const toMin = hm => { const [h, m] = String(hm || "0:0").split(":").map(Number); return (h || 0) * 60 + (m || 0) };
 
-/** Hours of sleep the routine plans for the night that ended on `day` (from the previous day's "Dormir" block). */
+/** Minutes the routine counts to fall asleep (see bedtimeFor): in bed is not asleep. */
+const FALL_ASLEEP = 15;
+
+/**
+ * Hours of sleep the routine plans for the night that ended on `day` (from the previous day's
+ * "Dormir" block), less the time to fall asleep. Measured on the clock, so the nights when
+ * the time changes (end of March and of October in Portugal) are an hour shorter or longer.
+ */
 export function plannedSleep(routineDoc, day) {
   const prev = new Date(day.getFullYear(), day.getMonth(), day.getDate() - 1, 12);
   const block = blocksFor(routineDoc, prev).find(b => /dormir/i.test(b.label));
   if (!block) return null;
-  const mins = (toMin(block.end) - toMin(block.start) + 1440) % 1440;
-  return mins ? Math.round((mins / 60) * 4) / 4 : null;
+  const s = toMin(block.start), e = toMin(block.end);
+  if (s === e) return null;
+  // A block that wraps midnight starts the evening before; one after midnight starts on `day`.
+  const bed = new Date(day.getFullYear(), day.getMonth(), day.getDate() - (s > e ? 1 : 0), Math.floor(s / 60), s % 60);
+  const wake = new Date(day.getFullYear(), day.getMonth(), day.getDate(), Math.floor(e / 60), e % 60);
+  const mins = Math.round((wake - bed) / 60000);
+  const asleep = mins > 3 * FALL_ASLEEP ? mins - FALL_ASLEEP : mins;
+  return asleep > 0 ? Math.round((asleep / 60) * 4) / 4 : null;
 }
 
 export function todayActions(d, now = new Date(), { max = 5, dismissed = [] } = {}) {
@@ -38,8 +51,8 @@ export function todayActions(d, now = new Date(), { max = 5, dismissed = [] } = 
     });
   }
 
-  // Salary not registered after the usual pay day.
-  if (cfg.salaryDay && dom >= Number(cfg.salaryDay) && !d.tx.some(t => t.type === "in" && t.month === month)) {
+  // Salary not registered after the usual pay day (the 31st is the last day in shorter months).
+  if (cfg.salaryDay && dom >= Math.min(Number(cfg.salaryDay), daysIn(month)) && !d.tx.some(t => t.type === "in" && t.month === month)) {
     const inc = expectedIncome(cfg, month);
     if (inc.total > 0) push({
       id: "income", kind: "income", prio: 88, title: "Já recebeste o salário?",
@@ -74,8 +87,9 @@ export function todayActions(d, now = new Date(), { max = 5, dismissed = [] } = 
   // Today's workout, more urgent close to the gym time of the routine.
   const plan = cfg.workoutPlan || [];
   const gymDays = cfg.gymDays || [1, 2, 3, 4, 5];
-  if (plan.length && gymDays.includes(now.getDay()) && !d.workouts.some(w => w.date === today) && mins < 22 * 60) {
-    const idx = nextPlanDay(plan, d.workouts);
+  const idx = plan.length ? nextPlanDay(plan, d.workouts) : -1;
+  // A plan day without exercises is nothing to start.
+  if (idx >= 0 && (plan[idx].exercises || []).length && gymDays.includes(now.getDay()) && !d.workouts.some(w => w.date === today) && mins < 22 * 60) {
     const gym = blocksFor(d.routine, now).find(b => b.kind === "gym");
     const until = gym ? toMin(gym.start) - mins : null;
     push({

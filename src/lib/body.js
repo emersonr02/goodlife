@@ -82,8 +82,11 @@ export function nutritionSummary(profile, kg) {
 
 /** Bedtime for a wake-up time and the hours of sleep wanted (plus 15 min to fall asleep). */
 export function bedtimeFor(wake = "07:00", hours = 7.5) {
-  const [h, m] = wake.split(":").map(Number);
-  let mins = h * 60 + m - Math.round(hours * 60) - 15;
+  // A cleared time field or a missing number falls back to the defaults instead of "NaN:NaN".
+  const hit = String(wake || "").match(/^(\d{1,2}):(\d{2})/);
+  const [h, m] = hit ? [Number(hit[1]), Number(hit[2])] : [7, 0];
+  const sleep = Number(hours) > 0 ? Number(hours) : 7.5;
+  let mins = h * 60 + m - Math.round(sleep * 60) - 15;
   mins = ((mins % 1440) + 1440) % 1440;
   return String(Math.floor(mins / 60)).padStart(2, "0") + ":" + String(mins % 60).padStart(2, "0");
 }

@@ -1,0 +1,86 @@
+// Hoje: the action cards. "Paguei" records the payment (linked to its debt), "Hoje não"
+// hides a card until tomorrow, and one-tap answers log without opening anything.
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { startApp, openApp, docs, readDb, waitForDb, takeErrors, TODAY } from "./harness.mjs";
+import { configuredSeed } from "./fixtures.mjs";
+
+let app;
+before(async () => { app = await startApp("today") });
+after(async () => { await app?.close() });
+
+/** An action card by its title: the card holds the title, the answer button and "Hoje não". */
+const card = (page, title) => page.locator(".action").filter({ has: page.getByText(title, { exact: true }) });
+
+test("Paguei records the payment with its debt and the card goes away", async () => {
+  const page = await openApp(app, { seed: configuredSeed() });
+  await page.getByRole("heading", { name: "Para fazer" }).waitFor();
+  const pay = card(page, "Pagar Crédito do sofá");
+  await pay.getByText(/55,00\s€, hoje/).waitFor();
+  await card(page, "Em atraso: Renda ou prestação da casa").getByText(/era para dia 8/).waitFor();
+  await pay.getByRole("button", { name: "Paguei" }).click();
+  await page.getByRole("status").filter({ hasText: "Crédito do sofá:" }).waitFor();
+
+  const tx = await waitForDb(page, db => docs(db, "transactions")[0], { what: "the payment" });
+  const { id, createdAt, ...rest } = tx;
+  assert.deepEqual(rest, { type: "out", date: TODAY, month: TODAY.slice(0, 7), category: "Crédito do sofá", amount: 55, note: "", debtId: "d-sofa" });
+  await page.getByText("Pagar Crédito do sofá", { exact: true }).waitFor({ state: "detached" });
+  assert.equal(await card(page, "Em atraso: Renda ou prestação da casa").count(), 1, "the other payment is still there");
+  // Paid fixed costs do not eat into today's spending money.
+  await page.getByRole("img", { name: /^Dinheiro: 0 € \// }).waitFor();
+  assert.deepEqual(takeErrors(page), []);
+  await page.context().close();
+});
+
+test("Hoje não hides a card for the rest of the day, also after a reload", async () => {
+  const page = await openApp(app, { seed: configuredSeed() });
+  await page.getByRole("heading", { name: "Para fazer" }).waitFor();
+  await card(page, "Pesagem da semana").waitFor();
+  await page.getByRole("button", { name: "Hoje não: Pesagem da semana" }).click();
+  await page.getByText("Pesagem da semana", { exact: true }).waitFor({ state: "detached" });
+  assert.equal(await card(page, "Como dormiste?").count(), 1, "only that card goes");
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("goodlife-dismissed")));
+  assert.deepEqual(stored, { day: TODAY, ids: ["weight"] });
+
+  await page.reload();
+  await page.getByRole("heading", { name: "Para fazer" }).waitFor();
+  await card(page, "Como dormiste?").waitFor();
+  assert.equal(await page.getByText("Pesagem da semana", { exact: true }).count(), 0, "still hidden after a reload");
+  assert.equal(docs(await readDb(page), "weights").length, 2, "dismissing saves nothing");
+  assert.deepEqual(takeErrors(page), []);
+  await page.context().close();
+});
+
+test("a card dismissed yesterday is back today", async () => {
+  const page = await openApp(app, { seed: configuredSeed(), storage: { "goodlife-dismissed": { day: "2026-11-15", ids: ["weight", "sleep"] } } });
+  await card(page, "Pesagem da semana").waitFor();
+  await card(page, "Como dormiste?").waitFor();
+  assert.deepEqual(takeErrors(page), []);
+  await page.context().close();
+});
+
+test("the sleep card logs the routine's night in one tap", async () => {
+  const page = await openApp(app, { seed: configuredSeed() });
+  const sleep = card(page, "Como dormiste?");
+  await sleep.getByText(/Pela rotina seriam 7,5 h/).waitFor();
+  await sleep.getByRole("button", { name: "7,5 h" }).click();
+  const s = await waitForDb(page, db => db["sleep/" + TODAY], { what: "the night" });
+  assert.deepEqual(s, { date: TODAY, month: TODAY.slice(0, 7), hours: 7.5 });
+  await page.getByRole("img", { name: "Sono: 7,5 h" }).waitFor();
+  assert.deepEqual(takeErrors(page), []);
+  await page.context().close();
+});
+
+test("salary card: Recebi records the month's income", async () => {
+  const page = await openApp(app, { seed: configuredSeed(), now: "2026-11-26T08:30:00" });
+  const income = card(page, "Já recebeste o salário?");
+  await income.getByText(/1800,00\s€|1\s?800,00\s€/).waitFor();
+  await income.getByRole("button", { name: "Recebi" }).click();
+  const tx = await waitForDb(page, db => docs(db, "transactions").find(t => t.type === "in"), { what: "the salary" });
+  assert.equal(tx.amount, 1800);
+  assert.equal(tx.date, "2026-11-26");
+  assert.equal(tx.category, "Salário");
+  await page.getByText("Já recebeste o salário?", { exact: true }).waitFor({ state: "detached" });
+  assert.deepEqual(takeErrors(page), []);
+  await page.context().close();
+});

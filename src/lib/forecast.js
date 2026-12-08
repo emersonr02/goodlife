@@ -5,6 +5,12 @@ import { round2 } from "./format.js";
 
 const sum = (arr, f) => arr.reduce((a, x) => a + (Number(f(x)) || 0), 0);
 
+/** A fixed line whose debt is fully paid: nothing more to pay on it. */
+function paidOff(line, debts = [], tx = []) {
+  const d = (debts || []).find(x => !x.closed && x.category === line.cat);
+  return !!d && debtStatus(d, tx).done;
+}
+
 /** Debt linked to a budget line (same category), if it is still running. */
 export function debtForLine(line, debts = [], tx = []) {
   const d = debts.find(x => !x.closed && x.category === line.cat);
@@ -28,11 +34,13 @@ export function duePayments(config, tx, debts = [], today = todayKey(), ahead = 
     if (payDay - day > ahead) continue;
     const linked = debts.find(x => !x.closed && x.category === b.cat) || null;
     if (linked && debtStatus(linked, tx).done) continue;
-    out.push({
+    const due = {
       cat: b.cat, amount: budgetAmount(b), payDay, dueDate: month + "-" + pad(payDay),
       overdue: day > payDay, today: day === payDay, inDays: Math.max(0, payDay - day),
       debtId: linked ? linked.id : null
-    });
+    };
+    if (b.splitBy > 1) { due.splitBy = b.splitBy; due.totalAmount = round2(Number(b.sharedTotal) || due.amount * b.splitBy) }
+    out.push(due);
   }
   return out.sort((a, b) => a.payDay - b.payDay);
 }
@@ -41,6 +49,8 @@ export function duePayments(config, tx, debts = [], today = todayKey(), ahead = 
 export function paymentTx(due, today = todayKey()) {
   const t = { type: "out", date: today, month: today.slice(0, 7), category: due.cat, amount: due.amount, note: "" };
   if (due.debtId) t.debtId = due.debtId;
+  // A shared cost is recorded like the fixed costs posted from Finanças: your part, and the total.
+  if (due.splitBy > 1) { t.splitBy = due.splitBy; t.totalAmount = due.totalAmount }
   return t;
 }
 
@@ -55,15 +65,16 @@ export function expectedIncome(config, month) {
  * End-of-month forecast.
  * Variable spending is projected with a blend of the real daily rate and the budgeted one,
  * trusting the real rate more as the month goes on (day 3 says little, day 25 says a lot).
+ * With the debts, the line of a debt already paid off is no longer counted as still to pay.
  */
-export function monthForecast(config, tx, today = todayKey()) {
+export function monthForecast(config, tx, today = todayKey(), debts = []) {
   const cfg = config || {};
   const month = today.slice(0, 7);
   const day = Number(today.slice(8, 10));
   const dim = daysIn(month);
   const monthTx = tx.filter(t => t.month === month);
   const fixed = fixedCats(cfg);
-  const budget = cfg.budget || [];
+  const budget = (cfg.budget || []).filter(b => !b.fixed || !paidOff(b, debts, tx));
 
   const inc = expectedIncome(cfg, month);
   const received = sum(monthTx.filter(t => t.type === "in"), t => t.amount);

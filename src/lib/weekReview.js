@@ -50,7 +50,11 @@ export function weekSummary(d, weekStart, today = todayKey()) {
   const food = { days: logged.length, protein: avg("protein"), kcal: avg("kcal"), proteinTarget: t ? t.protein : null, kcalTarget: t ? t.kcal : null };
 
   // tasks
-  const tasks = { done: d.tasks.filter(x => x.doneAt && inWeek(x.doneAt)).length, overdue: d.tasks.filter(x => !x.done && x.due && x.due <= end).length };
+  // Recurring tasks are never "done": their last completion counts. Late means before today.
+  const tasks = {
+    done: d.tasks.filter(x => (x.doneAt && inWeek(x.doneAt)) || (!x.done && x.lastDoneAt && inWeek(x.lastDoneAt))).length,
+    overdue: d.tasks.filter(x => !x.done && x.due && x.due <= end && x.due < today).length
+  };
 
   // what went well, what to adjust
   const good = [], fix = [];

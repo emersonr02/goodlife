@@ -172,12 +172,13 @@ test("today's action stack", () => {
     sleep: [], workouts: [{ date: "2027-01-08", planDay: 1, exercises: [] }], foodLog: [], reviews: [],
     tasks: [{ id: "x", title: "Ligar ao banco", due: "2027-01-11", done: false }]
   };
-  assert.equal(plannedSleep(routine, new Date(2027, 0, 11, 8)), 7.75);
+  // 7,5 h asked for: the 15 minutes to fall asleep are in the "Dormir" block but are not sleep.
+  assert.equal(plannedSleep(routine, new Date(2027, 0, 11, 8)), 7.5);
   const morning = todayActions(d, new Date(2027, 0, 11, 8, 0));
   assert.deepEqual(morning.map(a => a.id), ["pay-Prestação em reais", "pay-Crédito pessoal", "sleep", "workout", "tasks"]);
   assert.equal(morning[0].prio, 96);
   assert.equal(morning.find(a => a.id === "workout").title, "Treino de hoje: Costas");
-  assert.equal(morning.find(a => a.id === "sleep").do.hours, 7.75);
+  assert.equal(morning.find(a => a.id === "sleep").do.hours, 7.5);
   assert.equal(morning.find(a => a.id === "tasks").do.type, "task-done");
   // Near gym time the workout climbs above the rest of the day.
   const paid = [out("2027-01-10", "Prestação em reais", 85), out("2027-01-10", "Crédito pessoal", 90)];

@@ -35,9 +35,16 @@ export const fixedCats = config => new Set(((config && config.budget) || []).fil
 
 export const wishSaved = w => (w.deposits || []).reduce((a, d) => a + (Number(d.amount) || 0), 0);
 
-/** Fixed budget lines with no "out" movement yet in the given month's transactions. */
-export function missingFixed(config, monthTx) {
-  return ((config && config.budget) || []).filter(b => b.fixed && !monthTx.some(t => t.type === "out" && t.category === b.cat));
+/**
+ * Fixed budget lines with no "out" movement yet in the given month's transactions.
+ * With `debts` (and every transaction in `tx`), lines of debts already paid off are left out.
+ */
+export function missingFixed(config, monthTx, { debts = [], tx = monthTx } = {}) {
+  return ((config && config.budget) || []).filter(b => {
+    if (!b.fixed || monthTx.some(t => t.type === "out" && t.category === b.cat)) return false;
+    const debt = (debts || []).find(x => !x.closed && x.category === b.cat);
+    return !(debt && debtStatus(debt, tx).done);
+  });
 }
 
 /** Debt progress from its own fields and the payments recorded against it. */

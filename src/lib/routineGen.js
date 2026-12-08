@@ -28,15 +28,31 @@ export function generateRoutine(a) {
   return { periods };
 }
 
+/** Bedtime in minutes on the clock of the day that started at `from`: after midnight counts as 24:xx. */
+function bedAfter(a, from) {
+  const bed = toMin(bedtimeFor(a.wake || "07:00", a.sleepHours || 7.5));
+  return bed <= from ? bed + 1440 : bed;
+}
+
 function buildWeekday(a, includeExtra) {
   const blocks = [];
   const add = (start, minutes, label, kind) => { blocks.push({ start: toHM(start), end: toHM(start + minutes), label, kind }); return start + minutes };
   const wake = toMin(a.wake || "07:00");
-  const bed = toMin(bedtimeFor(a.wake || "07:00", a.sleepHours || 7.5));
+  const bed = bedAfter(a, wake);
   const commute = Number(a.commute) || 0;
-  const gym = a.gym || { when: "none" };
-  const gymMin = Number(gym.minutes) || 60;
+  const gym = { ...(a.gym || { when: "none" }) };
+  let gymMin = Number(gym.minutes) || 60;
   let t = wake;
+
+  // A morning session must end (with the shower) before leaving for work: shorten it to fit,
+  // or move it to after work when there is not even half an hour.
+  if (gym.when === "morning" && a.work && a.work.start) {
+    const room = toMin(a.work.start) - commute - wake - 45;
+    if (room < gymMin) {
+      if (room >= 30) gymMin = Math.floor(room / 15) * 15;
+      else gym.when = "after";
+    }
+  }
 
   if (gym.when === "morning") {
     t = add(t, 15, "Acordar e água", "home");
@@ -52,7 +68,10 @@ function buildWeekday(a, includeExtra) {
   }
   if (includeExtra && a.extra && a.extra.start) {
     const es = Math.max(t, toMin(a.extra.start));
-    t = add(es, toMin(a.extra.end) - es, a.extra.label, "intern");
+    let ee = toMin(a.extra.end);
+    if (ee <= toMin(a.extra.start)) ee += 1440; // ends after midnight
+    // Work that runs past the whole commitment leaves no block for it.
+    if (ee > es) t = add(es, ee - es, a.extra.label, "intern");
   }
   if (gym.when === "after") {
     t = add(t + 15, gymMin, "Ginásio", "gym");
@@ -70,8 +89,9 @@ function buildWeekday(a, includeExtra) {
     if (room >= 30) t = add(t, room, a.evening.label + (room < a.evening.minutes ? " (máx. " + Math.round(room / 15) * 15 + " min)" : ""), "intern");
   }
   if (readStart - t >= 20) add(t, readStart - t, "Tempo livre", "free");
-  add(Math.max(t, readStart), 20, "Ler 20 minutos, sem ecrãs", "rest");
-  add(bed, (wake - bed + 1440) % 1440, "Dormir", "rest");
+  // Reading never runs into the time to go to bed.
+  if (Math.max(t, readStart) + 20 <= bed) add(Math.max(t, readStart), 20, "Ler 20 minutos, sem ecrãs", "rest");
+  add(bed, (wake - bed + 2880) % 1440, "Dormir", "rest");
   return blocks;
 }
 
@@ -84,7 +104,7 @@ function saturday(a) {
   t = add(t, 120, a.project ? "Projeto pessoal (" + a.project + ")" : "Projeto pessoal", "work");
   t = add(t, 60, "Almoço", "home");
   const bed = toMin("23:30");
-  add(t, bed - t, "Livre", "free");
+  if (bed > t) add(t, bed - t, "Livre", "free");
   add(bed, (wake - bed + 1440) % 1440, "Dormir", "rest");
   return b;
 }
@@ -98,11 +118,15 @@ function sunday(a, withExtraBlock) {
   else t = add(t, 120, "Projeto pessoal ou estudo livre", "work");
   t = add(t, 60, "Almoço", "home");
   t = add(t, 90, "Preparar refeições da semana", "home");
-  add(t, toMin("20:00") - t, "Livre", "free");
-  add(toMin("20:00"), 30, "Revisão da semana na GoodLife", "work");
-  const bed = toMin(bedtimeFor(a.wake || "07:00", a.sleepHours || 7.5));
-  add(toMin("20:30"), bed - 35 - toMin("20:30"), "Jantar e tempo livre", "free");
-  add(bed - 35, 20, "Ler e preparar a segunda-feira", "rest");
-  add(bed, (toMin(a.wake || "07:00") - bed + 1440) % 1440, "Dormir", "rest");
+  // The evening hangs from Monday's bedtime: review at 20:00 (earlier for early sleepers),
+  // dinner and free time until it is time to read and go to bed.
+  const bed = bedAfter(a, wake);
+  const readStart = bed - 35;
+  const review = Math.max(t, Math.min(toMin("20:00"), readStart - 30));
+  if (review > t) add(t, review - t, "Livre", "free");
+  const after = add(review, 30, "Revisão da semana na GoodLife", "work");
+  if (readStart - after >= 20) add(after, readStart - after, "Jantar e tempo livre", "free");
+  if (Math.max(after, readStart) + 20 <= bed) add(Math.max(after, readStart), 20, "Ler e preparar a segunda-feira", "rest");
+  add(bed, (toMin(a.wake || "07:00") - bed + 2880) % 1440, "Dormir", "rest");
   return b;
 }

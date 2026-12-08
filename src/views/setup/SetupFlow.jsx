@@ -54,10 +54,10 @@ function initialAnswers(d) {
 }
 const clean = o => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => v !== "" && v !== null && v !== undefined));
 
-/** Waits for the saved data before asking anything, so every answer starts pre-filled. */
+/** Waits for all the saved data (debts and weights too) before asking anything, so every answer starts pre-filled. */
 export function SetupFlow(props) {
   const d = useData();
-  if (!d.loaded || d.config === undefined) {
+  if (!d.loaded || d.config === undefined || d.ready === false) {
     return <div className="flow"><div /><div className="flow-scroll"><div className="flow-body"><p className="muted" style={{ paddingTop: 40, textAlign: "center" }}>A carregar os teus dados…</p></div></div><div /></div>;
   }
   return <Flow {...props} />;

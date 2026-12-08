@@ -132,7 +132,10 @@ export function WorkoutMode({ arg, onClose }) {
   const tr = cfg.training || {};
   const [session, setSession] = useState(() => load(key));
   const [phase, setPhase] = useState(() => (load(key) ? "run" : "start"));
-  const [dayIdx, setDayIdx] = useState(() => (arg && /^\d+$/.test(arg) && Number(arg) < plan.length ? Number(arg) : Math.max(0, nextPlanDay(plan, d.workouts))));
+  // Until the person picks a day, follow the link (#treinar/2) or the plan's rotation. Derived on
+  // every render: opened cold from a notification, the plan and the history arrive after mount.
+  const [picked, setDayIdx] = useState(null);
+  const dayIdx = picked !== null && picked < plan.length ? picked : arg && /^\d+$/.test(arg) && Number(arg) < plan.length ? Number(arg) : Math.max(0, nextPlanDay(plan, d.workouts));
   const [atHome, setAtHome] = useState(false);
   const [swapOpen, setSwapOpen] = useState(false);
   const [result, setResult] = useState(null);
@@ -151,6 +154,7 @@ export function WorkoutMode({ arg, onClose }) {
   const day = useMemo(() => (atHome ? adaptDay(baseDay, { equipment: homeEq, limitations: tr.limitations || [], level: tr.level }) : baseDay), [baseDay, atHome]);
   const equipment = atHome || (session && session.atHome) ? homeEq : tr.gymEquipment || FULL_GYM;
 
+  if (d.config === undefined && !session) return null;
   if (!plan.length && !session) {
     return (
       <div className="wo"><div className="wo-head"><button className="top-btn" onClick={onClose} aria-label="Fechar"><Ico name="close" /></button><span /><span /></div>

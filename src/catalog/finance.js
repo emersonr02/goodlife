@@ -131,6 +131,17 @@ export function buildBudget(answers) {
   const lines = [];
   const debts = [];
   let essential = 0;
+  // Every line needs its own name: expenses, pay days and debts are matched by it. A name already
+  // taken (two "Outra despesa", or an area line named like a fixed line) gets the area's name.
+  const taken = new Set();
+  const uniqueCat = (names, area) => {
+    const key = s => String(s || "").trim().toLowerCase();
+    const tries = [...names, ...names.map(n => n + " (" + area.label + ")")];
+    let cat = tries.find(n => n && !taken.has(key(n)));
+    for (let k = 2; !cat; k++) if (!taken.has(key(names[0] + " " + k))) cat = names[0] + " " + k;
+    taken.add(key(cat));
+    return cat;
+  };
   for (const area of FINANCE_AREAS) {
     const a = (answers.areas || {})[area.id] || {};
     const split = area.shareable ? Math.max(1, Number(a.splitBy) || 1) : 1;
@@ -145,14 +156,14 @@ export function buildBudget(answers) {
       const own = e.amount / split;
       if (e.essential || area.essential) essential += own;
       if (e.fixed || e.own) {
-        const line = { cat: e.label, amount: round2(own), area: area.id };
+        const line = { cat: uniqueCat([e.label], area), amount: round2(own), area: area.id };
         if (e.fixed) line.fixed = true;
         if (split > 1) { line.splitBy = split; line.sharedTotal = round2(e.amount) }
         lines.push(line);
       } else variable += e.amount;
     }
     if (variable > 0) {
-      const line = { cat: a.category || area.category, amount: round2(variable / split), area: area.id };
+      const line = { cat: uniqueCat([a.category || area.category, area.category, area.label], area), amount: round2(variable / split), area: area.id };
       if (split > 1) { line.splitBy = split; line.sharedTotal = round2(variable) }
       lines.push(line);
     }
@@ -161,10 +172,10 @@ export function buildBudget(answers) {
     if (!d.name || !(Number(d.amount) > 0)) continue;
     const eur = d.currency === "BRL" ? Number(d.amountEur) || 0 : Number(d.amount);
     essential += eur;
-    const line = { cat: d.name, amount: round2(eur), fixed: true, area: "debts" };
+    const line = { cat: uniqueCat([d.name], AREA_BY_ID.debts), amount: round2(eur), fixed: true, area: "debts" };
     if (d.payDay) line.payDay = Number(d.payDay);
     lines.push(line);
-    debts.push({ name: d.name, installments: Number(d.left || 0) + Number(d.paid || 0), paidBefore: Number(d.paid) || 0, amount: Number(d.amount), currency: d.currency || "EUR", category: d.name, closed: false });
+    debts.push({ name: d.name, installments: Number(d.left || 0) + Number(d.paid || 0), paidBefore: Number(d.paid) || 0, amount: Number(d.amount), currency: d.currency || "EUR", category: line.cat, closed: false });
   }
   const income = Number(answers.income) || 0;
   const spend = lines.reduce((s, l) => s + l.amount, 0);

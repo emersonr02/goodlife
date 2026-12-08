@@ -55,7 +55,10 @@ export function daysBetween(a, b) {
 export function ageFrom(birthDate, ref = new Date()) {
   if (!birthDate) return null;
   const b = parseDay(birthDate);
+  if (Number.isNaN(b.getTime())) return null;
+  // Born on 29 February: outside leap years the birthday is the last day of February.
+  const bDay = Math.min(b.getDate(), new Date(ref.getFullYear(), b.getMonth() + 1, 0).getDate());
   let a = ref.getFullYear() - b.getFullYear();
-  if (ref.getMonth() < b.getMonth() || (ref.getMonth() === b.getMonth() && ref.getDate() < b.getDate())) a--;
+  if (ref.getMonth() < b.getMonth() || (ref.getMonth() === b.getMonth() && ref.getDate() < bDay)) a--;
   return a;
 }

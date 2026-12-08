@@ -17,7 +17,7 @@ function FixedCard({ month, monthTx }) {
   const d = useData();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const missing = missingFixed(d.config, monthTx).filter(b => !b.payDay || month !== currentMonthKey());
+  const missing = missingFixed(d.config, monthTx, { debts: d.debts, tx: d.tx }).filter(b => !b.payDay || month !== currentMonthKey());
   if (!missing.length) return null;
   const total = missing.reduce((a, b) => a + budgetAmount(b), 0);
   async function post() {
@@ -50,7 +50,7 @@ function ForecastCard({ month }) {
   const [busy, setBusy] = useState("");
   const tk = todayKey();
   if (month !== currentMonthKey()) return null;
-  const f = monthForecast(d.config, d.tx, tk);
+  const f = monthForecast(d.config, d.tx, tk, d.debts);
   const due = duePayments(d.config, d.tx, d.debts, tk, 7);
   const rows = [
     ["Entradas previstas", f.income, f.extras.length ? "com " + f.extras.map(e => e.label.toLowerCase()).join(" e ") : f.incomeReceived ? "" : "ainda não registadas"],

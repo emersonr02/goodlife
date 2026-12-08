@@ -33,10 +33,16 @@ export function suggestFor(workouts, pe) {
   return { kg: kg || "", hint: "Última vez: " + did, up: false };
 }
 
+/** Index of the plan day that comes next in the rotation, skipping days with no exercises. */
 export function nextPlanDay(plan, workouts) {
-  if (!plan.length) return -1;
-  const last = workouts.filter(w => w.planDay).sort(byRecent)[0];
-  return last ? last.planDay % plan.length : 0;
+  if (!plan || !plan.length) return -1;
+  const last = (workouts || []).filter(w => Number(w.planDay) > 0).sort(byRecent)[0];
+  const start = last ? Number(last.planDay) % plan.length : 0;
+  for (let k = 0; k < plan.length; k++) {
+    const i = (start + k) % plan.length;
+    if (((plan[i] && plan[i].exercises) || []).length) return i;
+  }
+  return start;
 }
 
 export function upNext(plan, workouts) {

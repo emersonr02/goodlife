@@ -57,6 +57,12 @@ export function currentAndNext(routineDoc, date, hm = nowHM()) {
     if (inBlock(list[i], hm)) { cur = list[i]; next = list[i + 1] || null; break }
   }
   if (!cur) next = list.find(b => b.start > hm) || null;
+  // During the night (the last block crosses midnight) what comes next is the first block of the
+  // morning: today's after midnight, tomorrow's before it.
+  if (cur && !next && list.length > 1 && cur.end < cur.start) {
+    if (hm < cur.end) next = list[0];
+    else next = blocksFor(routineDoc, new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1, 12))[0] || null;
+  }
   return { cur, next };
 }
 

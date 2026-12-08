@@ -31,20 +31,29 @@ export function DataProvider({ db, user, children }) {
     config: undefined, routine: undefined,
     tx: [], weights: [], sleep: [], workouts: [], media: [], wishlist: [], reviews: [],
     tasks: [], debts: [], foodLog: [], foods: [], goals: [], water: [], events: [],
-    loaded: false, offline: false
+    loaded: false, offline: false, ready: false
   });
   const queues = useRef({});
 
   useEffect(() => {
     const unsubs = [];
-    const put = (key, value) => setState(s => ({ ...s, [key]: value }));
-    const onErr = e => { if (e && e.code === "revoked") toast("A sessão terminou. Entra de novo."); };
-    unsubs.push(db.doc("config/main").onSnapshot(s => setState(st => ({
+    // `ready` turns true once every listener has answered once (or failed), so screens that
+    // read several collections at mount (the guided setup) never start from half the data.
+    const KEYS = ["config", "routine", "tx", "weights", "sleep", "workouts", "media", "wishlist", "reviews", "tasks", "debts", "foodLog", "foods", "goals", "water", "events"];
+    const heard = new Set();
+    const hear = key => { heard.add(key); return heard.size >= KEYS.length };
+    const put = (key, value) => { const all = hear(key); setState(s => ({ ...s, [key]: value, ready: s.ready || all })) };
+    const failed = key => e => {
+      if (e && e.code === "revoked") toast("A sessão terminou. Entra de novo.");
+      const all = hear(key);
+      if (all) setState(s => (s.ready ? s : { ...s, ready: true }));
+    };
+    unsubs.push(db.doc("config/main").onSnapshot(s => { const all = hear("config"); setState(st => ({
       ...st, config: s.exists ? s.data() : null,
-      loaded: st.loaded || !s.metadata.fromCache, offline: s.metadata.fromCache
-    })), onErr));
-    unsubs.push(db.doc("config/routine").onSnapshot(s => put("routine", s.exists ? s.data() : null), onErr));
-    const col = (key, q) => unsubs.push(q.onSnapshot(s => put(key, docsOf(s)), onErr));
+      loaded: st.loaded || !s.metadata.fromCache, offline: s.metadata.fromCache, ready: st.ready || all
+    })) }, failed("config")));
+    unsubs.push(db.doc("config/routine").onSnapshot(s => put("routine", s.exists ? s.data() : null), failed("routine")));
+    const col = (key, q) => unsubs.push(q.onSnapshot(s => put(key, docsOf(s)), failed(key)));
     col("tx", db.collection("transactions").where("date", ">=", yearsAgoKey(1)));
     col("weights", db.collection("weights"));
     col("sleep", db.collection("sleep").where("date", ">=", daysAgoKey(400)));

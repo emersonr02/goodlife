@@ -68,7 +68,7 @@ export function Week() {
         <Tile label="Treinos" tone={due ? (wos.length >= due ? "good" : "bad") : ""} value={wos.length + " / " + due} />
         <Tile label="Sono médio" tone={avg == null ? "" : avg >= 7 ? "good" : "bad"} value={avg == null ? "–" : num1(avg) + " h"} sub={sl.length ? shortN + " noites abaixo de 7 h" : "sem registos"} />
         <Tile label="Peso" tone={wDelta == null ? "" : wDelta <= 0 ? "good" : "bad"} value={endW ? num1(endW.kg) + " kg" : "–"} sub={wDelta != null ? (wDelta > 0 ? "+" : "") + num1(wDelta) + " kg na semana" : null} />
-        <Tile label="Calorias por dia" tone="accent" value={avgKcal == null ? "–" : num0(avgKcal)} sub={foodDays.length ? foodDays.length + " dias registados" : "sem registos"} />
+        <Tile label="Calorias por dia" tone="accent" value={avgKcal == null ? "–" : num0(avgKcal)} sub={foodDays.length ? foodDays.length + (foodDays.length === 1 ? " dia registado" : " dias registados") : "sem registos"} />
         <Tile label="Tarefas feitas" tone="calm" value={tasksDone} />
       </div>
       <div className="grid">

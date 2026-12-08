@@ -34,8 +34,12 @@ export function Consistency() {
     if (gd.includes(wd) && (day <= lastFull || gym[day])) gDue++;
     if (gym[day]) gDone++;
     if (sleep[day] != null) { sLog++; if (sleep[day] >= 7) sGood++ }
-    if (day <= lastFull) { nsDays++; if (!spend[day]) nsDone++ }
-    if (kcal[day] && day <= lastFull) { fDays++; if (target && kcal[day] <= target * 1.05) fGood++ }
+    // A day without spending counts only when confirmed (Fechar o dia), not when nothing was logged.
+    const key = month + "-" + String(day).padStart(2, "0");
+    const noSpend = (d.closures || []).some(c => c.date === key && c.noSpend);
+    if (day <= lastFull && (spend[day] || noSpend)) { nsDays++; if (!spend[day]) nsDone++ }
+    // On target means close to it: far below is not a good day either.
+    if (kcal[day] && day <= lastFull) { fDays++; if (target && kcal[day] <= target * 1.05 && kcal[day] >= target * 0.8) fGood++ }
   }
 
   return (

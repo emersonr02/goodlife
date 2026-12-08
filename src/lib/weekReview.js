@@ -58,7 +58,11 @@ export function weekSummary(d, weekStart, today = todayKey()) {
 
   // what went well, what to adjust
   const good = [], fix = [];
-  if (planned) (train.done >= planned ? good : train.done < planned - 1 ? fix : good).push(train.done >= planned ? "Treinaste todos os " + planned + " dias previstos." : "Treinaste " + train.done + " de " + planned + " dias.");
+  // all done is good; one missed out of four or more is fine; anything else needs attention
+  if (planned) {
+    const ok = train.done >= planned || (planned >= 4 && train.done === planned - 1);
+    (ok ? good : fix).push(train.done >= planned ? (planned === 1 ? "Fizeste o treino previsto." : "Treinaste todos os " + planned + " dias previstos.") : "Treinaste " + train.done + " de " + planned + (planned === 1 ? " dia previsto." : " dias previstos."));
+  }
   if (sleep.nights >= 4) (sleep.avg >= 7 ? good : fix).push("Dormiste em média " + num1(sleep.avg) + " h" + (sleep.short ? " (" + sleep.short + " noites abaixo de 7 h)." : "."));
   if (varBudget && (money_.spent > 0 || days.length >= 5)) (money_.spent <= weekBudget ? good : fix).push("Gastaste " + money(money_.spent) + " em gastos variáveis, para " + money(weekBudget) + " previstos" + (days.length < 7 ? " até agora." : " na semana.") + (money_.spent > weekBudget && top ? " O maior foi " + top[0] + "." : ""));
   if (food.days >= 3 && food.proteinTarget) (food.protein >= food.proteinTarget * 0.9 ? good : fix).push("Proteína: média de " + num0(food.protein) + " g para " + food.proteinTarget + " g.");

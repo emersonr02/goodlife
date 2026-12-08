@@ -45,7 +45,9 @@ function WorkoutLogger() {
   }
 
   return (
-    <Card title="Registar à mão" aside="para treinos que não fizeste no modo treino">
+    <Card title="Registar à mão">
+      <details className="guide">
+        <summary>Um treino que fizeste sem o modo treino</summary>
       {plan.length ? (
         <div className="ed">
           <span className="muted small">Escolhe o dia do plano{nx >= 0 && <>. O próximo é <strong>{plan[nx].name}</strong></>}</span>
@@ -79,6 +81,7 @@ function WorkoutLogger() {
         <Field label="Nota" wide><input type="text" maxLength={120} value={draft.note} onChange={e => set("note", e.target.value)} placeholder="ex.: subi a carga no supino" /></Field>
         <div><button className="btn primary" type="submit">Guardar treino</button> <span className="muted small">Repetições vazias contam como o mínimo do intervalo.</span></div>
       </form>
+      </details>
     </Card>
   );
 }

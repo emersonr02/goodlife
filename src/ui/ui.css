@@ -286,3 +286,5 @@
 }
 .setup-invite .invite-later{color:var(--on-ink)}
 .setup-invite .invite-later:hover{background:rgba(255,255,255,.12)}
+.setup-invite .btn.invite-later{background:transparent;color:var(--on-ink);border:1.5px solid rgba(255,255,255,.35)}
+.setup-invite .btn.invite-later:hover{background:rgba(255,255,255,.1)}

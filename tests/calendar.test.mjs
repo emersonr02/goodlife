@@ -156,3 +156,22 @@ test("a routine period that ends with nothing after it is flagged", async () => 
   const next = { periods: [...doc.periods, { id: "b", name: "Depois", validFrom: "2027-03-01", blocks: {} }] };
   assert.equal(routineEnding(next, "2027-02-20"), null);
 });
+
+test("Health Connect records become nights, steps and weights; manual entries win", async () => {
+  const { nightsFrom, stepsFrom, weightsFrom, healthWrites } = await import("../src/lib/healthSync.js");
+  const L = (d, h, m = 0) => new Date(2027, 0, d, h, m);
+  const night = { startTime: L(11, 23, 30), endTime: L(12, 7, 0), stages: [
+    { startTime: L(11, 23, 30), endTime: L(11, 23, 50), stage: 1 }, { startTime: L(11, 23, 50), endTime: L(12, 6, 50), stage: 4 }, { startTime: L(12, 6, 50), endTime: L(12, 7, 0), stage: 1 }] };
+  const nap = { startTime: L(12, 15), endTime: L(12, 16), stages: [] };
+  const n = nightsFrom([night, nap]);
+  assert.equal(n.length, 1);
+  assert.equal(n[0].date, "2027-01-12");
+  assert.equal(n[0].hours, 7);
+  assert.equal(n[0].bed, "23:30");
+  const s = stepsFrom([{ startTime: L(12, 8), endTime: L(12, 9), count: 1200 }, { startTime: L(12, 18), endTime: L(12, 19), count: 3000 }]);
+  assert.deepEqual(s.map(x => [x.date, x.steps]), [["2027-01-12", 4200]]);
+  const w = weightsFrom([{ time: L(12, 7), weight: { unit: "kilogram", value: 80.04 } }, { time: L(12, 8), weight: { unit: "gram", value: 79900 } }]);
+  assert.equal(w[0].kg, 79.9);
+  const writes = healthWrites({ nights: n, steps: s, weights: w }, { sleep: [{ date: "2027-01-12", hours: 6.5 }], steps: [], weights: [] });
+  assert.deepEqual(writes.map(x => x[0]), ["steps/2027-01-12", "weights/2027-01-12"]);
+});

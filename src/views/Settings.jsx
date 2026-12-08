@@ -11,6 +11,7 @@ import { NOTIFICATION_KINDS, notificationPrefs } from "../native/notifications.j
 import { isNative } from "../native/bridge.js";
 import { SECTIONS } from "./setup/SetupFlow.jsx";
 import { Ico } from "../ui/icons.jsx";
+import { healthSupported, healthPrefs, setHealthPrefs, healthAvailability, askHealthAccess, syncHealth, openHealthSettings } from "../native/health.js";
 
 const APK_URL = "https://github.com/emersonr02/goodlife/releases/latest";
 
@@ -88,6 +89,49 @@ function Fold({ title, hint, children }) {
       <summary><span><b>{title}</b>{hint && <span>{hint}</span>}</span></summary>
       <div className="fold-body">{children}</div>
     </details>
+  );
+}
+
+/** Sleep, steps and weight from the watch, through Health Connect (Android app only). */
+function Watch() {
+  const d = useData();
+  const toast = useToast();
+  const [p, setP] = useState(healthPrefs);
+  const [busy, setBusy] = useState("");
+  if (!healthSupported()) return (
+    <Card title="Relógio">
+      <p className="muted small" style={{ margin: 0 }}>Na app Android, a GoodLife lê do Health Connect o sono, os passos e o peso que o relógio já mede (Zepp, Samsung Health, Google Fit).</p>
+    </Card>
+  );
+  async function connect() {
+    setBusy("A ligar…");
+    try {
+      const av = await healthAvailability();
+      if (av !== "Available") { toast(av === "NotInstalled" ? "Instala ou atualiza o Health Connect na Play Store e volta a tentar." : "Este telemóvel não suporta o Health Connect."); setBusy(""); return }
+      if (!p.on && !(await askHealthAccess())) { toast("Sem permissão. Podes dá-la em Health Connect, Permissões de apps, GoodLife."); setBusy(""); return }
+      setHealthPrefs({ on: true });
+      setBusy("A ler o relógio…");
+      const r = await syncHealth(d);
+      setP(healthPrefs());
+      toast(r.nights + r.steps + r.weights ? "Lido: " + r.nights + " noites, " + r.steps + " dias de passos, " + r.weights + " pesos." : "Ligado, mas o Health Connect ainda não tem dados. Confirma que a app do relógio partilha com ele.");
+    } catch (_) { toast("Não foi possível ler o Health Connect.") }
+    setBusy("");
+  }
+  const ago = p.last ? Math.round((Date.now() - new Date(p.last).getTime()) / 60000) : null;
+  return (
+    <Card title="Relógio" aside="Health Connect">
+      <p className="muted small" style={{ margin: 0 }}>O sono, os passos e o peso que o relógio mede entram sozinhos sempre que abres a app. O que registares à mão nunca é substituído.</p>
+      {p.on && <p className="small" style={{ margin: 0 }}>Ligado{ago != null ? ", atualizado " + (ago < 1 ? "agora mesmo" : ago < 60 ? "há " + ago + " min" : "há " + Math.round(ago / 60) + " h") : ""}.</p>}
+      <div className="inline-form">
+        <button className="btn primary" onClick={connect} disabled={!!busy}>{busy || (p.on ? "Atualizar agora" : "Ligar ao Health Connect")}</button>
+        {p.on && <button className="btn ghost" onClick={openHealthSettings}>Permissões</button>}
+        {p.on && <button className="btn ghost" onClick={() => { setHealthPrefs({ on: false }); setP(healthPrefs()) }}>Desligar</button>}
+      </div>
+      <details className="guide">
+        <summary>Relógio Amazfit (Zepp)</summary>
+        <p>Na app Zepp: Perfil, Adicionar contas, Health Connect, e ativa Sono, Passos e Peso. Depois toca em Ligar aqui.</p>
+      </details>
+    </Card>
   );
 }
 
@@ -274,6 +318,7 @@ export function Settings({ onSignOut, account }) {
       <Fold title="Orçamento" hint={((draft.budget || []).length) + " categorias"}><Budget c={draft} set={set} /></Fold>
       <Fold title="Plano de treino" hint={((draft.workoutPlan || []).length) + " dias"}><TrainingPlan c={draft} set={set} /></Fold>
       <Fold title="Projetos das tarefas" hint={((draft.projects || []).length || "sem") + " projetos"}><Card title="Tarefas"><ListField label="Projetos" value={draft.projects} onChange={v => set("projects", v)} /></Card></Fold>
+      <Watch />
       <Calendars />
       <Notifications c={draft} set={set} />
       <AndroidApp account={account} />

@@ -129,6 +129,10 @@ function ExerciseChart() {
 
 export function Health() {
   const d = useData();
+  const tkS = todayKey();
+  const lastWeek = (d.steps || []).filter(x => x.date < tkS && x.date >= shiftDay(tkS, -7));
+  const stepsAvg = lastWeek.length ? lastWeek.reduce((a, x) => a + (Number(x.steps) || 0), 0) / lastWeek.length : null;
+  const stepsToday = ((d.steps || []).find(x => x.date === tkS) || {}).steps ?? null;
   const [month, setMonth] = useState(currentMonthKey());
   const [tab, setTab] = useState("treino");
   const cur = useLatestWeight();
@@ -149,6 +153,7 @@ export function Health() {
         <Tile label="Variação ~30 dias" tone={delta == null ? "" : delta <= 0 ? "good" : "bad"} value={delta == null ? "–" : (delta > 0 ? "+" : "") + num1(delta) + " kg"} />
         <Tile label={"Treinos em " + monthName(month)} tone="good" value={monthWo.length} sub={monthWo.length ? num0(monthWo.reduce((a, w) => a + volume(w), 0)) + " kg movidos" : null} />
         <Tile label="Sono médio" tone="calm" value={avgSleep == null ? "–" : num1(avgSleep) + " h"} sub={monthSleep.length ? monthSleep.length + " noites" : null} />
+        {stepsAvg != null && <Tile label="Passos por dia" tone={stepsAvg >= 8000 ? "good" : ""} value={num0(stepsAvg)} sub={"média de 7 dias" + (stepsToday != null ? ", hoje " + num0(stepsToday) : "")} />}
       </div>
       <Chips label="Secção" value={tab} onChange={setTab} options={[["treino", "Treino"], ["peso", "Peso"], ["sono", "Sono"]]} />
       {tab === "treino" && (

@@ -178,6 +178,16 @@ function Calendars() {
         </ol>
       </details>
       <details className="guide">
+        <summary>Link de subscrição (configuração única, gratuita)</summary>
+        <ol>
+          <li>Cria uma conta gratuita em dash.cloudflare.com.</li>
+          <li>Em Workers e Pages, cria um Worker chamado goodlife-feed e cola o código do ficheiro worker/feed.js do repositório. Publica.</li>
+          <li>Copia o endereço do Worker (termina em workers.dev) e, no GitHub, em Settings, Secrets and variables, Actions, Variables, cria FEED_URL com esse endereço.</li>
+          <li>Publica as regras novas do Firestore (o envio automático do Firebase faz isso).</li>
+          <li>Na Agenda, toca em Criar link e cola-o no Google Calendar em Outros calendários, A partir de URL.</li>
+        </ol>
+      </details>
+      <details className="guide">
         <summary>Outlook no computador (configuração única)</summary>
         <ol>
           <li>Em entra.microsoft.com (precisa de uma conta Azure gratuita), Registos de aplicações, cria um registo novo: contas pessoais e de organizações.</li>

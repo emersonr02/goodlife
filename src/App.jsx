@@ -25,6 +25,7 @@ import { dueDirectDebits } from "./lib/bills.js";
 import { autoHealth } from "./native/health.js";
 import { updateWidget } from "./native/widget.js";
 import { collectPayments } from "./native/bankWatch.js";
+import { publishFeed } from "./data/calendarFeed.js";
 import { onNotificationAction } from "./native/bridge.js";
 import { handleNotificationAction } from "./native/notifActions.js";
 import { useToast } from "./ui/Toast.jsx";
@@ -104,6 +105,12 @@ function Shell({ onSignOut, account }) {
     window.addEventListener("goodlife-quick", on);
     return () => window.removeEventListener("goodlife-quick", on);
   }, []);
+  // the calendar link follows the routine, payments, tasks and commitments (a few seconds after a change)
+  useEffect(() => {
+    if (!data.loaded || !data.config || !data.config.feedToken) return;
+    const t = setTimeout(() => publishFeed(dataRef.current), 4000);
+    return () => clearTimeout(t);
+  }, [data.loaded, data.config, data.routine, data.tasks, data.events]);
   // the widget shows today's allowance and the next thing on the plan
   useEffect(() => { updateWidget(data) }, [data.loaded, data.tx, data.config, data.routine, data.events, data.workouts]);
   const [lastScreen, setLastScreen] = useState("hoje");

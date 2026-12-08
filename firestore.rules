@@ -5,6 +5,15 @@ service cloud.firestore {
     match /users/{uid}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
+    // Calendar feed: a private .ics, readable by whoever has its long random id (the link),
+    // written only by its owner. It holds the routine, payments and tasks, nothing else.
+    match /calendarFeeds/{token} {
+      allow get: if token.size() >= 24;
+      allow list: if false;
+      allow create, update: if request.auth != null && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(["uid", "ics", "updatedAt"]) && request.resource.data.ics.size() < 900000;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
     match /{document=**} {
       allow read, write: if false;
     }

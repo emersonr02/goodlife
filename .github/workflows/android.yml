@@ -23,6 +23,8 @@ jobs:
       - run: npm test
       - name: Build web app
         run: npm run build
+        env:
+          VITE_FEED_URL: ${{ vars.FEED_URL }}
       - run: npx cap sync android
       # Until the release key is set, keep one debug key across builds so each new APK
       # installs over the previous one instead of asking to uninstall it first.

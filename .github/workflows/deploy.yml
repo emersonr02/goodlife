@@ -22,6 +22,7 @@ jobs:
         run: npm run build
         env:
           VITE_MS_CLIENT_ID: ${{ vars.MS_CLIENT_ID }}
+          VITE_FEED_URL: ${{ vars.FEED_URL }}
       - name: Deploy hosting and Firestore rules
         if: ${{ env.HAS_SA == 'true' }}
         run: |

@@ -75,5 +75,10 @@ export function createDb(firestore, uid) {
     });
   }
 
-  return { doc: docRef, collection: colRef };
+  // Outside the user's subtree: only the calendar feed (see firestore.rules).
+  const feed = token => ({
+    set: data => setDoc(doc(firestore, "calendarFeeds/" + token), { ...data, uid }),
+    delete: () => deleteDoc(doc(firestore, "calendarFeeds/" + token))
+  });
+  return { doc: docRef, collection: colRef, feed };
 }

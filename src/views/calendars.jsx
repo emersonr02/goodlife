@@ -8,6 +8,7 @@ import { DEVICE, GOOGLE, OUTLOOK, syncDevice, syncGoogle, syncOutlook, syncSourc
 import { deviceCalendarSupported, devicePrefs, setDevicePrefs, askCalendarAccess, deviceCalendars, publishPlan } from "../native/deviceCalendar.js";
 import { googleAccount } from "../data/googleCalendar.js";
 import { outlookConfigured, forgetOutlook } from "../data/outlookCalendar.js";
+import { feedConfigured, feedUrl, webcalUrl, newToken, publishFeed, stopFeed } from "../data/calendarFeed.js";
 
 const when = iso => { if (!iso) return ""; const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000); return m < 1 ? "agora mesmo" : m < 60 ? "há " + m + " min" : "há " + Math.round(m / 60) + " h" };
 const result = (name, p) => name + ": " + (p.total === 0 ? "sem eventos nos próximos 3 meses." : p.total + " eventos" + (p.put.length || p.del.length ? ", " + (p.put.length + p.del.length) + " alterações." : ", tudo igual."));
@@ -43,6 +44,32 @@ function DevicePicker({ open, onClose, onSaved }) {
       )}
       <button type="button" className="btn primary lg" style={{ marginTop: 14 }} onClick={() => { setDevicePrefs({ ids }); onSaved() }}>Guardar</button>
     </Sheet>
+  );
+}
+
+/** A link any calendar app can subscribe to: routine, payments, tasks and commitments. */
+function FeedRow() {
+  const d = useData();
+  const toast = useToast();
+  const token = d.config && d.config.feedToken;
+  const can = !!(d.db && d.db.feed);
+  const status = !can ? "Disponível quando usas a GoodLife com conta (não no modo de teste)" : !feedConfigured() ? "Precisa de uma configuração única (vê o guia em Ajustes)" : token ? "Ativo: o calendário atualiza-o sozinho, de poucas em poucas horas" : "Para o Google Calendar, Outlook ou iPhone verem a GoodLife sempre atualizada";
+  async function on() {
+    const t = newToken();
+    if (!(await d.patch("config/main", { feedToken: t }))) return;
+    const ok = await publishFeed({ ...d, config: { ...d.config, feedToken: t } });
+    toast(ok ? "Link criado. Copia-o para o teu calendário." : "Não foi possível criar o link. Tenta de novo.");
+  }
+  async function copy() { try { await navigator.clipboard.writeText(feedUrl(token)); toast("Link copiado.") } catch (_) { toast(feedUrl(token)) } }
+  return (
+    <div className="cal-row">
+      <span className="cal-ico"><Ico name="connect" size={22} /></span>
+      <span className="cal-name"><b>Link de subscrição</b><span>{status}</span>{token && feedConfigured() && <span className="feed-url">{feedUrl(token)}</span>}</span>
+      <span className="cal-actions">
+        {can && feedConfigured() && !token && <button type="button" className="btn small" onClick={on}>Criar link</button>}
+        {token && feedConfigured() && <><button type="button" className="btn small" onClick={copy}>Copiar</button><a className="btn ghost small" href={webcalUrl(token)}>Abrir no calendário</a><button type="button" className="btn ghost small" onClick={async () => { if (await stopFeed(d)) toast("Link desligado. Quem o tinha deixa de ver atualizações.") }}>Desligar</button></>}
+      </span>
+    </div>
   );
 }
 
@@ -112,6 +139,7 @@ export function CalendarLinks({ onBusy }) {
           {prefs.publish && <button type="button" className="btn ghost small" onClick={() => { setDevicePrefs({ publish: false }); setPrefs(devicePrefs()); toast("Deixa de atualizar. Os eventos já criados ficam no calendário GoodLife.") }}>Parar</button>}
         </Row>
       )}
+      <FeedRow />
       {native && <p className="muted small">Para veres o Outlook aqui, na app Outlook ativa Definições, a tua conta, Sincronizar calendários.</p>}
       {native && <DevicePicker key={String(picking)} open={picking} onClose={() => setPicking(false)} onSaved={() => { setPicking(false); device() }} />}
     </div>

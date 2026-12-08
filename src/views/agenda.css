@@ -80,3 +80,4 @@
   .cal-ico{grid-row:auto}
   .cal-actions{grid-column:auto}
 }
+.feed-url{font-size:12px!important;word-break:break-all;color:var(--ink-2)!important;margin-top:2px}

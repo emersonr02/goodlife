@@ -44,7 +44,8 @@
 .tl-row.free{min-height:40px;padding-top:6px;padding-bottom:6px;color:var(--muted);background:repeating-linear-gradient(-45deg,transparent 0 7px,var(--panel) 7px 8px);border-radius:12px}
 .tl-row.free .what{font-weight:550;color:var(--muted)}
 .tl-row.free .t{color:var(--muted);font-weight:600}
-.tl-row.past{opacity:.5}
+.tl-row.past .t,.tl-row.past .what,.tl-row.past .what > span{color:var(--muted)}
+.tl-row.past{box-shadow:none}
 .tl-row.now .t{color:var(--alert-ink)}
 .tl-row.now.block{background:var(--panel)}
 .tl-edge{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center;color:var(--muted);font-size:13.5px;font-weight:600;padding:2px 0}

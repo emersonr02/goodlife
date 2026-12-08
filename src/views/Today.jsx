@@ -150,7 +150,7 @@ function AgendaList({ agenda, hm }) {
           const past = i.endMin <= cur;
           const isNow = i.startMin <= cur && cur < i.endMin;
           return (
-            <div key={i.kind + i.id} className={"ag-row" + (isNow ? " now" : "")} style={past ? { opacity: .55 } : undefined}>
+            <div key={i.kind + i.id} className={"ag-row" + (isNow ? " now" : "") + (past ? " past" : "")}>
               <span className="t num">{i.start}<span>{isNow ? "agora" : "até " + i.end}</span></span>
               <span className="ttl">{i.title}<span>{[i.location, i.kind === "task" ? "Tarefa" : i.sourceId === "goodlife" ? "" : i.calendar || i.sourceName].filter(Boolean).join(", ")}</span></span>
               <span className="src"><Ico name={i.kind === "task" ? "tasks" : "event"} size={18} /></span>

@@ -288,3 +288,10 @@
 .setup-invite .invite-later:hover{background:rgba(255,255,255,.12)}
 .setup-invite .btn.invite-later{background:transparent;color:var(--on-ink);border:1.5px solid rgba(255,255,255,.35)}
 .setup-invite .btn.invite-later:hover{background:rgba(255,255,255,.1)}
+/* in dark mode the inverted invite would be a white block: keep it dark, set apart by a ring */
+@media (prefers-color-scheme: dark){
+  .setup-invite{background:var(--panel);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--money)}
+  .setup-invite .btn{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .setup-invite .btn.invite-later{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+}
+.ag-row.past .t,.ag-row.past .ttl,.ag-row.past .ttl span{color:var(--muted)}

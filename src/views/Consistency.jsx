@@ -53,7 +53,7 @@ export function Consistency() {
           {target && <Bar label="Dias dentro da meta de calorias" sub={"(dos " + fDays + " registados)"} right={fGood + "/" + fDays} value={fGood} max={fDays} tone={toneOf(fGood, fDays)} />}
         </div>
       </Card>
-      <div className="gridwrap">
+      <div className="gridwrap" tabIndex={0} role="region" aria-label="Tabela (desliza para ver tudo)">
         <table className="hg">
           <thead><tr><th style={{ textAlign: "left", paddingLeft: 10 }}>Dia</th><th>Treino</th><th>Sono</th><th>Calorias</th><th>Gastos</th></tr></thead>
           <tbody>

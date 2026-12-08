@@ -38,7 +38,7 @@ export function Year() {
         <Tile label="Terminados (livros, jogos…)" tone="warn" value={done} />
       </div>
       <Card title="Mês a mês">
-        <div className="gridwrap plain">
+        <div className="gridwrap plain" tabIndex={0} role="region" aria-label="Tabela do ano (desliza para ver tudo)">
           <table className="yt">
             <thead><tr><th>Mês</th><th>Entradas</th><th>Saídas</th><th>Investido</th><th>Sobra</th><th>Treinos</th><th>Sono</th><th>Peso</th><th>kcal/dia</th><th>Terminados</th></tr></thead>
             <tbody>

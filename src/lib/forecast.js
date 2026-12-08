@@ -1,5 +1,5 @@
 // Month forecast and payment reminders: what is still to pay, what should be left at the end.
-import { daysIn, pad, todayKey } from "./dates.js";
+import { daysIn, pad, todayKey, moneyCycle } from "./dates.js";
 import { budgetAmount, debtStatus, fixedCats } from "./finance.js";
 import { round2 } from "./format.js";
 
@@ -62,20 +62,22 @@ export function expectedIncome(config, month) {
 }
 
 /**
- * End-of-month forecast.
+ * Forecast to the end of the money cycle (salary to salary, or the calendar month).
  * Variable spending is projected with a blend of the real daily rate and the budgeted one,
- * trusting the real rate more as the month goes on (day 3 says little, day 25 says a lot).
+ * trusting the real rate more as the cycle goes on (day 3 says little, day 25 says a lot).
  * With the debts, the line of a debt already paid off is no longer counted as still to pay.
  */
 export function monthForecast(config, tx, today = todayKey(), debts = []) {
   const cfg = config || {};
-  const month = today.slice(0, 7);
-  const day = Number(today.slice(8, 10));
-  const dim = daysIn(month);
-  const monthTx = tx.filter(t => t.month === month);
+  const cycle = moneyCycle(cfg, today);
+  const month = cycle.startMonth;
+  const day = cycle.day;
+  const dim = cycle.days;
+  const monthTx = tx.filter(t => t.date >= cycle.start && t.date <= cycle.end);
   const fixed = fixedCats(cfg);
   const budget = (cfg.budget || []).filter(b => !b.fixed || !paidOff(b, debts, tx));
 
+  // the salary that opens the cycle (and the extras paid with it)
   const inc = expectedIncome(cfg, month);
   const received = sum(monthTx.filter(t => t.type === "in"), t => t.amount);
   const income = Math.max(inc.total, received);
@@ -99,7 +101,7 @@ export function monthForecast(config, tx, today = todayKey(), debts = []) {
   const savingsTarget = Number(cfg.savingsTarget) || 0;
   const status = free < 0 ? "over" : free < savingsTarget ? "tight" : "ok";
   return {
-    month, day, dim,
+    month, day, dim, cycle,
     income: round2(income), incomeExpected: round2(inc.total), incomeReceived: round2(received), extras: inc.extras,
     fixedTotal: round2(fixedTotal), fixedPaid: round2(fixedPaid), fixedLeft: round2(fixedLeft), fixedLeftLines,
     varBudget: round2(varBudget), varSpent: round2(varSpent), varProjected,

@@ -5,7 +5,7 @@ import { useToast } from "../ui/Toast.jsx";
 import { Bar, Card, DeleteButton, Empty, Field, MonthNav, NumInput, PageHead, Pill, Sheet, Tile } from "../ui/kit.jsx";
 import { TxForm } from "./forms.jsx";
 import { TYPE_LABEL, budgetAmount, budgetClass, debtStatus, missingFixed, sums, wishSaved } from "../lib/finance.js";
-import { currentMonthKey, daysIn, fmtDate, monthLabel, monthName, shiftMonth, todayKey, pad } from "../lib/dates.js";
+import { currentMonthKey, daysIn, fmtDate, fmtShort, monthLabel, monthName, shiftMonth, todayKey, pad } from "../lib/dates.js";
 import { money, round2, toNum, pct } from "../lib/format.js";
 import { monthForecast, duePayments, paymentTx } from "../lib/forecast.js";
 import { Ico } from "../ui/icons.jsx";
@@ -91,7 +91,8 @@ function ForecastCard({ month }) {
   ];
   return (
     <section className="card tone-money">
-      <div className="card-head"><h2>Previsão para o fim de {monthName(month)}</h2><a className="small" href="#configurar/dinheiro">Refazer o orçamento</a></div>
+      <div className="card-head"><h2>{f.cycle && f.cycle.salary ? "Previsão até " + fmtShort(f.cycle.end) : "Previsão para o fim de " + monthName(month)}</h2><a className="small" href="#configurar/dinheiro">Refazer o orçamento</a></div>
+      {f.cycle && f.cycle.salary && <p className="muted small" style={{ margin: "-4px 0 0" }}>Conta do salário de {fmtShort(f.cycle.start)} até à véspera do próximo, dia {f.cycle.day} de {f.cycle.days}.</p>}
       <div className="spend-top">
         <div><div className="lbl muted small">{f.free >= 0 ? "Devem sobrar" : "Vão faltar"}</div><div className={"big num" + (f.free < 0 ? " bad-text" : "")} style={{ fontSize: 34 }}>{money(Math.abs(f.free))}</div></div>
         {f.savingsTarget > 0 && <div style={{ textAlign: "right" }}><div className="muted small">Poupança do mês</div><b className="num">{money(f.invested)} / {money(f.savingsTarget)}</b></div>}

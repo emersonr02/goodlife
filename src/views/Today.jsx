@@ -104,8 +104,8 @@ function SpendCard({ d, today, onQuick }) {
       <p className="spend-meta">
         {pace.varBudget > 0 ? <>Gastaste {money(pace.spent)} de {money(pace.varBudget)} em gastos variáveis. </> : null}
         {f.incomeExpected > 0 && (f.status === "over"
-          ? <>A este ritmo o mês fecha <b className="bad-text">{money(f.free)}</b>.</>
-          : <>Previsão para o fim do mês: sobram <b>{money(f.free)}</b>{f.savingsTarget ? " antes da poupança de " + money(f.savingsTarget) : ""}.</>)}
+          ? <>A este ritmo {f.cycle && f.cycle.salary ? "chegas ao salário com" : "o mês fecha"} <b className="bad-text">{money(f.free)}</b>.</>
+          : <>{f.cycle && f.cycle.salary ? "Até ao próximo salário (" + fmtShort(shiftDay(f.cycle.end, 1)) + ")" : "Previsão para o fim do mês"}: sobram <b>{money(f.free)}</b>{f.savingsTarget ? " antes da poupança de " + money(f.savingsTarget) : ""}.</>)}
       </p>
     </div>
   );

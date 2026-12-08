@@ -171,6 +171,8 @@ function Budget({ c, set }) {
           <Field label="Salário líquido (€)"><NumInput step="0.01" min="0" value={c.monthlyIncome} onChange={v => set("monthlyIncome", v)} /></Field>
           <Field label="Meta mensal de poupança e investimento (€)"><NumInput step="0.01" min="0" value={c.savingsTarget} onChange={v => set("savingsTarget", v)} /></Field>
           <Field label="Pessoas a dividir as despesas da casa"><NumInput step="1" min="1" max="10" value={c.householdSplit} onChange={v => set("householdSplit", v)} /></Field>
+          <Field label="Dia do salário"><NumInput step="1" min="1" max="31" value={c.salaryDay} onChange={v => set("salaryDay", v)} /></Field>
+          <Field label="O mês das contas começa"><select value={c.cycleStart || "salary"} onChange={e => set("cycleStart", e.target.value)}><option value="salary">No dia do salário</option><option value="month">No dia 1</option></select></Field>
         </div>
         <div className={"sumline " + (rest >= 0 ? "good" : "bad")}>Gastos previstos <strong className="num">{money(spend)}</strong> + meta <strong className="num">{money(tgt)}</strong> = <strong className="num">{money(spend + tgt)}</strong> de {money(inc)}. {rest >= 0 ? "Ficam " + money(rest) + " por atribuir." : "Faltam " + money(-rest) + ": corta numa categoria ou baixa a meta."}</div>
       </Card>
@@ -233,6 +235,7 @@ function TrainingPlan({ c, set }) {
 function clean(c) {
   const sp = Math.max(1, Math.round(toNum(c.householdSplit) || 1));
   const out = { ...c, householdSplit: sp, monthlyIncome: round2(toNum(c.monthlyIncome)), savingsTarget: round2(toNum(c.savingsTarget)) };
+  if (c.salaryDay !== undefined && c.salaryDay !== "") out.salaryDay = Math.min(31, Math.max(1, Math.round(toNum(c.salaryDay)) || 1));
   // Lines, plan days and the profile keep every field they had (area, ids, rest times,
   // goal, pace…); only the edited numbers are normalised.
   out.budget = (c.budget || []).filter(b => String(b.cat || "").trim()).map(b => {

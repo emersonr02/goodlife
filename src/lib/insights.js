@@ -1,6 +1,6 @@
 // Coaching layer: reads the records and returns short, actionable observations, plus the
 // four daily rings shown on Hoje. Pure functions, so they are easy to test and cheap to run.
-import { daysIn, parseDay, shiftDay, todayKey } from "./dates.js";
+import { daysIn, parseDay, shiftDay, todayKey, moneyCycle } from "./dates.js";
 import { budgetAmount, fixedCats } from "./finance.js";
 import { dailyTargets, totals } from "./nutrition.js";
 import { workoutKcal } from "./training.js";
@@ -12,17 +12,17 @@ const latestWeight = (weights, onOrBefore) => weights.filter(w => !onOrBefore ||
 
 /** Variable budget for the month and how much of it is left per remaining day. */
 export function moneyPace(config, tx, today = todayKey()) {
-  const month = today.slice(0, 7);
+  const cycle = moneyCycle(config, today);
   const fixed = fixedCats(config);
   const varBudget = sum(((config && config.budget) || []).filter(b => !b.fixed), budgetAmount);
-  const monthVar = tx.filter(t => t.month === month && t.type === "out" && !fixed.has(t.category));
+  const monthVar = tx.filter(t => t.date >= cycle.start && t.date <= cycle.end && t.type === "out" && !fixed.has(t.category));
   const spent = sum(monthVar, t => t.amount);
   const spentToday = sum(monthVar.filter(t => t.date === today), t => t.amount);
-  const day = Number(today.slice(8, 10)), dim = daysIn(month);
+  const day = cycle.day, dim = cycle.days;
   const spentBefore = spent - spentToday;
   const dailyAllowance = Math.max(0, (varBudget - spentBefore) / (dim - day + 1));
   const projected = day > 0 ? (spent / day) * dim : spent;
-  return { varBudget, spent, spentToday, dailyAllowance, projected, day, dim };
+  return { varBudget, spent, spentToday, dailyAllowance, projected, day, dim, cycle };
 }
 
 /** The four rings on Hoje, each 0..1 with a label. */

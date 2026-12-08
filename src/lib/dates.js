@@ -62,3 +62,27 @@ export function ageFrom(birthDate, ref = new Date()) {
   if (ref.getMonth() < b.getMonth() || (ref.getMonth() === b.getMonth() && ref.getDate() < bDay)) a--;
   return a;
 }
+
+/**
+ * The money cycle that contains `today`. With a salary day (and `cycleStart` not "month") it runs
+ * from one pay day to the day before the next, because that is the money that pays the month:
+ * salary on the 25th gives 25 Nov to 24 Dec. Otherwise it is the calendar month.
+ * { start, end, day (1-based day of the cycle), days, startMonth, salary }
+ */
+export function moneyCycle(config, today = todayKey()) {
+  const sd = Number(config && config.salaryDay) || 0;
+  const bySalary = sd > 1 && (config.cycleStart || "salary") === "salary";
+  const y = Number(today.slice(0, 4)), m = Number(today.slice(5, 7)), dd = Number(today.slice(8, 10));
+  const at = (yy, mm) => { const k = yy + "-" + String(mm).padStart(2, "0"); return k + "-" + String(Math.min(sd, daysIn(k))).padStart(2, "0") };
+  let start, end;
+  if (!bySalary) {
+    const mk = today.slice(0, 7);
+    start = mk + "-01"; end = mk + "-" + String(daysIn(mk)).padStart(2, "0");
+  } else {
+    const thisPay = at(y, m);
+    if (today >= thisPay) { start = thisPay; end = shiftDay(m === 12 ? at(y + 1, 1) : at(y, m + 1), -1) }
+    else { start = m === 1 ? at(y - 1, 12) : at(y, m - 1); end = shiftDay(thisPay, -1) }
+  }
+  const days = daysBetween(start, end) + 1;
+  return { start, end, day: daysBetween(start, today) + 1, days, startMonth: start.slice(0, 7), salary: bySalary };
+}

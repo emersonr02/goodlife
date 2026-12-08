@@ -46,7 +46,8 @@ test("month forecast with the extra payments of December", () => {
   assert.equal(expectedIncome(CONFIG, "2026-12").total, 3000);
   assert.equal(expectedIncome(CONFIG, "2027-01").total, 1500);
   const tx = [out("2026-12-02", "Alimentação", 60), out("2026-12-09", "Lazer (jogos, filmes, livros, saídas)", 40), out("2026-12-10", "Prestação em reais", 85)];
-  const f = monthForecast(CONFIG, tx, "2026-12-15");
+  const CAL = { ...CONFIG, cycleStart: "month" };
+  const f = monthForecast(CAL, tx, "2026-12-15");
   assert.equal(f.income, 3000);
   assert.equal(f.varSpent, 100);
   // 100 € in 15 days on a 310 € budget: the blend of real and budgeted pace lands near 234 €.
@@ -54,8 +55,22 @@ test("month forecast with the extra payments of December", () => {
   assert.equal(f.fixedPaid, 85);
   assert.equal(f.fixedLeft, 90 + 150 + 450 + 12.99);
   assert.equal(f.status, "ok");
-  const tight = monthForecast({ ...CONFIG, extraIncome: [], monthlyIncome: 900 }, tx, "2027-01-15");
+  const tight = monthForecast({ ...CAL, extraIncome: [], monthlyIncome: 900 }, tx, "2027-01-15");
   assert.equal(tight.status, "tight");
+});
+
+test("money cycle from salary to salary", async () => {
+  const { moneyCycle } = await import("../src/lib/dates.js");
+  assert.deepEqual(moneyCycle({ salaryDay: 25 }, "2026-12-08"), { start: "2026-11-25", end: "2026-12-24", day: 14, days: 30, startMonth: "2026-11", salary: true });
+  assert.equal(moneyCycle({ salaryDay: 25 }, "2026-12-25").end, "2027-01-24");
+  assert.equal(moneyCycle({ salaryDay: 31 }, "2027-02-28").start, "2027-02-28");
+  assert.equal(moneyCycle({ salaryDay: 25, cycleStart: "month" }, "2026-12-08").start, "2026-12-01");
+  // Before the salary day, the November salary is already counted and spending since the 25th too.
+  const tx = [{ type: "in", date: "2026-11-25", month: "2026-11", category: "Salário", amount: 1500 }, out("2026-11-28", "Alimentação", 50)];
+  const f = monthForecast(CONFIG, tx, "2026-12-08");
+  assert.equal(f.incomeReceived, 1500);
+  assert.equal(f.varSpent, 50);
+  assert.equal(f.cycle.end, "2026-12-24");
 });
 
 test("workout mode: session, sets, summary and records", () => {

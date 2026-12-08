@@ -22,7 +22,20 @@ export async function initNative() {
   });
   const { LocalNotifications } = await import("@capacitor/local-notifications");
   LocalNotifications.addListener("localNotificationActionPerformed", e => {
-    const hash = e.notification && e.notification.extra && e.notification.extra.hash;
-    if (hash) location.hash = hash;
+    const extra = (e.notification && e.notification.extra) || {};
+    if (e.actionId && e.actionId !== "tap") { emitAction({ actionId: e.actionId, input: e.inputValue || "", extra }); return }
+    if (extra.hash) location.hash = extra.hash;
   });
+}
+
+/* ---------- buttons on notifications ("Paguei", "Não gastei nada"…) ----------
+   A button can be pressed before the app has its data (cold start), so actions wait in a
+   queue until the shell registers its handler. */
+const queue = [];
+let handler = null;
+function emitAction(a) { if (handler) handler(a); else queue.push(a) }
+export function onNotificationAction(fn) {
+  handler = fn;
+  while (queue.length) fn(queue.shift());
+  return () => { if (handler === fn) handler = null };
 }

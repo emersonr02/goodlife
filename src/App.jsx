@@ -23,6 +23,9 @@ import { Agenda } from "./views/Agenda.jsx";
 import { autoSync } from "./data/calendarSources.js";
 import { dueDirectDebits } from "./lib/bills.js";
 import { autoHealth } from "./native/health.js";
+import { onNotificationAction } from "./native/bridge.js";
+import { handleNotificationAction } from "./native/notifActions.js";
+import { useToast } from "./ui/Toast.jsx";
 import { CloseDay } from "./views/CloseDay.jsx";
 
 /* Every screen, its hash and where it shows in the navigation. */
@@ -72,6 +75,14 @@ function Shell({ onSignOut, account }) {
   const dataRef = useRef(data);
   dataRef.current = data;
   useEffect(() => { if (data.loaded) { autoSync(data); autoHealth(data) } }, [data.loaded]);
+  // Buttons pressed on notifications ("Paguei", "Gastei…") are handled once the data is in.
+  const shellToast = useToast();
+  useEffect(() => {
+    if (!data.loaded || !data.ready) return;
+    return onNotificationAction(async a => {
+      try { const msg = await handleNotificationAction(dataRef.current, a); if (msg) shellToast(msg) } catch (_) { shellToast("Não foi possível guardar a resposta da notificação.") }
+    });
+  }, [data.loaded, data.ready]);
   // Direct debits whose day has come are recorded once (fixed ids, so never twice).
   useEffect(() => {
     if (!data.loaded || !data.ready || !data.config) return;

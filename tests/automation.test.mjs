@@ -251,3 +251,23 @@ test("progression: steps by exercise, deload after a stall, light day, assumed w
   assert.equal(readiness([{ date: "2027-01-12", hours: 7.5 }], "2027-01-12").light, false);
   assert.equal(readiness([], "2027-01-12"), null);
 });
+
+test("notification buttons: Paguei, Não gastei nada, Gastei…, peso, tarefa feita", async () => {
+  const { handleNotificationAction } = await import("../src/native/notifActions.js");
+  const { todayKey } = await import("../src/lib/dates.js");
+  const tk = todayKey();
+  const writes = [];
+  const d = {
+    config: { budget: [{ cat: "Renda", amount: 500, fixed: true, payDay: Number(tk.slice(8)) }, { cat: "Alimentação", amount: 200 }] },
+    tx: [{ type: "out", date: "2026-01-02", category: "Alimentação", amount: 10, note: "almoço" }], debts: [], closures: [],
+    tasks: [{ id: "t1", title: "Ligar ao banco", due: tk, repeat: "none", done: false }],
+    add: async (c, x) => { writes.push([c, x]); return "id" }, save: async (p, x) => { writes.push([p, x]); return true }, patch: async (p, x) => { writes.push([p, x]); return true }
+  };
+  assert.match(await handleNotificationAction(d, { actionId: "paid", extra: { bill: "Renda" } }), /Renda: 500,00/);
+  assert.match(await handleNotificationAction(d, { actionId: "nospend", extra: {} }), /sem gastos/);
+  assert.match(await handleNotificationAction(d, { actionId: "spend", input: "12,5 almoço", extra: {} }), /Alimentação/);
+  assert.match(await handleNotificationAction(d, { actionId: "weigh", input: "78,4", extra: {} }), /78,4 kg/);
+  assert.match(await handleNotificationAction(d, { actionId: "taskdone", extra: { task: "t1" } }), /Ligar ao banco/);
+  assert.deepEqual(writes.map(w => w[0].split("/")[0]), ["transactions", "closures", "transactions", "weights", "tasks"]);
+  assert.equal(writes[2][1].amount, 12.5);
+});

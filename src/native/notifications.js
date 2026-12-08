@@ -50,8 +50,11 @@ export function buildNotifications(config, tasks, now = new Date(), routine = nu
   const prefs = notificationPrefs(config);
   const anchors = dayAnchors(config, routine);
   const list = [];
-  const add = (id, title, body, schedule, hash) => list.push({ id, title, body, schedule: { ...schedule, allowWhileIdle: true }, extra: { hash }, smallIcon: "ic_stat_goodlife" });
-  if (prefs.expenses) add(1, "Gastos de hoje", "Registaste o que gastaste hoje? Leva 10 segundos.", { on: { hour: 21, minute: 0 } }, "financas");
+  const add = (id, title, body, schedule, hash, action) => list.push({
+    id, title, body, schedule: { ...schedule, allowWhileIdle: true }, extra: { hash, ...(action ? action.data : {}) }, smallIcon: "ic_stat_goodlife",
+    ...(action ? { actionTypeId: action.type } : {})
+  });
+  if (prefs.expenses) add(1, "Gastos de hoje", "Registaste o que gastaste hoje? Responde aqui mesmo.", { on: { hour: 21, minute: 0 } }, "financas", { type: "SPEND" });
   if (prefs.review) add(2, "Revisão da semana", "Vê como correu a semana e escolhe o foco da próxima.", { on: { weekday: SUNDAY, hour: 20, minute: 0 } }, "semana");
   if (prefs.monthStart) add(3, "Novo mês", "Regista o salário e lança os gastos fixos.", { on: { day: 1, hour: 9, minute: 30 } }, "hoje");
   if (prefs.meals) {
@@ -62,7 +65,7 @@ export function buildNotifications(config, tasks, now = new Date(), routine = nu
     add(6, "Hora de abrandar", "Deitas-te às " + anchors.bed + ". Pousa o telemóvel e prepara o dia de amanhã.", { on: at(toMin(anchors.bed) - 30) }, "hoje");
   }
   if (prefs.weighIn && anchors.wake) {
-    add(7, "Pesagem da semana", "Em jejum, antes do pequeno-almoço. Regista na GoodLife.", { on: { weekday: 2, ...at(toMin(anchors.wake) + 10) } }, "hoje");
+    add(7, "Pesagem da semana", "Em jejum, antes do pequeno-almoço. Escreve o peso aqui mesmo.", { on: { weekday: 2, ...at(toMin(anchors.wake) + 10) } }, "hoje", { type: "WEIGH" });
   }
   if (prefs.workout && (config && config.workoutPlan || []).length) {
     const time = anchors.gym ? toMin(anchors.gym) - 15 : 17 * 60 + 45;
@@ -74,12 +77,13 @@ export function buildNotifications(config, tasks, now = new Date(), routine = nu
     ((config && config.budget) || []).filter(b => b.fixed && b.payDay && !b.auto).forEach((b, i) => {
       const pd = Number(b.payDay);
       const body = money(budgetAmount(b)) + ". Depois de pagar, toca em Paguei no Hoje.";
-      if (pd <= 28) { add(100 + i, "Pagamento hoje: " + b.cat, body, { on: { day: pd, hour: 9, minute: 0 } }, "hoje"); return }
+      const pay = { type: "PAY", data: { bill: b.cat } };
+      if (pd <= 28) { add(100 + i, "Pagamento hoje: " + b.cat, body, { on: { day: pd, hour: 9, minute: 0 } }, "hoje", pay); return }
       // Days 29 to 31 do not exist every month: the next three dates, on the last day when shorter.
       for (let k = 0; k < 3; k++) {
         const when = new Date(now.getFullYear(), now.getMonth() + k, 1, 9, 0, 0);
         when.setDate(Math.min(pd, new Date(when.getFullYear(), when.getMonth() + 1, 0).getDate()));
-        if (when > now) add(2000 + i * 3 + k, "Pagamento hoje: " + b.cat, body, { at: when }, "hoje");
+        if (when > now) add(2000 + i * 3 + k, "Pagamento hoje: " + b.cat, body, { at: when }, "hoje", pay);
       }
     });
   }
@@ -88,13 +92,13 @@ export function buildNotifications(config, tasks, now = new Date(), routine = nu
     tasks.filter(t => !t.done && t.due && t.due <= limit && !billForTask(t, config)).forEach((t, i) => {
       const at = parseDay(t.due);
       if (t.time) at.setHours(0, toMin(t.time) - 15, 0, 0); else at.setHours(9, 0, 0, 0);
-      if (at > now) add(1000 + i, "Tarefa: " + t.title, t.time ? "Às " + t.time : t.project ? "Projeto: " + t.project : "Para hoje", { at }, "tarefas");
+      if (at > now) add(1000 + i, "Tarefa: " + t.title, t.time ? "Às " + t.time : t.project ? "Projeto: " + t.project : "Para hoje", { at }, "tarefas", { type: "TASK", data: { task: t.id } });
     });
   }
   if (prefs.closeDay) {
     // every evening at the closing time of the routine
     const m = closingTime(routine, now);
-    add(40, "Fechar o dia", "Um toque para confirmar o treino, os gastos e a comida de hoje.", { on: { hour: Math.floor(m / 60), minute: m % 60 } }, "fechar");
+    add(40, "Fechar o dia", "Um toque para confirmar o treino, os gastos e a comida de hoje.", { on: { hour: Math.floor(m / 60), minute: m % 60 } }, "fechar", { type: "SPEND" });
   }
   if (prefs.brief) {
     // today's brief if the wake-up is still ahead, and tomorrow's; refreshed on every change
@@ -122,8 +126,17 @@ export function buildNotifications(config, tasks, now = new Date(), routine = nu
 }
 
 let last = "";
+/** Buttons shown on notifications; the answers are handled in src/native/notifActions.js. */
+export const ACTION_TYPES = [
+  { id: "PAY", actions: [{ id: "paid", title: "Paguei" }] },
+  { id: "SPEND", actions: [{ id: "nospend", title: "Não gastei nada" }, { id: "spend", title: "Gastei…", input: true, inputButtonTitle: "Guardar", inputPlaceholder: "12,50 almoço" }] },
+  { id: "WEIGH", actions: [{ id: "weigh", title: "Registar peso", input: true, inputButtonTitle: "Guardar", inputPlaceholder: "78,4" }] },
+  { id: "TASK", actions: [{ id: "taskdone", title: "Feita" }] }
+];
+
 export async function syncNotifications(config, tasks, routine, events, workouts) {
   if (!isNative() || !config) return;
+  try { const { LocalNotifications: LN } = await import("@capacitor/local-notifications"); await LN.registerActionTypes({ types: ACTION_TYPES }) } catch (_) { /* older Android: plain notifications */ }
   const list = buildNotifications(config, tasks, new Date(), routine, events, workouts);
   const sig = JSON.stringify(list.map(n => [n.id, n.title, n.body, n.schedule]));
   if (sig === last) return;

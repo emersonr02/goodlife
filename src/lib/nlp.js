@@ -1,3 +1,5 @@
+import { rankCategories } from "./quickLog.js";
+import { money, numH } from "./format.js";
 // Natural-language quick add in European Portuguese. One sentence in, one action out:
 //   "amanhã às 15h dentista"        -> event (task with a time) tomorrow 15:00
 //   "ligar ao banco sexta"          -> task due on Friday
@@ -192,4 +194,20 @@ export function labelDay(k, today = todayKey()) {
   const diff = Math.round((d - parseDay(today)) / 86400000);
   if (diff > 0 && diff < 7) return WEEKDAYS_LONG[d.getDay()].toLowerCase();
   return d.getDate() + " de " + MONTHS[d.getMonth()];
+}
+
+/** What will be saved, in words, with the category already chosen for money. */
+export function describe(p, d) {
+  if (!p) return null;
+  if (p.kind === "expense" || p.kind === "income") {
+    const type = p.kind === "income" ? "in" : "out";
+    const cat = rankCategories(d.tx, d.config, { note: p.note, amount: p.amount, date: p.date, type })[0];
+    return { ...p, category: cat, text: (p.kind === "income" ? "Entrada de " : "Gasto de ") + money(p.amount) + (cat ? " em " + cat : "") + (p.note ? " (" + p.note + ")" : "") + (p.date !== todayKey() ? ", " + labelDay(p.date) : "") };
+  }
+  if (p.kind === "task" || p.kind === "event") return { ...p, text: p.title + (p.due ? ", " + labelDay(p.due) : "") + (p.time ? " às " + p.time : "") + (p.minutes && p.kind === "event" ? " (" + p.minutes + " min)" : "") + (p.repeat !== "none" ? ", repete" : "") };
+  if (p.kind === "weight") return { ...p, text: "Peso de hoje: " + String(p.kg).replace(".", ",") + " kg" };
+  if (p.kind === "sleep") return { ...p, text: "Sono desta noite: " + numH(p.hours) + " h" };
+  if (p.kind === "water") return { ...p, text: "Água: +" + p.ml + " ml" };
+  if (p.kind === "food") return { ...p, text: "Procurar " + p.query + (p.grams ? " (" + p.grams + " g)" : p.count ? " (" + p.count + ")" : "") };
+  return null;
 }

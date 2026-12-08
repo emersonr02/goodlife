@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useData } from "../data/DataContext.jsx";
 import { useToast } from "../ui/Toast.jsx";
 import { Ico } from "../ui/icons.jsx";
-import { parseCommand, labelDay } from "../lib/nlp.js";
+import { parseCommand, labelDay, describe } from "../lib/nlp.js";
 import { rankCategories } from "../lib/quickLog.js";
 import { money, numH, round2 } from "../lib/format.js";
 import { todayKey } from "../lib/dates.js";
@@ -16,21 +16,6 @@ const KIND = {
 };
 const EXAMPLES = ["amanhã 15h dentista", "gastei 12 no almoço", "ligar ao banco sexta", "pesei 76,2", "dormi 7h30", "comi 2 ovos"];
 
-/** What will be saved, in words, with the category already chosen for money. */
-function describe(p, d) {
-  if (!p) return null;
-  if (p.kind === "expense" || p.kind === "income") {
-    const type = p.kind === "income" ? "in" : "out";
-    const cat = rankCategories(d.tx, d.config, { note: p.note, amount: p.amount, date: p.date, type })[0];
-    return { ...p, category: cat, text: (p.kind === "income" ? "Entrada de " : "Gasto de ") + money(p.amount) + (cat ? " em " + cat : "") + (p.note ? " (" + p.note + ")" : "") + (p.date !== todayKey() ? ", " + labelDay(p.date) : "") };
-  }
-  if (p.kind === "task" || p.kind === "event") return { ...p, text: p.title + (p.due ? ", " + labelDay(p.due) : "") + (p.time ? " às " + p.time : "") + (p.minutes && p.kind === "event" ? " (" + p.minutes + " min)" : "") + (p.repeat !== "none" ? ", repete" : "") };
-  if (p.kind === "weight") return { ...p, text: "Peso de hoje: " + String(p.kg).replace(".", ",") + " kg" };
-  if (p.kind === "sleep") return { ...p, text: "Sono desta noite: " + numH(p.hours) + " h" };
-  if (p.kind === "water") return { ...p, text: "Água: +" + p.ml + " ml" };
-  if (p.kind === "food") return { ...p, text: "Procurar " + p.query + (p.grams ? " (" + p.grams + " g)" : p.count ? " (" + p.count + ")" : "") };
-  return null;
-}
 
 export function CommandBar({ onDone, onFood, autoFocus = false }) {
   const d = useData();

@@ -2,8 +2,8 @@
   "appId": "app.goodlife.emerson",
   "appName": "GoodLife",
   "webDir": "dist",
-  "android": { "backgroundColor": "#f2f4f8" },
+  "android": { "backgroundColor": "#f1f2ee" },
   "plugins": {
-    "LocalNotifications": { "smallIcon": "ic_stat_goodlife", "iconColor": "#2f5bea" }
+    "LocalNotifications": { "smallIcon": "ic_stat_goodlife", "iconColor": "#17191e" }
   }
 }

@@ -57,7 +57,9 @@ test("workout mode: start, sets, rest, swap, reload, finish and save", async () 
   await wo.getByText("Trocado: era " + first.name).waitFor();
   assert.ok(await pressed(wo.getByRole("button", { name: "Desmarcar série 1" })));
   assert.ok(await pressed(wo.getByRole("button", { name: "Desmarcar série 2" })));
-  assert.equal(await wo.getByRole("textbox", { name: "Carga da série 3" }).inputValue(), "");
+  const load3 = wo.getByRole("textbox", { name: "Carga da série 3" });
+  for (let i = 0; i < 20 && (await load3.inputValue()) !== ""; i++) await page.waitForTimeout(100);
+  assert.equal(await load3.inputValue(), "");
 
   // ---- reload in the middle: the session comes back where it was ----
   const saved = await page.evaluate(k => JSON.parse(localStorage.getItem(k)), SESSION);

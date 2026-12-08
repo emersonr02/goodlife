@@ -13,6 +13,7 @@ import { startSession, completeSet, nextOpenSet, sessionToWorkout, newRecords } 
 import { adaptDay, alternatives } from "../../lib/program.js";
 import { EQUIPMENT, FULL_GYM, findExerciseByName, EXERCISE_BY_ID, SLOTS } from "../../catalog/exercises.js";
 import { num0, num1 } from "../../lib/format.js";
+import { scheduleRestEnd } from "../../native/notifications.js";
 
 const keyFor = uid => "goodlife-session-" + (uid || "local");
 const load = k => { try { return JSON.parse(localStorage.getItem(k) || "null") } catch (_) { return null } };
@@ -153,6 +154,11 @@ export function WorkoutMode({ arg, onClose }) {
   const baseDay = plan[dayIdx] || { name: "Treino", exercises: [] };
   const day = useMemo(() => (atHome ? adaptDay(baseDay, { equipment: homeEq, limitations: tr.limitations || [], level: tr.level }) : baseDay), [baseDay, atHome]);
   const equipment = atHome || (session && session.atHome) ? homeEq : tr.gymEquipment || FULL_GYM;
+
+  // The end of each rest also arrives as a notification, for when the screen is locked.
+  const restUntil = session && session.rest ? session.rest.until : null;
+  const curName = session && session.exercises && session.exercises[session.cur || 0] ? session.exercises[session.cur || 0].name : "";
+  useEffect(() => { scheduleRestEnd(restUntil, curName) }, [restUntil]);
 
   if (d.config === undefined && !session) return null;
   if (!plan.length && !session) {

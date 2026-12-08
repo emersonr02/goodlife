@@ -134,6 +134,23 @@ export async function syncNotifications(config, tasks, routine, events, workouts
     if (req.display !== "granted") return;
   }
   const pending = await LocalNotifications.getPending();
-  if (pending.notifications.length) await LocalNotifications.cancel({ notifications: pending.notifications.map(n => ({ id: n.id })) });
+  // the rest timer of a running workout (id 50) is not part of the daily set
+  const stale = pending.notifications.filter(n => n.id !== 50);
+  if (stale.length) await LocalNotifications.cancel({ notifications: stale.map(n => ({ id: n.id })) });
   if (list.length) await LocalNotifications.schedule({ notifications: list });
+}
+
+const REST_ID = 50;
+/**
+ * End of a rest between sets as a notification, so it is noticed with the screen locked.
+ * `until` is a timestamp; null cancels it.
+ */
+export async function scheduleRestEnd(until, next = "") {
+  if (!isNative()) return;
+  try {
+    const { LocalNotifications } = await import("@capacitor/local-notifications");
+    await LocalNotifications.cancel({ notifications: [{ id: REST_ID }] });
+    if (!until || until - Date.now() < 3000) return;
+    await LocalNotifications.schedule({ notifications: [{ id: REST_ID, title: "Descanso terminado", body: next ? "A seguir: " + next : "Próxima série.", schedule: { at: new Date(until), allowWhileIdle: true }, extra: { hash: "treinar" }, smallIcon: "ic_stat_goodlife" }] });
+  } catch (_) { /* no permission: the on-screen timer still works */ }
 }

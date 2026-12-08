@@ -465,3 +465,11 @@ details.fold .fold-body > .card{box-shadow:none;margin:0}
 .imp-main b{font-weight:650;overflow-wrap:anywhere}
 .imp-amt{font-weight:700}
 .imp-list li select{padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;font-size:14.5px}
+.wish-plan{color:var(--train-ink);font-weight:600}
+.wish-plan.behind{color:var(--alert-ink)}
+.shop{list-style:none;margin:0;padding:0;display:grid}
+.shop li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.shop li:last-child{border-bottom:0}
+.shop label{display:flex;gap:10px;align-items:center;cursor:pointer;min-width:0}
+.shop input{width:20px;height:20px;accent-color:var(--food)}
+.shop li.got span{text-decoration:line-through;color:var(--muted)}

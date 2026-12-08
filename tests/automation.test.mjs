@@ -304,3 +304,26 @@ test("statement categories from merchant names", async () => {
   assert.equal(guessCategory("Netflix.com", cats), "Subscrições");
   assert.equal(guessCategory("Loja X", cats), "");
 });
+
+test("wishlist with a date: weekly and monthly amounts, on track or not", async () => {
+  const { wishPlan } = await import("../src/lib/finance.js");
+  const w = { price: 600, monthly: 50, by: "2027-06", deposits: [{ amount: 100 }] };
+  const p = wishPlan(w, "2027-01-01");
+  assert.equal(p.remain, 500);
+  assert.equal(p.weeks, 26);
+  assert.equal(p.perWeek, 19.23);
+  assert.equal(p.onTrack, false);
+  assert.equal(wishPlan({ ...w, monthly: 110 }, "2027-01-01").onTrack, true);
+  assert.equal(wishPlan({ price: 10 }, "2027-01-01"), null);
+});
+
+test("shopping list from foods eaten on two or more days", async () => {
+  const { shoppingList } = await import("../src/lib/meals.js");
+  const log = [];
+  for (let k = 1; k <= 7; k++) { const dt = "2027-01-0" + k; log.push({ date: dt, name: "Ovos", grams: 120, count: 2 }); if (k % 2) log.push({ date: dt, name: "Frango", grams: 200 }) }
+  log.push({ date: "2027-01-03", name: "Bolo", grams: 80 });
+  const l = shoppingList(log, "2027-01-08");
+  assert.deepEqual(l.map(x => x.name), ["Ovos", "Frango"]);
+  assert.equal(l[0].count, 14);
+  assert.equal(l[1].grams, 800);
+});

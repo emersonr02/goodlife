@@ -4,7 +4,7 @@ import { useMonthTx } from "../data/hooks.js";
 import { useToast } from "../ui/Toast.jsx";
 import { Bar, Card, DeleteButton, Empty, Field, MonthNav, NumInput, PageHead, Pill, Sheet, Tile } from "../ui/kit.jsx";
 import { TxForm } from "./forms.jsx";
-import { TYPE_LABEL, budgetAmount, budgetClass, debtStatus, missingFixed, sums, wishSaved } from "../lib/finance.js";
+import { TYPE_LABEL, budgetAmount, budgetClass, debtStatus, missingFixed, sums, wishSaved, wishPlan } from "../lib/finance.js";
 import { currentMonthKey, daysIn, fmtDate, fmtShort, monthLabel, monthName, shiftMonth, todayKey, pad } from "../lib/dates.js";
 import { money, round2, toNum, pct } from "../lib/format.js";
 import { monthForecast, duePayments, paymentTx } from "../lib/forecast.js";
@@ -172,7 +172,7 @@ function Wishlist() {
   const d = useData();
   const toast = useToast();
   const cur = currentMonthKey();
-  const [f, setF] = useState({ name: "", price: "", monthly: "" });
+  const [f, setF] = useState({ name: "", price: "", monthly: "", by: "" });
   const [custom, setCustom] = useState({});
   const open = d.wishlist.filter(w => !w.bought).sort((a, b) => (a.order || 0) - (b.order || 0));
   const bought = d.wishlist.filter(w => w.bought);
@@ -192,10 +192,12 @@ function Wishlist() {
           const saved = wishSaved(w), price = Number(w.price) || 0, remain = Math.max(0, price - saved), m = Number(w.monthly) || 0;
           const months = m > 0 && remain > 0 ? Math.ceil(remain / m) : null;
           const doneThisMonth = (w.deposits || []).some(x => x.month === cur);
+          const plan = wishPlan(w, todayKey());
           return (
             <div className="mcard wish" key={w.id}>
               <div className="mrow"><span className="title">{w.name}</span><DeleteButton label={"Apagar " + w.name} onConfirm={() => d.remove("wishlist/" + w.id)} /></div>
               <Bar label={money(saved) + " / " + money(price)} right={pct(saved, price) + "%"} value={saved} max={price} tone="accent" />
+              {plan && remain > 0 && <div className={"small wish-plan" + (plan.onTrack ? "" : " behind")}>Para o teres até {monthLabel(String(w.by).slice(0, 7))}: {money(plan.perWeek)} por semana ({money(plan.perMonth)} por mês).{m > 0 && !plan.onTrack ? " Com " + money(m) + "/mês não chegas a tempo." : ""}</div>}
               <div className="muted small">{remain <= 0 ? <strong className="good-text">Já tens o dinheiro todo.</strong> : months ? <>Faltam {money(remain)}, com {money(m)}/mês chegas lá em <strong>{monthLabel(shiftMonth(cur, months))}</strong></> : <>Faltam {money(remain)}, define quanto reservas por mês</>}</div>
               <div className="mrow">
                 {remain > 0 && m > 0 && (doneThisMonth ? <Pill tone="in">Reservado este mês</Pill> : <button className="btn primary" onClick={() => deposit(w, Math.min(m, remain))}>Reservar {money(Math.min(m, remain))}</button>)}
@@ -206,6 +208,7 @@ function Wishlist() {
               </div>
               <div className="mrow">
                 <label className="small muted inline-form">Por mês <input type="number" min="0" step="1" defaultValue={m || ""} onBlur={e => { const v = round2(toNum(e.target.value)); if (v !== m) d.patch("wishlist/" + w.id, { monthly: v }) }} aria-label="Valor por mês" /> €</label>
+                <label className="small muted inline-form">Até <input type="month" defaultValue={w.by || ""} min={cur} onBlur={e => { if ((e.target.value || "") !== (w.by || "")) d.patch("wishlist/" + w.id, { by: e.target.value || "" }) }} aria-label={"Quero ter " + w.name + " até"} /></label>
                 <span className="inline-form">
                   {(w.deposits || []).length > 0 && <button className="btn icon small" onClick={() => d.patch("wishlist/" + w.id, { deposits: w.deposits.slice(0, -1) })}>Desfazer última</button>}
                   <button className="btn icon small" onClick={() => d.patch("wishlist/" + w.id, { bought: true, boughtAt: todayKey() }).then(ok => ok && toast("Boa! Marcado como comprado."))}>Comprei</button>
@@ -219,12 +222,13 @@ function Wishlist() {
         e.preventDefault();
         const price = round2(toNum(f.price));
         if (!f.name.trim() || !(price > 0)) return toast("Indica o nome e o preço.");
-        if (await d.add("wishlist", { name: f.name.trim(), price, monthly: round2(toNum(f.monthly)), deposits: [], bought: false, order: Date.now() })) { toast("«" + f.name.trim() + "» adicionado à wishlist."); setF({ name: "", price: "", monthly: "" }) }
+        if (await d.add("wishlist", { name: f.name.trim(), price, monthly: round2(toNum(f.monthly)), by: f.by || "", deposits: [], bought: false, order: Date.now() })) { toast("«" + f.name.trim() + "» adicionado à wishlist."); setF({ name: "", price: "", monthly: "", by: "" }) }
       }}>
         <div className="row">
           <Field label="O que queres comprar" wide><input type="text" maxLength={80} required value={f.name} onChange={e => setF(s => ({ ...s, name: e.target.value }))} /></Field>
           <Field label="Preço (€)"><NumInput step="0.01" min="1" required value={f.price} onChange={v => setF(s => ({ ...s, price: v }))} /></Field>
           <Field label="Reservar por mês (€)"><NumInput step="1" min="0" value={f.monthly} onChange={v => setF(s => ({ ...s, monthly: v }))} /></Field>
+          <Field label="Quero até (opcional)"><input type="month" min={cur} value={f.by} onChange={e => setF(s => ({ ...s, by: e.target.value }))} /></Field>
         </div>
         <div><button className="btn" type="submit">Adicionar à wishlist</button></div>
       </form>

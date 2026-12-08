@@ -55,3 +55,21 @@ export function debtStatus(debt, tx) {
   const left = Math.max(0, total - paidCount);
   return { paidCount, total, left, done: total > 0 && left === 0 };
 }
+
+/**
+ * A wishlist item with a date ("quero até julho"): how much to set aside per week and per
+ * month from now, and whether the monthly amount already chosen gets there in time.
+ * { remain, weeks, perWeek, perMonth, onTrack } or null without a date.
+ */
+export function wishPlan(w, today) {
+  if (!w || !w.by) return null;
+  const price = Number(w.price) || 0;
+  const remain = Math.max(0, price - wishSaved(w));
+  const by = String(w.by).length === 7 ? w.by + "-28" : w.by;
+  const days = Math.max(1, Math.round((new Date(by + "T12:00") - new Date(today + "T12:00")) / 864e5));
+  const weeks = Math.max(1, Math.ceil(days / 7));
+  const months = Math.max(1, days / 30.44);
+  const perMonth = Math.round((remain / months) * 100) / 100;
+  const m = Number(w.monthly) || 0;
+  return { remain, weeks, perWeek: Math.round((remain / weeks) * 100) / 100, perMonth, onTrack: remain <= 0 || (m > 0 && m >= perMonth - 0.01), late: days <= 1 && remain > 0 };
+}

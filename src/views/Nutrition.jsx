@@ -6,7 +6,7 @@ import { Bar, Card, Chips, DeleteButton, Empty, Field, NumInput, PageHead, Sheet
 import { ChipSelect, Stepper } from "../ui/controls.jsx";
 import { Ico } from "../ui/icons.jsx";
 import { FOODS, searchLocalFoods, proteinOptions } from "../catalog/foods.js";
-import { mealTemplates, lastMeal } from "../lib/meals.js";
+import { mealTemplates, lastMeal, shoppingList } from "../lib/meals.js";
 import { Ring } from "../ui/charts.jsx";
 import { WaterButtons } from "./forms.jsx";
 import { MEALS, mealForHour, mealLabel, portion, searchFoods, foodByBarcode, dailyTargets, totals } from "../lib/nutrition.js";
@@ -246,6 +246,40 @@ function WeekChart({ date }) {
   );
 }
 
+const qty = x => (x.count ? x.count + " un" + (x.grams ? ", " : "") : "") + (x.grams ? (x.grams >= 1000 ? num1(x.grams / 1000) + " kg" : num0(x.grams) + " g") : "");
+
+/** The week's shopping list, from the foods you actually eat. Ticks stay on this device. */
+function Shopping() {
+  const d = useData();
+  const toast = useToast();
+  const tk = todayKey();
+  const list = useMemo(() => shoppingList(d.foodLog, tk), [d.foodLog, tk]);
+  const KEY = "goodlife-shopping";
+  const [got, setGot] = useState(() => { try { const x = JSON.parse(localStorage.getItem(KEY) || "{}"); return x.week === tk.slice(0, 8) ? x.items || [] : [] } catch (_) { return [] } });
+  const toggle = name => setGot(g => { const n = g.includes(name) ? g.filter(x => x !== name) : [...g, name]; try { localStorage.setItem(KEY, JSON.stringify({ week: tk.slice(0, 8), items: n })) } catch (_) { /* ignore */ } return n });
+  if (list.length < 3) return null;
+  const text = "Lista de compras\n" + list.filter(x => !got.includes(x.name)).map(x => "- " + x.name + " (" + qty(x) + ")").join("\n");
+  async function share() {
+    try {
+      if (navigator.share) await navigator.share({ title: "Lista de compras", text });
+      else { await navigator.clipboard.writeText(text); toast("Lista copiada.") }
+    } catch (_) { /* closed */ }
+  }
+  return (
+    <Card title="Lista de compras da semana" aside={<button className="linklike small" onClick={share}>partilhar</button>}>
+      <p className="muted small" style={{ margin: 0 }}>Do que comeste em pelo menos dois dias nas últimas duas semanas, para 7 dias.</p>
+      <ul className="shop">
+        {list.map(x => (
+          <li key={x.name} className={got.includes(x.name) ? "got" : ""}>
+            <label><input type="checkbox" checked={got.includes(x.name)} onChange={() => toggle(x.name)} /> <span>{x.name}</span></label>
+            <span className="muted num">{qty(x)}</span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 export function Nutrition() {
   const d = useData();
   const toast = useToast();
@@ -328,6 +362,7 @@ export function Nutrition() {
       })}
 
       <Card title="Últimos 7 dias" aside={t ? "meta de hoje " + num0(t.kcal) + " kcal" : null}><WeekChart date={date} /></Card>
+      <Shopping />
 
       <Sheet open={!!adding} onClose={() => setAdding(null)} title={"Adicionar ao " + (adding ? mealLabel(adding).toLowerCase() : "")}>
         {adding && <FoodPicker date={date} meal={adding} onDone={() => setAdding(null)} />}

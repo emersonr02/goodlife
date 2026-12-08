@@ -55,3 +55,27 @@ export function lastMeal(foodLog, meal, before = todayKey(), lookback = 7) {
   const tot = totals(items);
   return { date: best, items, kcal: Math.round(tot.kcal), protein: Math.round(tot.protein) };
 }
+
+/**
+ * Weekly shopping list from what was actually eaten: foods logged on at least two of the last
+ * `days` days, scaled to `weekDays` days. [{ name, grams, count, days }] by how often eaten.
+ */
+export function shoppingList(foodLog, today, { days = 14, weekDays = 7 } = {}) {
+  const from = new Date(today + "T12:00"); from.setDate(from.getDate() - days);
+  const fromKey = from.toISOString().slice(0, 10);
+  const by = new Map();
+  for (const e of foodLog || []) {
+    if (!e.date || e.date < fromKey || e.date >= today || !e.name) continue;
+    const k = e.name.trim().toLowerCase();
+    const x = by.get(k) || { name: e.name.trim(), grams: 0, count: 0, days: new Set() };
+    x.grams += Number(e.grams) || 0;
+    x.count += Number(e.count) || 0;
+    x.days.add(e.date);
+    by.set(k, x);
+  }
+  const loggedDays = new Set((foodLog || []).filter(e => e.date >= fromKey && e.date < today).map(e => e.date)).size || 1;
+  const scale = weekDays / loggedDays;
+  return [...by.values()].filter(x => x.days.size >= 2)
+    .map(x => ({ name: x.name, grams: Math.round((x.grams * scale) / 50) * 50, count: x.count ? Math.ceil(x.count * scale) : 0, days: x.days.size }))
+    .sort((a, b) => b.days - a.days || a.name.localeCompare(b.name));
+}

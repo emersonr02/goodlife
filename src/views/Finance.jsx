@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useData } from "../data/DataContext.jsx";
 import { useMonthTx } from "../data/hooks.js";
 import { useToast } from "../ui/Toast.jsx";
-import { Bar, Card, DeleteButton, Empty, Field, MonthNav, NumInput, PageHead, Pill, Tile } from "../ui/kit.jsx";
+import { Bar, Card, DeleteButton, Empty, Field, MonthNav, NumInput, PageHead, Pill, Sheet, Tile } from "../ui/kit.jsx";
 import { TxForm } from "./forms.jsx";
 import { TYPE_LABEL, budgetAmount, budgetClass, debtStatus, missingFixed, sums, wishSaved } from "../lib/finance.js";
 import { currentMonthKey, daysIn, fmtDate, monthLabel, monthName, shiftMonth, todayKey, pad } from "../lib/dates.js";
@@ -12,6 +12,38 @@ import { Ico } from "../ui/icons.jsx";
 import { saveTextFile } from "../native/files.js";
 
 const downloadText = (name, text, mime) => saveTextFile(name, text, mime);
+
+/** Correcting a movement: amount, category, date and note. A shared cost keeps its split. */
+function TxEdit({ tx, onClose }) {
+  const d = useData();
+  const toast = useToast();
+  const cats = useMemo(() => [...new Set([tx.category, ...((d.config && d.config.budget) || []).map(b => b.cat), ...d.tx.filter(t => t.type === tx.type).map(t => t.category)])].filter(Boolean), [d.config, d.tx, tx]);
+  const [f, setF] = useState({ amount: String(tx.splitBy ? tx.totalAmount : tx.amount).replace(".", ","), category: tx.category, date: tx.date, note: tx.note || "" });
+  const set = (k, v) => setF(s => ({ ...s, [k]: v }));
+  async function save(e) {
+    e.preventDefault();
+    const v = toNum(f.amount);
+    if (!(v > 0)) return toast("Escreve o valor.");
+    const upd = { category: f.category, date: f.date, month: f.date.slice(0, 7), note: f.note.trim() };
+    if (tx.splitBy > 1) { upd.totalAmount = round2(v); upd.amount = round2(v / tx.splitBy) } else upd.amount = round2(v);
+    const debt = tx.type === "out" ? (d.debts || []).find(x => !x.closed && x.category === f.category) : null;
+    upd.debtId = debt ? debt.id : null;
+    if (await d.patch("transactions/" + tx.id, upd)) { toast("Movimento corrigido."); onClose() }
+  }
+  return (
+    <Sheet open onClose={onClose} title="Corrigir movimento">
+      <form className="f" onSubmit={save}>
+        <div className="row">
+          <Field label={tx.splitBy > 1 ? "Valor total (a tua parte é ÷ " + tx.splitBy + ")" : "Valor (€)"}><input inputMode="decimal" value={f.amount} onChange={e => set("amount", e.target.value)} required /></Field>
+          <Field label="Data"><input type="date" value={f.date} onChange={e => set("date", e.target.value)} required /></Field>
+        </div>
+        <Field label="Categoria" wide><select value={f.category} onChange={e => set("category", e.target.value)}>{cats.map(c => <option key={c} value={c}>{c}</option>)}</select></Field>
+        <Field label="Nota" wide><input type="text" maxLength={60} value={f.note} onChange={e => set("note", e.target.value)} /></Field>
+        <div><button className="btn primary" type="submit">Guardar</button></div>
+      </form>
+    </Sheet>
+  );
+}
 
 function FixedCard({ month, monthTx }) {
   const d = useData();
@@ -38,7 +70,7 @@ function FixedCard({ month, monthTx }) {
   }
   return (
     <Card title={"Gastos fixos de " + monthName(month)} aside={money(total)} className="accent-border">
-      <p className="muted small" style={{ margin: 0 }}>Por lançar: {missing.map(b => b.cat + " (" + money(budgetAmount(b)) + (b.payDay ? ", dia " + b.payDay : "") + ")").join(", ")}. Se algum valor mudou, corrige depois esse movimento.</p>
+      <p className="muted small" style={{ margin: 0 }}>Por lançar: {missing.map(b => b.cat + " (" + money(budgetAmount(b)) + (b.payDay ? ", dia " + b.payDay : "") + ")").join(", ")}. Se algum valor mudou, toca nesse movimento para o corrigir.</p>
       <div><button className="btn primary" disabled={busy} onClick={post}>Lançar {missing.length} gastos fixos</button></div>
     </Card>
   );
@@ -201,6 +233,7 @@ function Debts() {
 }
 
 export function Finance() {
+  const [editing, setEditing] = useState(null);
   const d = useData();
   const [month, setMonth] = useState(currentMonthKey());
   const monthTx = useMonthTx(month);
@@ -248,7 +281,7 @@ export function Finance() {
             {tx.map(x => (
               <div className="tx" key={x.id}>
                 <Pill tone={x.type}>{TYPE_LABEL[x.type] || x.type}</Pill>
-                <div className="desc"><div>{x.category}{x.note && <span className="muted">, {x.note}</span>}</div><div className="muted small num">{fmtDate(x.date)}{x.splitBy ? ", total " + money(x.totalAmount) + " ÷ " + x.splitBy : ""}</div></div>
+                <button type="button" className="desc linkrow" onClick={() => setEditing(x)} aria-label={"Editar " + x.category + ", " + money(x.amount)}><div>{x.category}{x.note && <span className="muted">, {x.note}</span>}</div><div className="muted small num">{fmtDate(x.date)}{x.splitBy ? ", total " + money(x.totalAmount) + " ÷ " + x.splitBy : ""}</div></button>
                 <span className="num">{x.type === "in" ? "+" : "−"}{money(x.amount)}</span>
                 <DeleteButton label="Apagar movimento" onConfirm={() => d.remove("transactions/" + x.id)} />
               </div>
@@ -256,6 +289,7 @@ export function Finance() {
           </div>
         )}
       </Card>
+      {editing && <TxEdit key={editing.id} tx={editing} onClose={() => setEditing(null)} />}
       <Card title="Investimentos acumulados" aside={money(all.invest)}>
         {!assets.length ? <Empty>Quando registares um investimento, aparece aqui o total por destino.</Empty> : (
           <div className="bars">{assets.map(a => <Bar key={a} label={a} right={money(all.byAsset[a]) + ", " + pct(all.byAsset[a], all.invest) + "%"} value={all.byAsset[a]} max={all.invest} tone="accent" />)}</div>

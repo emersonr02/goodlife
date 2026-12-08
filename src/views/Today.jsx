@@ -191,6 +191,8 @@ export function Today({ onQuick, account }) {
   const nut = useDayNutrition(tk);
   const [dismissed, dismiss] = useDismissed(tk);
   const [busy, setBusy] = useState(null);
+  const [showAll, setShowAll] = useState(false);
+  const [setupLater, setSetupLater] = useState(() => { try { return (localStorage.getItem("goodlife-setup-later") || "") > todayKey() } catch (_) { return false } });
   const cfg = d.config || {};
   const name = cfg.profile && cfg.profile.name;
 
@@ -219,6 +221,7 @@ export function Today({ onQuick, account }) {
       toast(c.move ? c.block.label + " passa para as " + c.move.start + " só hoje." : c.block.label + " fica para outro dia.");
   }
 
+  const allActions = [...agActions, ...actions];
   async function act(a) {
     const x = a.do || {};
     if (x.type === "move") { setBusy(a.id); await moveBlock(x.clash); setBusy(null); return }
@@ -273,11 +276,14 @@ export function Today({ onQuick, account }) {
         {lastReview && lastReview.focus && <p className="th-focus">Foco da semana: <b>{lastReview.focus}</b></p>}
       </div>
 
-      {!cfg.setupVersion && (
+      {!cfg.setupVersion && !setupLater && (
         <div className="setup-invite">
-          <h2>Configura a GoodLife à tua medida</h2>
-          <p>Umas perguntas rápidas sobre o corpo, o treino, o dinheiro e a rotina. A app recalcula metas, plano e orçamento. O que já tens fica pré-preenchido.</p>
-          <a className="btn" href="#configurar">Começar</a>
+          <h2>{cfg.profile ? "Configura a GoodLife à tua medida" : "Falta o teu perfil"}</h2>
+          <p>{cfg.profile ? "Umas perguntas rápidas sobre o corpo, o treino, o dinheiro e a rotina. O que já tens fica pré-preenchido." : "Sem ele a app não calcula as calorias nem a proteína de cada dia. São 4 perguntas; o resto pode ficar para depois."}</p>
+          <div className="inline-form">
+            <a className="btn" href={cfg.profile ? "#configurar" : "#configurar/tu,corpo,comida"}>{cfg.profile ? "Começar" : "Responder agora"}</a>
+            <button type="button" className="btn ghost invite-later" onClick={() => { try { localStorage.setItem("goodlife-setup-later", shiftDay(tk, 7)) } catch (_) { /* ignore */ } setSetupLater(true) }}>Daqui a uma semana</button>
+          </div>
         </div>
       )}
 
@@ -288,18 +294,19 @@ export function Today({ onQuick, account }) {
 
       <div className="today-cols">
         <div className="today" style={{ gap: 14 }}>
-          {actions.length + agActions.length > 0 && (
-            <>
+          {allActions.length > 0 && (
+            <div className="o1 stack">
               <div className="sec-title"><h2>Para fazer</h2></div>
               <div className="actions">
-                {[...agActions, ...actions].map(a => <ActionCard key={a.id} a={a} busy={busy === a.id} onDo={act} onDismiss={x => dismiss(x.id)} />)}
+                {(showAll ? allActions : allActions.slice(0, 3)).map(a => <ActionCard key={a.id} a={a} busy={busy === a.id} onDo={act} onDismiss={x => dismiss(x.id)} />)}
               </div>
-            </>
+              {allActions.length > 3 && <button type="button" className="btn ghost small more-actions" aria-expanded={showAll} onClick={() => setShowAll(v => !v)}>{showAll ? "Mostrar menos" : "Mais " + (allActions.length - 3)}</button>}
+            </div>
           )}
-          <AgendaList agenda={agenda} hm={nowHM()} />
-          <WorkoutCard d={d} today={tk} />
+          <div className="o2 stack"><AgendaList agenda={agenda} hm={nowHM()} /></div>
+          <div className="o3 stack"><WorkoutCard d={d} today={tk} /></div>
           {notes.length > 0 && (
-            <>
+            <div className="o6 stack">
               <div className="sec-title"><h2>Observações</h2></div>
               <div className="insights">
                 {notes.map(n => (
@@ -309,12 +316,12 @@ export function Today({ onQuick, account }) {
                   </a>
                 ))}
               </div>
-            </>
+            </div>
           )}
         </div>
         <div className="today" style={{ gap: 14 }}>
-          <SpendCard d={d} today={tk} onQuick={onQuick} />
-          <FoodMini nut={nut} onQuick={onQuick} />
+          <div className="o4 stack"><SpendCard d={d} today={tk} onQuick={onQuick} /></div>
+          <div className="o5 stack"><FoodMini nut={nut} onQuick={onQuick} /></div>
         </div>
       </div>
     </div>

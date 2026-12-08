@@ -275,3 +275,14 @@
 .cd-body p{margin:0}
 .cd-water{display:flex;gap:6px}
 .cd .btn.lg{margin-top:6px}
+.today-cols .stack{display:grid;gap:14px}
+.today-cols .stack:empty{display:none}
+.more-actions{justify-self:start;margin-top:-4px}
+/* on the phone, what helps decide comes first: actions, agenda, workout, money, food, then notes */
+@media (max-width:899px){
+  .today-cols{display:flex;flex-direction:column;gap:14px}
+  .today-cols > .today{display:contents}
+  .o1{order:1}.o2{order:2}.o3{order:3}.o4{order:4}.o5{order:5}.o6{order:6}
+}
+.setup-invite .invite-later{color:var(--on-ink)}
+.setup-invite .invite-later:hover{background:rgba(255,255,255,.12)}

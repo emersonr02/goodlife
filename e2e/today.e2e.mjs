@@ -12,8 +12,21 @@ after(async () => { await app?.close() });
 /** An action card by its title: the card holds the title, the answer button and "Hoje não". */
 const card = (page, title) => page.locator(".action").filter({ has: page.getByText(title, { exact: true }) });
 
+// Hoje shows three cards and keeps the rest behind "Mais N": these tests look at all of them.
+const SHOW_ALL = () => {
+  const open = () => { const b = document.querySelector(".more-actions[aria-expanded=false]"); if (b) b.click() };
+  const watch = () => { new MutationObserver(open).observe(document.documentElement, { childList: true, subtree: true }); open() };
+  if (document.documentElement) watch(); else document.addEventListener("DOMContentLoaded", watch);
+};
+async function openHoje(app, opts) {
+  const page = await openApp(app, opts);
+  await page.addInitScript(SHOW_ALL);
+  await page.evaluate(SHOW_ALL);
+  return page;
+}
+
 test("Paguei records the payment with its debt and the card goes away", async () => {
-  const page = await openApp(app, { seed: configuredSeed() });
+  const page = await openHoje(app, { seed: configuredSeed() });
   await page.getByRole("heading", { name: "Para fazer" }).waitFor();
   const pay = card(page, "Pagar Crédito do sofá");
   await pay.getByText(/55,00\s€, hoje/).waitFor();
@@ -33,7 +46,7 @@ test("Paguei records the payment with its debt and the card goes away", async ()
 });
 
 test("Hoje não hides a card for the rest of the day, also after a reload", async () => {
-  const page = await openApp(app, { seed: configuredSeed() });
+  const page = await openHoje(app, { seed: configuredSeed() });
   await page.getByRole("heading", { name: "Para fazer" }).waitFor();
   await card(page, "Pesagem da semana").waitFor();
   await page.getByRole("button", { name: "Hoje não: Pesagem da semana" }).click();
@@ -52,7 +65,7 @@ test("Hoje não hides a card for the rest of the day, also after a reload", asyn
 });
 
 test("a card dismissed yesterday is back today", async () => {
-  const page = await openApp(app, { seed: configuredSeed(), storage: { "goodlife-dismissed": { day: "2026-11-15", ids: ["weight", "sleep"] } } });
+  const page = await openHoje(app, { seed: configuredSeed(), storage: { "goodlife-dismissed": { day: "2026-11-15", ids: ["weight", "sleep"] } } });
   await card(page, "Pesagem da semana").waitFor();
   await card(page, "Como dormiste?").waitFor();
   assert.deepEqual(takeErrors(page), []);
@@ -60,7 +73,7 @@ test("a card dismissed yesterday is back today", async () => {
 });
 
 test("the sleep card logs the routine's night in one tap", async () => {
-  const page = await openApp(app, { seed: configuredSeed() });
+  const page = await openHoje(app, { seed: configuredSeed() });
   const sleep = card(page, "Como dormiste?");
   await sleep.getByText(/Pela rotina seriam 7,5 h/).waitFor();
   await sleep.getByRole("button", { name: "7,5 h" }).click();
@@ -72,7 +85,7 @@ test("the sleep card logs the routine's night in one tap", async () => {
 });
 
 test("salary card: Recebi records the month's income", async () => {
-  const page = await openApp(app, { seed: configuredSeed(), now: "2026-11-26T08:30:00" });
+  const page = await openHoje(app, { seed: configuredSeed(), now: "2026-11-26T08:30:00" });
   const income = card(page, "Já recebeste o salário?");
   await income.getByText(/1800,00\s€|1\s?800,00\s€/).waitFor();
   await income.getByRole("button", { name: "Recebi" }).click();

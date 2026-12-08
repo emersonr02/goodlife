@@ -67,3 +67,18 @@ export function currentAndNext(routineDoc, date, hm = nowHM()) {
 }
 
 export const KINDS = [["home", "Casa e preparação"], ["work", "Trabalho / projetos"], ["intern", "Estágio"], ["gym", "Ginásio"], ["rest", "Descanso e leitura"], ["free", "Livre"]];
+
+/**
+ * A routine period that ends soon (or already ended) with nothing planned after it, e.g. an
+ * internship until 28 February: { name, until, daysLeft, ended } or null.
+ */
+export function routineEnding(routineDoc, today, warnDays = 14) {
+  const ps = routinePeriods(routineDoc);
+  if (!ps.length) return null;
+  const cur = ps.find(p => (!p.validFrom || p.validFrom <= today) && (!p.validUntil || today <= p.validUntil)) || ps[ps.length - 1];
+  if (!cur.validUntil) return null;
+  if (ps.some(p => p !== cur && (p.validFrom || "") > cur.validUntil)) return null;
+  const daysLeft = Math.round((new Date(cur.validUntil + "T12:00") - new Date(today + "T12:00")) / 864e5);
+  if (daysLeft > warnDays) return null;
+  return { name: cur.name || "Rotina", until: cur.validUntil, daysLeft, ended: daysLeft < 0 };
+}

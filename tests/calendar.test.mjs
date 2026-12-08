@@ -146,3 +146,13 @@ test("closing the day proposes the planned workout and the usual food", async ()
   assert.equal(p.tomorrow.tasks.length, 1);
   assert.equal(closingTime(routine, new Date(2027, 0, 12, 12)), 22 * 60 + 15);
 });
+
+test("a routine period that ends with nothing after it is flagged", async () => {
+  const { routineEnding } = await import("../src/lib/routine.js");
+  const doc = { periods: [{ id: "a", name: "Estágio", validFrom: "2026-09-01", validUntil: "2027-02-28", blocks: {} }] };
+  assert.equal(routineEnding(doc, "2027-01-20"), null);
+  assert.deepEqual(routineEnding(doc, "2027-02-20"), { name: "Estágio", until: "2027-02-28", daysLeft: 8, ended: false });
+  assert.equal(routineEnding(doc, "2027-03-03").ended, true);
+  const next = { periods: [...doc.periods, { id: "b", name: "Depois", validFrom: "2027-03-01", blocks: {} }] };
+  assert.equal(routineEnding(next, "2027-02-20"), null);
+});

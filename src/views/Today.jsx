@@ -13,6 +13,8 @@ import { monthForecast, paymentTx } from "../lib/forecast.js";
 import { todayActions } from "../lib/today.js";
 import { dayAgenda } from "../lib/agenda.js";
 import { closingTime } from "../lib/closeDay.js";
+import { routineEnding } from "../lib/routine.js";
+import { fmtShort } from "../lib/dates.js";
 import { closingDay } from "./CloseDay.jsx";
 import { nextPlanDay, suggestFor } from "../lib/training.js";
 import { hasActiveSession } from "./workout/WorkoutMode.jsx";
@@ -204,6 +206,11 @@ export function Today({ onQuick, account }) {
   const agenda = useMemo(() => dayAgenda({ routine: d.routine, events: d.events, tasks: d.tasks, config: cfg }, tk, now), [d.routine, d.events, d.tasks, tk, now]);
   const marks = agenda.items.filter(i => i.hard);
   const agActions = agendaActions(agenda, dismissed);
+  // A routine period about to end (or over) with nothing after it.
+  const ending = routineEnding(d.routine, tk);
+  if (ending && !dismissed.includes("routine-end"))
+    agActions.push({ id: "routine-end", kind: "review", title: ending.ended ? "A rotina " + ending.name + " terminou a " + fmtShort(ending.until) : ending.daysLeft === 0 ? "A rotina " + ending.name + " acaba hoje" : "A rotina " + ending.name + " acaba a " + fmtShort(ending.until),
+      detail: ending.ended ? "A app continua a usá-la. Diz como são os teus dias agora." : "Prepara já a rotina seguinte, para o plano não ficar desatualizado.", cta: "Atualizar", do: { type: "routine" } });
   // At night, closing the day comes first.
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const cday = closingDay(now);
@@ -227,6 +234,7 @@ export function Today({ onQuick, account }) {
     if (x.type === "move") { setBusy(a.id); await moveBlock(x.clash); setBusy(null); return }
     if (x.type === "agenda") { navigate("agenda"); return }
     if (x.type === "close") { navigate("fechar"); return }
+    if (x.type === "routine") { navigate("configurar/rotina"); return }
     if (x.type === "slot") {
       setBusy(a.id);
       const ok = await d.patch("tasks/" + x.p.task.id, { time: x.p.start, minutes: Number(x.p.task.minutes) || 30, due: tk });

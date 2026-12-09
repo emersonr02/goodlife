@@ -450,3 +450,12 @@ test("IUC: category B and A estimates, exemptions, the 2026/2027/2028 calendars"
   assert.deepEqual(iucSchedule(280, 2028, 5).map(x => [x.month, x.amount]), [[4, 140], [10, 140]]);
   assert.deepEqual(iucSchedule(700, 2029, 5).map(x => x.month), [4, 7, 10]);
 });
+
+test("spoken numbers become digits for the quick add", async () => {
+  const { spokenToDigits } = await import("../src/native/voice.js");
+  assert.equal(spokenToDigits("gastei doze e cinquenta no almoço"), "gastei 12,50 no almoço");
+  assert.equal(spokenToDigits("gastei 12 euros e 50 no café"), "gastei 12,50 no café");
+  assert.equal(spokenToDigits("paguei vinte e cinco euros de gasolina"), "paguei 25 de gasolina");
+  assert.equal(spokenToDigits("amanhã às 15 horas dentista"), "amanhã às 15 horas dentista");
+  assert.equal(spokenToDigits("comi dois ovos"), "comi 2 ovos");
+});

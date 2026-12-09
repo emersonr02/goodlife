@@ -9,6 +9,7 @@ import { rankCategories } from "../lib/quickLog.js";
 import { money, numH, round2 } from "../lib/format.js";
 import { todayKey } from "../lib/dates.js";
 import { localEvent } from "../lib/calendarSync.js";
+import { voiceSupported, listenOnce, spokenToDigits } from "../native/voice.js";
 
 const KIND = {
   expense: ["money", "money"], income: ["money", "cash"], weight: ["ink", "weight"], sleep: ["sleep", "sleep"],
@@ -21,6 +22,15 @@ export function CommandBar({ onDone, onFood, autoFocus = false }) {
   const d = useData();
   const toast = useToast();
   const [text, setText] = useState("");
+  const [listening, setListening] = useState(false);
+  // voice: what was said fills the line; nothing is saved until "Registar"
+  async function speak() {
+    if (listening) return;
+    setListening(true);
+    try { const said = await listenOnce(); if (said) setText(spokenToDigits(said)); else toast("Não ouvi nada. Tenta de novo.") }
+    catch (e) { toast((e && e.message) || "O microfone não está disponível.") }
+    setListening(false);
+  }
   const [busy, setBusy] = useState(false);
   const r = useMemo(() => describe(parseCommand(text), d), [text, d.tx, d.config]);
 
@@ -58,7 +68,8 @@ export function CommandBar({ onDone, onFood, autoFocus = false }) {
       <label className="cmd-box">
         <Ico name="sparkles" size={20} />
         <span className="sr-only">Escreve o que queres registar</span>
-        <input type="text" value={text} onChange={e => setText(e.target.value)} autoFocus={autoFocus} enterKeyHint="done" autoComplete="off" placeholder="Escreve: amanhã 15h dentista, gastei 12 no almoço…" />
+        <input type="text" value={text} onChange={e => setText(e.target.value)} autoFocus={autoFocus} enterKeyHint="done" autoComplete="off" placeholder={listening ? "A ouvir…" : "Escreve ou diz: gastei 12 no almoço…"} />
+        {voiceSupported() && <button type="button" className={"cmd-mic" + (listening ? " on" : "")} onClick={speak} aria-label="Dizer em voz alta" aria-pressed={listening}><Ico name="mic" size={20} /></button>}
       </label>
       {r ? (
         <div className={"cmd-preview tone-" + tone}>

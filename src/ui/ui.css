@@ -295,3 +295,6 @@
   .setup-invite .btn.invite-later{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
 }
 .ag-row.past .t,.ag-row.past .ttl,.ag-row.past .ttl span{color:var(--muted)}
+.cmd-mic{flex:none;width:40px;height:40px;border-radius:12px;border:0;display:grid;place-items:center;background:var(--panel-2);color:var(--ink);cursor:pointer}
+.cmd-mic.on{background:var(--alert);color:#fff;animation:mic 1.2s ease-in-out infinite}
+@keyframes mic{50%{transform:scale(1.08)}}

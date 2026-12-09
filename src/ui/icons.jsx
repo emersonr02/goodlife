@@ -11,7 +11,7 @@ import {
   IconRefresh, IconHomeOff, IconDumbbell, IconArrowBarToUp, IconCircleCheck, IconCalendarEvent, IconStack2,
   IconTimeline, IconSchool, IconDots, IconSunrise, IconZzz, IconMoodSmile, IconRotate, IconArrowDown, IconSparkles,
   IconBuildingStore, IconEgg, IconMilk, IconMeat, IconFish, IconSalad, IconBread, IconApple, IconCookie, IconBottle,
-  IconDownload, IconUpload, IconDeviceMobile, IconBrandGoogle, IconBrandWindows, IconCalendarPlus, IconPlugConnected
+  IconMicrophone, IconDownload, IconUpload, IconDeviceMobile, IconBrandGoogle, IconBrandWindows, IconCalendarPlus, IconPlugConnected
 } from "@tabler/icons-react";
 
 const MAP = {
@@ -26,7 +26,7 @@ const MAP = {
   backspace: IconBackspace, dots: IconDots, rotate: IconRotate, up: IconArrowUp, down: IconArrowDown,
   // states
   info: IconInfoCircle, alert: IconAlertTriangle, trophy: IconTrophy, flame: IconFlame, timer: IconHourglass,
-  download: IconDownload, upload: IconUpload, phone: IconDeviceMobile, google: IconBrandGoogle, microsoft: IconBrandWindows,
+  mic: IconMicrophone, download: IconDownload, upload: IconUpload, phone: IconDeviceMobile, google: IconBrandGoogle, microsoft: IconBrandWindows,
   addEvent: IconCalendarPlus, connect: IconPlugConnected,
   done: IconCircleCheck, bolt: IconBolt, calendar: IconCalendar, event: IconCalendarEvent, timeline: IconTimeline, sparkles: IconSparkles,
   // finance areas

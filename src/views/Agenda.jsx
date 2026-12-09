@@ -170,7 +170,7 @@ export function Agenda() {
   }
 
   async function exportIcs() {
-    const text = buildICS({ routine: d.routine, config: d.config || {}, tasks: d.tasks, events: d.events.filter(e => e.sourceId === "goodlife") });
+    const text = buildICS({ routine: d.routine, config: d.config || {}, tasks: d.tasks, events: d.events.filter(e => e.sourceId === "goodlife" || e.sourceId === "study") });
     const how = await saveTextFile("goodlife.ics", text, "text/calendar");
     if (how) toast(how === "shared" ? "Escolhe a app de calendário para abrir o ficheiro." : "Ficheiro goodlife.ics transferido. Abre-o no teu calendário.");
   }

@@ -487,3 +487,18 @@ details.fold .fold-body > .card{box-shadow:none;margin:0}
 .iuc-total{display:flex;justify-content:space-between;align-items:baseline;font-weight:650}
 .iuc-total b{font-size:24px;font-stretch:110%}
 .iuc-part{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--ink-2)}
+
+/* Studies */
+.btn-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.study-item{grid-template-columns:auto 1fr auto}
+.study-item .main.linklike{display:grid;gap:2px;text-decoration:none;font-weight:inherit}
+.study-item .main.linklike .task-title{font-weight:650}
+.study-kind{font-size:12px;font-weight:700;padding:3px 8px;border-radius:8px;background:var(--panel-2);color:var(--ink-2);min-width:84px;text-align:center}
+.study-kind.k-prova{background:var(--alert-soft);color:var(--alert-ink)}
+.study-kind.k-trabalho{background:var(--sleep-soft);color:var(--sleep-ink)}
+.study-kind.k-apresentacao{background:var(--food-soft);color:var(--food-ink)}
+.study-done-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px}
+.study-mats .list{margin:0 0 8px;padding:0}
+.study-mat{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);list-style:none}
+.study-mat a{font-weight:600;word-break:break-word}
+.study-mats form.task-line{margin-top:6px}

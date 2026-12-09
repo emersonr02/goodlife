@@ -15,6 +15,7 @@ import { dayAgenda } from "../lib/agenda.js";
 import { closingTime } from "../lib/closeDay.js";
 import { cycleWeek } from "../lib/training.js";
 import { detectSubscriptions, renewingSoon } from "../lib/subscriptions.js";
+import { upcoming } from "../lib/study.js";
 import { routineEnding } from "../lib/routine.js";
 import { useDetected, settleDetected } from "../native/bankWatch.js";
 import { rankCategories } from "../lib/quickLog.js";
@@ -225,6 +226,17 @@ export function Today({ onQuick, account }) {
     if (dismissed.includes(id)) continue;
     agActions.push({ id, kind: "pay", title: sb.name + " renova " + (sb.next === tk ? "hoje" : sb.next === shiftDay(tk, 1) ? "amanhã" : "a " + fmtShort(sb.next)), detail: money(sb.amount) + (sb.period === "anual" ? " por ano" : sb.period === "semanal" ? " por semana" : " por mês") + ". Ainda a usas?", cta: "Ver", do: { type: "nav", to: "financas" } });
   }
+  // Study work due in the next three days (or late): one tap to mark it delivered.
+  for (const it of upcoming(d.studyItems, tk, 3)) {
+    const id = "study-" + it.id + "-" + tk;
+    if (dismissed.includes(id)) continue;
+    const subj = (d.subjects || []).find(s => s.id === it.subjectId);
+    const test = it.kind === "prova";
+    const day = it.daysLeft < 0 ? "estava para " + fmtShort(it.due) : it.daysLeft === 0 ? "hoje" : it.daysLeft === 1 ? "amanhã" : "a " + fmtShort(it.due);
+    agActions.push({ id, kind: it.daysLeft < 0 ? "studyLate" : "study", title: (test ? "Prova " : "Entrega ") + day + ": " + it.title,
+      detail: [subj && (subj.code || subj.name), it.time && "às " + it.time, it.myPart && "a tua parte: " + it.myPart].filter(Boolean).join(", ") || "Em Estudos tens os materiais.",
+      cta: test ? "Ver" : "Entregue", do: test ? { type: "nav", to: "estudos" } : { type: "studyDone", it } });
+  }
   // A routine period about to end (or over) with nothing after it.
   const ending = routineEnding(d.routine, tk);
   if (ending && !dismissed.includes("routine-end"))
@@ -254,6 +266,7 @@ export function Today({ onQuick, account }) {
     if (x.type === "agenda") { navigate("agenda"); return }
     if (x.type === "close") { navigate("fechar"); return }
     if (x.type === "nav") { navigate(x.to); return }
+    if (x.type === "studyDone") { if (await d.patch("studyItems/" + x.it.id, { status: "done" })) toast("Entregue: " + x.it.title + "."); return }
     if (x.type === "bank") {
       if (!x.cat) { navigate("financas"); return }
       setBusy(a.id);

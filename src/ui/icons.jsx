@@ -27,7 +27,7 @@ const MAP = {
   // states
   info: IconInfoCircle, alert: IconAlertTriangle, trophy: IconTrophy, flame: IconFlame, timer: IconHourglass,
   mic: IconMicrophone, download: IconDownload, upload: IconUpload, phone: IconDeviceMobile, google: IconBrandGoogle, microsoft: IconBrandWindows,
-  addEvent: IconCalendarPlus, connect: IconPlugConnected,
+  addEvent: IconCalendarPlus, connect: IconPlugConnected, study: IconSchool, link: IconLink,
   done: IconCircleCheck, bolt: IconBolt, calendar: IconCalendar, event: IconCalendarEvent, timeline: IconTimeline, sparkles: IconSparkles,
   // finance areas
   home: IconHome, car: IconCar, cart: IconShoppingCart, heart: IconHeartbeat, subscriptions: IconRepeat, leisure: IconDeviceGamepad2,

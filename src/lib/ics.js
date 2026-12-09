@@ -169,7 +169,7 @@ export function buildICS({ routine, config = {}, tasks = [], events = [] }, { fr
   }
   if (include.events) {
     // commitments created in GoodLife (calendar imports stay in their own calendars)
-    events.filter(e => e.sourceId === "goodlife" && String(e.end || e.start).slice(0, 10) >= from).forEach(e => {
+    events.filter(e => (e.sourceId === "goodlife" || e.sourceId === "study") && String(e.end || e.start).slice(0, 10) >= from).forEach(e => {
       const t = v => v.length === 10 ? "VALUE=DATE:" + icsDate(v) : "TZID=Europe/Lisbon:" + icsLocal(v.slice(0, 10), v.slice(11, 16));
       const lines = ["SUMMARY:" + esc(e.title), "DTSTART;" + t(e.start), "DTEND;" + t(e.end || e.start)];
       if (e.location) lines.push("LOCATION:" + esc(e.location));

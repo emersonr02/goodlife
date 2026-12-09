@@ -168,8 +168,11 @@ export function plannedEvents({ routine, config = {}, events = [], workouts = []
     }
   }
   const until = shiftDay(from, days);
-  for (const e of events.filter(x => x.sourceId === "goodlife" && x.start >= from && x.start < until)) {
-    out.push({ key: "ev-" + e.id, title: e.title, start: new Date(e.start).getTime(), end: new Date(e.end || e.start).getTime(), allDay: false, location: e.location || "" });
+  for (const e of events.filter(x => (x.sourceId === "goodlife" || x.sourceId === "study") && x.start >= from && x.start < until)) {
+    if (e.allDay || e.start.length === 10) {
+      const start = parseDay(e.start.slice(0, 10)).setHours(0, 0, 0, 0);
+      out.push({ key: "ev-" + e.id, title: e.title, start, end: start + 864e5, allDay: true, location: e.location || "" });
+    } else out.push({ key: "ev-" + e.id, title: e.title, start: new Date(e.start).getTime(), end: new Date(e.end || e.start).getTime(), allDay: false, location: e.location || "" });
   }
   return out;
 }

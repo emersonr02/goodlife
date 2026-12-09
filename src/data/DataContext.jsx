@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { studyEvents } from "../lib/study.js";
 import { useToast } from "../ui/Toast.jsx";
 
 const DataContext = createContext(null);
@@ -30,7 +31,7 @@ export function DataProvider({ db, user, children }) {
   const [state, setState] = useState({
     config: undefined, routine: undefined,
     tx: [], weights: [], sleep: [], workouts: [], media: [], wishlist: [], reviews: [],
-    tasks: [], debts: [], foodLog: [], foods: [], goals: [], water: [], events: [], closures: [], steps: [],
+    tasks: [], debts: [], foodLog: [], foods: [], goals: [], water: [], events: [], closures: [], steps: [], subjects: [], studyItems: [],
     loaded: false, offline: false, ready: false
   });
 
@@ -38,7 +39,7 @@ export function DataProvider({ db, user, children }) {
     const unsubs = [];
     // `ready` turns true once every listener has answered once (or failed), so screens that
     // read several collections at mount (the guided setup) never start from half the data.
-    const KEYS = ["config", "routine", "tx", "weights", "sleep", "workouts", "media", "wishlist", "reviews", "tasks", "debts", "foodLog", "foods", "goals", "water", "events", "closures", "steps"];
+    const KEYS = ["config", "routine", "tx", "weights", "sleep", "workouts", "media", "wishlist", "reviews", "tasks", "debts", "foodLog", "foods", "goals", "water", "events", "closures", "steps", "subjects", "studyItems"];
     const heard = new Set();
     const hear = key => { heard.add(key); return heard.size >= KEYS.length };
     const put = (key, value) => { const all = hear(key); setState(s => ({ ...s, [key]: value, ready: s.ready || all })) };
@@ -61,6 +62,9 @@ export function DataProvider({ db, user, children }) {
     col("wishlist", db.collection("wishlist"));
     col("reviews", db.collection("reviews"));
     col("tasks", db.collection("tasks"));
+    // Studies: subjects with their materials, and dated work (assignments, tests…)
+    col("subjects", db.collection("subjects"));
+    col("studyItems", db.collection("studyItems"));
     col("debts", db.collection("debts"));
     col("foodLog", db.collection("foodLog").where("date", ">=", daysAgoKey(120)));
     col("foods", db.collection("foods"));
@@ -108,6 +112,7 @@ export function DataProvider({ db, user, children }) {
     };
   }, [db, user, toast]);
 
-  const value = useMemo(() => ({ ...state, ...api }), [state, api]);
+  // Study deliveries and tests join the agenda as read-only events (sourceId "study").
+  const value = useMemo(() => ({ ...state, events: [...state.events, ...studyEvents(state.studyItems, state.subjects)], ...api }), [state, api]);
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }

@@ -198,3 +198,27 @@ test("publishing the plan: workouts in rotation, payments, own commitments; reco
   assert.deepEqual(r.remove.sort(), ["2", "3", "4"]);
   assert.equal(r.create.length, w.length - 1);
 });
+
+// ---------------- studies ----------------
+import { upcoming as studyUpcoming, subjectStats, studyEvents, subjectLabel } from "../src/lib/study.js";
+test("study: upcoming, stats and agenda events", () => {
+  const subjects = [{ id: "s1", code: "UFCD 0001", name: "Exemplo" }];
+  const items = [
+    { id: "a", subjectId: "s1", kind: "trabalho", title: "Relatório", due: "2027-03-12", status: "todo" },
+    { id: "b", subjectId: "s1", kind: "prova", title: "Teste", due: "2027-03-10", time: "14:00", minutes: 60, status: "doing" },
+    { id: "c", subjectId: "s1", kind: "ficha", title: "Ficha 1", due: "2027-03-01", status: "graded", grade: 16 },
+    { id: "d", subjectId: "s1", kind: "ficha", title: "Ficha 2", due: "2027-03-03", status: "graded", grade: 12, weight: 3 }
+  ];
+  const up = studyUpcoming(items, "2027-03-09");
+  assert.deepEqual(up.map(x => [x.id, x.daysLeft]), [["b", 1], ["a", 3]]);
+  const st = subjectStats(subjects[0], items, "2027-03-09");
+  assert.equal(st.open, 2); assert.equal(st.avg, 13); assert.equal(st.next.id, "b");
+  assert.equal(subjectLabel(subjects[0]), "UFCD 0001: Exemplo");
+  const ev = studyEvents(items, subjects);
+  assert.equal(ev.length, 2);
+  const t = ev.find(e => e.id === "st-b");
+  assert.equal(t.start, "2027-03-10T14:00"); assert.equal(t.end, "2027-03-10T15:00"); assert.equal(t.sourceId, "study");
+  assert.match(t.title, /^Prova: Teste \(UFCD 0001\)/);
+  const w = ev.find(e => e.id === "st-a");
+  assert.equal(w.allDay, true); assert.equal(w.end, "2027-03-13");
+});

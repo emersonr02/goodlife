@@ -107,6 +107,16 @@ export function buildNotifications(config, tasks, now = new Date(), routine = nu
       }));
     }
   }
+  if (prefs.tasks) {
+    // Studies: two days before at 19:00 (time to finish) and on the day at 8:00.
+    (events || []).filter(e => e.sourceId === "study").slice(0, 40).forEach((e, i) => {
+      const day = e.start.slice(0, 10);
+      const ahead = parseDay(shiftDay(day, -2)); ahead.setHours(19, 0, 0, 0);
+      const onDay = parseDay(day); onDay.setHours(8, 0, 0, 0);
+      if (ahead > now) add(4000 + i * 2, e.title, "Daqui a dois dias. Vê o que falta em Estudos.", { at: ahead }, "estudos");
+      if (onDay > now) add(4001 + i * 2, e.title, e.allDay ? "É hoje." : "Hoje às " + e.start.slice(11, 16) + (e.location ? ", " + e.location : "") + ".", { at: onDay }, "estudos");
+    });
+  }
   if (prefs.closeDay) {
     // every evening at the closing time of the routine
     const m = closingTime(routine, now);
@@ -125,7 +135,7 @@ export function buildNotifications(config, tasks, now = new Date(), routine = nu
   if (prefs.events) {
     const until = new Date(now.getTime() + 14 * 864e5);
     // Only commitments made in GoodLife: imported ones already get a reminder from their own calendar app.
-    (events || []).filter(e => e.sourceId === "goodlife" && !e.allDay && /T\d{2}:\d{2}/.test(e.start || ""))
+    (events || []).filter(e => (e.sourceId === "goodlife" || e.sourceId === "study") && !e.allDay && /T\d{2}:\d{2}/.test(e.start || ""))
       .map(e => ({ e, at: new Date(e.start.slice(0, 16)) }))
       .filter(x => !isNaN(x.at) && x.at > now && x.at < until)
       .sort((a, b) => a.at - b.at).slice(0, 60)

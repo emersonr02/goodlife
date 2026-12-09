@@ -13,6 +13,7 @@ import { monthForecast, paymentTx } from "../lib/forecast.js";
 import { todayActions } from "../lib/today.js";
 import { dayAgenda } from "../lib/agenda.js";
 import { closingTime } from "../lib/closeDay.js";
+import { cycleWeek } from "../lib/training.js";
 import { routineEnding } from "../lib/routine.js";
 import { useDetected, settleDetected } from "../native/bankWatch.js";
 import { rankCategories } from "../lib/quickLog.js";
@@ -81,7 +82,7 @@ function WorkoutCard({ d, today }) {
   return (
     <div className="workout-card">
       <div className="wc-top">
-        <div><div className="wc-sub">Treino de hoje{gym ? ", às " + gym.start : ""}</div><div className="wc-name">{day.name}</div></div>
+        <div><div className="wc-sub">Treino de hoje{gym ? ", às " + gym.start : ""}{(() => { const w = cycleWeek(d.config, today); return w.on && w.type !== "volume" ? ". " + w.name : "" })()}</div><div className="wc-name">{day.name}</div></div>
         <Ico name="training" size={30} />
       </div>
       <div className="wc-ex">{(day.exercises || []).map(e => e.name).join(", ")}.</div>

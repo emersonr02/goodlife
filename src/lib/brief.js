@@ -2,7 +2,7 @@
 // person knows the plan without opening the app (and opens it when something needs a decision).
 import { parseDay } from "./dates.js";
 import { dayAgenda } from "./agenda.js";
-import { nextPlanDay } from "./training.js";
+import { nextPlanDay, cycleWeek } from "./training.js";
 
 const list = xs => (xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " e " + xs[xs.length - 1]);
 
@@ -16,7 +16,8 @@ export function dayBrief({ routine, events = [], tasks = [], config = {}, workou
   const clash = ag.clashes.find(c => c.kind === "gym");
   if (plan.length && gymDays.includes(parseDay(day).getDay()) && !workouts.some(w => w.date === day)) {
     const name = (plan[Math.max(0, nextPlanDay(plan, workouts))] || {}).name;
-    parts.push("Treino" + (name ? " de " + name : "") + (gym ? " às " + gym.start : ""));
+    const cw = cycleWeek(config, day);
+    parts.push("Treino" + (name ? " de " + name : "") + (gym ? " às " + gym.start : "") + (cw.on && cw.type !== "volume" ? " (" + cw.name.toLowerCase() + ")" : ""));
   }
   const evs = ag.items.filter(i => i.kind === "event");
   if (evs.length === 1) parts.push(evs[0].title + " às " + evs[0].start);

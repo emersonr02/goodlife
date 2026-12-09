@@ -11,8 +11,9 @@ export function parseTarget(t) {
 const byRecent = (a, b) => b.date.localeCompare(a.date) || String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
 const norm = s => String(s || "").trim().toLowerCase();
 
-// Workouts confirmed in "Fechar o dia" are assumed, not measured: they never drive the loads.
-const measured = w => w && w.source !== "fechar-o-dia";
+// Workouts confirmed in "Fechar o dia" are assumed, and strength or deload weeks use other
+// loads on purpose: none of them drive the normal progression.
+const measured = w => w && w.source !== "fechar-o-dia" && w.weekType !== "forca" && w.weekType !== "deload";
 
 export function lastEntry(workouts, name) {
   return history(workouts, name, 1)[0] || null;
@@ -107,3 +108,66 @@ export const volume = w => (w.exercises || []).reduce((a, e) => a + (e.log && e.
 
 /** Estimated kcal for a strength session: ~5 kcal/min if no value is given. */
 export const workoutKcal = w => Number(w.kcal) || (Number(w.durationMin) ? Math.round(Number(w.durationMin) * 5) : 0);
+
+
+/* ---------- training cycles (periodization) ---------- */
+
+export const WEEK_TYPES = {
+  volume: { name: "Semana de volume", short: "Volume", text: "O plano como está: repetições do plano e a carga sobe quando chegas ao topo." },
+  forca: { name: "Semana de força", short: "Força", text: "Menos repetições (cerca de 4 a 6), cerca de 10 % mais carga e descansos mais longos." },
+  deload: { name: "Semana de descanso ativo", short: "Deload", text: "Cerca de 60 % da carga e menos séries, para o corpo recuperar e voltares mais forte." }
+};
+export const CYCLES = {
+  "3+1": { label: "3 semanas de volume e 1 de descanso", pattern: ["volume", "volume", "volume", "deload"] },
+  "2+1+1": { label: "2 de volume, 1 de força e 1 de descanso", pattern: ["volume", "volume", "forca", "deload"] },
+  "4+1": { label: "4 semanas de volume e 1 de descanso", pattern: ["volume", "volume", "volume", "volume", "deload"] },
+  "forca": { label: "Força: 1 de volume, 2 de força e 1 de descanso", pattern: ["volume", "forca", "forca", "deload"] }
+};
+
+/**
+ * Which week of the cycle a day falls in. config.cycle = { on, preset, start (a Monday) }.
+ * { type, index (0-based), length, name, text } — "volume" when cycles are off.
+ */
+export function cycleWeek(config, day) {
+  const c = (config && config.cycle) || {};
+  const pattern = (CYCLES[c.preset] || CYCLES["2+1+1"]).pattern;
+  if (!c.on || !c.start) return { type: "volume", index: 0, length: 0, ...WEEK_TYPES.volume, on: false };
+  const weeks = Math.floor((new Date(day + "T12:00") - new Date(c.start + "T12:00")) / (7 * 864e5));
+  const index = ((weeks % pattern.length) + pattern.length) % pattern.length;
+  const type = pattern[index];
+  return { type, index, length: pattern.length, pattern, ...WEEK_TYPES[type], on: true };
+}
+
+/**
+ * How a planned exercise changes in a given week type, from the normal suggestion:
+ * strength -> reps about 4 lower (not under 3), load +10 %, +60 s rest;
+ * deload -> 60 % load, about 40 % fewer sets (at least 2), reps of the plan.
+ * { sets, target, kg, restPlus, hint }
+ */
+export function adjustForWeek(type, pe, base, name) {
+  const t = parseTarget(pe.reps);
+  const sets = Math.max(1, Number(pe.sets) || 3);
+  const kg = Number(base.kg) || 0;
+  const step = loadStep(name || pe.name, kg);
+  const round = x => Math.max(0, Math.round(x / (kg < 10 ? 0.5 : step >= 2.5 ? 2.5 : 1)) * (kg < 10 ? 0.5 : step >= 2.5 ? 2.5 : 1));
+  if (type === "forca" && t) {
+    const lo = Math.max(3, t.lo - 4), hi = Math.max(lo + 1, t.hi - 4);
+    return { sets, target: lo + "-" + hi, kg: kg ? round(kg * 1.1) : "", restPlus: 60, hint: kg ? "Semana de força: " + num1(round(kg * 1.1)) + " kg para " + lo + " a " + hi + " repetições" : "Semana de força: carga pesada, " + lo + " a " + hi + " repetições" };
+  }
+  if (type === "deload") {
+    return { sets: Math.max(2, Math.round(sets * 0.6)), target: pe.reps || "", kg: kg ? round(kg * 0.6) : "", restPlus: 0, hint: kg ? "Descanso ativo: " + num1(round(kg * 0.6)) + " kg, sem forçar" : "Descanso ativo: carga leve, sem forçar" };
+  }
+  return { sets, target: pe.reps || "", kg: base.kg, restPlus: 0, hint: base.hint };
+}
+
+/** Three or more exercises stuck in the last two weeks: time for a deload. */
+export function needsDeload(plan, workouts) {
+  const seen = new Set();
+  let stuck = 0;
+  for (const pe of (plan || []).flatMap(d => d.exercises || [])) {
+    if (!pe || seen.has(pe.name)) continue;
+    seen.add(pe.name);
+    if (suggestFor(workouts, pe).down) stuck++;
+  }
+  return stuck >= 3;
+}

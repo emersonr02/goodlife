@@ -8,7 +8,7 @@ import { Ico } from "../../ui/icons.jsx";
 import { Ring } from "../../ui/controls.jsx";
 import { Sheet } from "../../ui/kit.jsx";
 import { pushBack } from "../../native/bridge.js";
-import { nextPlanDay, suggestFor, readiness } from "../../lib/training.js";
+import { nextPlanDay, suggestFor, readiness, cycleWeek, adjustForWeek } from "../../lib/training.js";
 import { todayKey } from "../../lib/dates.js";
 import { startSession, completeSet, nextOpenSet, sessionToWorkout, newRecords } from "../../lib/workoutSession.js";
 import { adaptDay, alternatives } from "../../lib/program.js";
@@ -90,10 +90,19 @@ function LoadNudge({ ex, nextIdx, onSet }) {
   );
 }
 
-function StartView({ plan, dayIdx, setDayIdx, atHome, setAtHome, canHome, day, workouts, onStart, onClose, ready, light, setLight }) {
+function StartView({ plan, dayIdx, setDayIdx, atHome, setAtHome, canHome, day, workouts, onStart, onClose, ready, light, setLight, cw, week, setWeek }) {
   return (
     <div className="wo-start">
       <h1>{day.name}</h1>
+      {cw.on && cw.type !== "volume" && (
+        <div className={"wo-week " + cw.type} role="note">
+          <p><b>{cw.name}</b>, semana {cw.index + 1} de {cw.length} do ciclo. {cw.text}</p>
+          <div className="chipset small" role="group" aria-label="Tipo de treino hoje">
+            <button type="button" aria-pressed={week === cw.type} onClick={() => setWeek(cw.type)}>{cw.short}</button>
+            <button type="button" aria-pressed={week === "volume"} onClick={() => setWeek("volume")}>Treino normal hoje</button>
+          </div>
+        </div>
+      )}
       {ready && ready.light && (
         <div className="wo-ready" role="note">
           <p>{ready.text}</p>
@@ -116,12 +125,15 @@ function StartView({ plan, dayIdx, setDayIdx, atHome, setAtHome, canHome, day, w
       )}
       <div className="ex-list">
         {(day.exercises || []).map((e, i) => {
-          const s = suggestFor(workouts, e, { light });
-          const sets = light ? Math.max(Math.min(2, Number(e.sets) || 3), (Number(e.sets) || 3) - 1) : e.sets;
+          const base = suggestFor(workouts, e, { light });
+          const wk = week !== "volume" ? adjustForWeek(week, e, base) : null;
+          const s = wk ? { ...base, kg: wk.kg, up: false, down: false } : base;
+          const n0 = wk ? wk.sets : Number(e.sets) || 3;
+          const sets = light ? Math.max(Math.min(2, n0), n0 - 1) : n0;
           return (
             <div key={i}>
               <span>{e.name}{e.adaptedFrom && <span className="muted small"> em vez de {e.adaptedFrom}</span>}</span>
-              <span className={"num" + (s.up ? " up" : s.down ? " down" : "")}>{sets} × {e.reps}{s.kg !== "" ? "  " + num1(s.kg) + " kg" : ""}</span>
+              <span className={"num" + (s.up ? " up" : s.down ? " down" : "")}>{sets} × {wk ? wk.target : e.reps}{s.kg !== "" ? "  " + num1(s.kg) + " kg" : ""}</span>
             </div>
           );
         })}
@@ -152,6 +164,9 @@ export function WorkoutMode({ arg, onClose }) {
   // After a short night the start screen offers the light version (chosen by default).
   const ready = readiness(d.sleep, todayKey(), Number(d.config && d.config.sleepTarget) || 7.5);
   const [light, setLight] = useState(() => !!(ready && ready.light));
+  // the week of the training cycle (volume, strength or deload); can be overridden for today
+  const cw = cycleWeek(d.config, todayKey());
+  const [week, setWeek] = useState(cw.type);
   const [swapOpen, setSwapOpen] = useState(false);
   const [result, setResult] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -198,7 +213,7 @@ export function WorkoutMode({ arg, onClose }) {
   }
 
   function begin() {
-    const s = startSession(day, dayIdx, d.workouts, new Date(), { light });
+    const s = startSession(day, dayIdx, d.workouts, new Date(), { light, week });
     setSession({ ...s, cur: 0, atHome, rest: null });
     setPhase("run");
   }
@@ -268,7 +283,7 @@ export function WorkoutMode({ arg, onClose }) {
       )}
       <div className="wo-scroll">
         <div className="wo-body">
-          {phase === "start" && <StartView plan={plan} dayIdx={dayIdx} setDayIdx={setDayIdx} atHome={atHome} setAtHome={setAtHome} canHome={canHome} day={day} workouts={d.workouts} onStart={begin} onClose={onClose} ready={ready} light={light} setLight={setLight} />}
+          {phase === "start" && <StartView plan={plan} dayIdx={dayIdx} setDayIdx={setDayIdx} atHome={atHome} setAtHome={setAtHome} canHome={canHome} day={day} workouts={d.workouts} onStart={begin} onClose={onClose} ready={ready} light={light} setLight={setLight} cw={cw} week={week} setWeek={setWeek} />}
           {phase === "run" && ex && (
             <>
               <div>

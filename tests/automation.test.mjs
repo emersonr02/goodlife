@@ -364,3 +364,26 @@ test("weight forecast: pace, date for the target, stall", async () => {
   assert.equal(weightForecast(flat, 78, "2027-03-01").stalled, true);
   assert.equal(weightForecast(losing.slice(0, 2), 80, "2027-03-01"), null);
 });
+
+test("training cycles: week of the cycle, strength and deload adjustments, history kept clean", async () => {
+  const { cycleWeek, adjustForWeek, suggestFor, needsDeload } = await import("../src/lib/training.js");
+  const { startSession, sessionToWorkout } = await import("../src/lib/workoutSession.js");
+  const cfg = { cycle: { on: true, preset: "2+1+1", start: "2027-01-04" } };
+  assert.deepEqual(["2027-01-04", "2027-01-12", "2027-01-20", "2027-01-27", "2027-02-01"].map(d => cycleWeek(cfg, d).type), ["volume", "volume", "forca", "deload", "volume"]);
+  assert.equal(cycleWeek({}, "2027-01-20").type, "volume");
+  const pe = { name: "Supino reto", sets: 4, reps: "8-12" };
+  const f = adjustForWeek("forca", pe, { kg: 60 });
+  assert.deepEqual([f.target, f.kg, f.restPlus], ["4-8", 65, 60]);
+  const dl = adjustForWeek("deload", pe, { kg: 60 });
+  assert.deepEqual([dl.sets, dl.kg], [2, 35]);
+  const hist = [{ date: "2027-01-10", exercises: [{ name: "Supino reto", kg: 60, reps: 9, sets: 4 }] }];
+  const s = startSession({ name: "Peito", exercises: [pe] }, 0, hist, new Date("2027-01-27T18:00"), { week: "deload" });
+  assert.equal(s.exercises[0].sets.length, 2);
+  assert.equal(s.exercises[0].sets[0].kg, 35);
+  s.exercises[0].sets = s.exercises[0].sets.map(x => ({ ...x, reps: 10, done: true, at: "2027-01-27T18:10:00.000Z" }));
+  const w = sessionToWorkout(s, new Date("2027-01-27T18:40:00Z"));
+  assert.equal(w.weekType, "deload");
+  // the deload workout does not become the base for the next normal week
+  assert.equal(suggestFor([{ ...w, id: "x" }, ...hist], pe).kg, 60);
+  assert.equal(needsDeload([{ exercises: [pe] }], hist), false);
+});

@@ -67,3 +67,6 @@
 .wo-start .ex-list .down{color:var(--sleep-ink);font-weight:700}
 .wo-ready{background:var(--sleep-soft);color:var(--sleep-ink);border-radius:16px;padding:12px 14px;display:grid;gap:10px}
 .wo-ready p{margin:0;font-weight:600}
+.wo-week{border-radius:16px;padding:12px 14px;display:grid;gap:10px;background:var(--train-soft);color:var(--train-ink)}
+.wo-week.deload{background:var(--sleep-soft);color:var(--sleep-ink)}
+.wo-week p{margin:0}

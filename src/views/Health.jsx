@@ -5,9 +5,9 @@ import { useToast } from "../ui/Toast.jsx";
 import { Card, Chips, DeleteButton, Empty, Field, MonthNav, NumInput, PageHead, Tile } from "../ui/kit.jsx";
 import { LineChart, MonthBars } from "../ui/charts.jsx";
 import { SleepForm, WeightForm } from "./forms.jsx";
-import { currentMonthKey, dayKey, fmtDate, fmtShort, monthName, shiftDay, todayKey, WEEKDAYS_SHORT, parseDay } from "../lib/dates.js";
+import { currentMonthKey, dayKey, fmtDate, fmtShort, monthName, shiftDay, todayKey, WEEKDAYS_SHORT, parseDay, mondayOf } from "../lib/dates.js";
 import { num0, num1, toNum } from "../lib/format.js";
-import { nextPlanDay, suggestFor, volume, workoutKcal } from "../lib/training.js";
+import { nextPlanDay, suggestFor, volume, workoutKcal, cycleWeek, needsDeload, CYCLES, WEEK_TYPES } from "../lib/training.js";
 import { weightForecast } from "../lib/body.js";
 import { Ico } from "../ui/icons.jsx";
 
@@ -87,6 +87,52 @@ function WorkoutLogger() {
   );
 }
 
+/** The training cycle: which week this is, the weeks ahead, and the settings. */
+function CycleCard() {
+  const d = useData();
+  const toast = useToast();
+  const cfg = d.config || {};
+  const plan = cfg.workoutPlan || [];
+  const c = cfg.cycle || {};
+  const tk = todayKey();
+  const cw = cycleWeek(cfg, tk);
+  const stuck = plan.length && needsDeload(plan, d.workouts);
+  if (!plan.length) return null;
+  const save = (next, msg) => d.patch("config/main", { cycle: next }).then(ok => ok && msg && toast(msg));
+  const thisMonday = mondayOf(parseDay(tk));
+  const preset = CYCLES[c.preset] ? c.preset : "2+1+1";
+  function deloadNow() {
+    const idx = CYCLES[preset].pattern.indexOf("deload");
+    save({ on: true, preset, start: shiftDay(thisMonday, -7 * idx) }, "Esta semana é de descanso ativo. O ciclo recomeça na próxima.");
+  }
+  return (
+    <Card title="Ciclo de treino" aside={cw.on ? "semana " + (cw.index + 1) + " de " + cw.length : "desligado"}>
+      {cw.on ? (
+        <>
+          <div className="cycle-strip" role="list" aria-label="Semanas do ciclo">
+            {cw.pattern.map((t, i) => (
+              <span key={i} role="listitem" className={"cyc " + t + (i === cw.index ? " on" : "")}>
+                <b>{WEEK_TYPES[t].short}</b><span>{i === cw.index ? "esta semana" : fmtShort(shiftDay(thisMonday, 7 * (i - cw.index)))}</span>
+              </span>
+            ))}
+          </div>
+          <p className="muted small" style={{ margin: 0 }}><b>{cw.name}.</b> {cw.text}</p>
+        </>
+      ) : <p className="muted small" style={{ margin: 0 }}>Alterna semanas de volume, de força e de descanso ativo, para continuares a progredir sem estagnar nem acumular cansaço.</p>}
+      {stuck && cw.type !== "deload" && (
+        <div className="insight warn"><span className="dot" aria-hidden="true" /><span><b>Três ou mais exercícios estagnados.</b><span>Uma semana de descanso ativo costuma desbloquear. </span><button type="button" className="linklike" onClick={deloadNow}>Fazer descanso esta semana</button></span></div>
+      )}
+      <div className="row">
+        <Field label="Ciclo"><select value={c.on ? preset : "off"} onChange={e => e.target.value === "off" ? save({ ...c, on: false }, "Ciclo desligado: todas as semanas seguem o plano.") : save({ on: true, preset: e.target.value, start: c.on && c.start ? c.start : thisMonday }, "Ciclo ligado. A semana 1 começou esta segunda.")}>
+          <option value="off">Desligado (todas as semanas iguais)</option>
+          {Object.entries(CYCLES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+        </select></Field>
+        {c.on && <Field label="Semana atual"><select value={cw.index} onChange={e => save({ ...c, start: shiftDay(thisMonday, -7 * Number(e.target.value)) })}>{cw.pattern.map((t, i) => <option key={i} value={i}>{"Semana " + (i + 1) + ": " + WEEK_TYPES[t].short}</option>)}</select></Field>}
+      </div>
+    </Card>
+  );
+}
+
 function StartCard() {
   const d = useData();
   const plan = (d.config && d.config.workoutPlan) || [];
@@ -162,6 +208,7 @@ export function Health() {
       {tab === "treino" && (
         <>
           <StartCard />
+          <CycleCard />
           <WorkoutLogger />
           <ExerciseChart />
           <Card title={"Treinos de " + monthName(month)} aside={monthWo.length + " treinos"}>

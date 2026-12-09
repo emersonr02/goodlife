@@ -1,7 +1,7 @@
 // Workout mode: a live session built from the plan, saved in the same shape as manual logs
 // (so the progression rules keep working), plus records and stats for the summary screen.
 import { dayKey } from "./dates.js";
-import { lastEntry, parseTarget, suggestFor } from "./training.js";
+import { lastEntry, parseTarget, suggestFor, adjustForWeek } from "./training.js";
 import { findExerciseByName, SLOTS } from "../catalog/exercises.js";
 
 const norm = s => String(s || "").trim().toLowerCase();
@@ -27,26 +27,29 @@ export function defaultRest(pe) {
  * A new session from a plan day. Every set comes pre-filled: the suggested load
  * (up 2.5 kg when the last session earned it) and the reps to aim for.
  */
-export function startSession(planDay, dayIndex, workouts, now = new Date(), { light = false } = {}) {
+export function startSession(planDay, dayIndex, workouts, now = new Date(), { light = false, week = "volume" } = {}) {
   return {
-    light,
+    light, weekType: week,
     planDay: dayIndex + 1,
     name: planDay.name || "Treino",
     date: dayKey(now),
     startedAt: now.toISOString(),
     exercises: (planDay.exercises || []).map(pe => {
-      const s = suggestFor(workouts, pe, { light });
+      const base = suggestFor(workouts, pe, { light });
+      // strength and deload weeks change reps, load and sets from the normal suggestion
+      const wk = week !== "volume" ? adjustForWeek(week, pe, base) : null;
+      const s = wk ? { ...base, kg: wk.kg, hint: wk.hint, up: false, down: false } : base;
       const last = lastEntry(workouts, pe.name);
-      const t = parseTarget(pe.reps);
+      const t = parseTarget(wk ? wk.target : pe.reps);
       const kg = s.kg === "" ? "" : Number(s.kg);
       const lastReps = last ? Number(last.reps) || 0 : 0;
       // After a load increase aim for the bottom of the range; otherwise one more rep than last time.
-      const reps = !t ? "" : s.up || !lastReps ? t.lo : Math.min(t.hi, Math.max(t.lo, lastReps + 1));
+      const reps = !t ? "" : wk || s.up || !lastReps ? t.lo : Math.min(t.hi, Math.max(t.lo, lastReps + 1));
       // the light version drops one set (never below two)
-      const n0 = Math.max(1, Number(pe.sets) || 3);
+      const n0 = wk ? wk.sets : Math.max(1, Number(pe.sets) || 3);
       const n = light ? Math.max(Math.min(2, n0), n0 - 1) : n0;
       return {
-        name: pe.name, target: pe.reps || "", rest: defaultRest(pe), hint: s.hint, up: !!s.up, down: !!s.down,
+        name: pe.name, target: wk ? wk.target : pe.reps || "", rest: defaultRest(pe) + (wk ? wk.restPlus : 0), hint: s.hint, up: !!s.up, down: !!s.down,
         last: last ? { date: last.date, kg: Number(last.kg) || 0, reps: lastReps, sets: Number(last.sets) || 0, log: last.log || null } : null,
         sets: Array.from({ length: n }, () => ({ kg, reps, done: false }))
       };
@@ -112,6 +115,7 @@ export function sessionToWorkout(session, now = new Date()) {
   const durationMin = Math.max(1, Math.round((end - started) / 60000) || 1);
   return {
     date: session.date, planDay: session.planDay, name: session.name, durationMin,
+    ...(session.weekType && session.weekType !== "volume" ? { weekType: session.weekType } : {}),
     kcal: Math.round(durationMin * 5), exercises, createdAt: now.toISOString(),
     volume: Math.round(exercises.reduce((a, e) => a + setVolume(e.log), 0))
   };

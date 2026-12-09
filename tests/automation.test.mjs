@@ -387,3 +387,28 @@ test("training cycles: week of the cycle, strength and deload adjustments, histo
   assert.equal(suggestFor([{ ...w, id: "x" }, ...hist], pe).kg, 60);
   assert.equal(needsDeload([{ exercises: [pe] }], hist), false);
 });
+
+test("subscriptions: monthly, yearly, known names, price changes, stopped ones, fixed bills left out", async () => {
+  const { detectSubscriptions, renewingSoon } = await import("../src/lib/subscriptions.js");
+  const o = (date, note, amount, category = "Lazer") => ({ type: "out", date, note, amount, category });
+  const tx = [
+    o("2026-09-05", "Netflix.com", 13.99), o("2026-10-05", "Netflix.com", 13.99), o("2026-11-05", "Netflix.com", 15.99),
+    o("2026-10-20", "Spotify P0A1", 10.99), o("2026-11-20", "Spotify P0B2", 10.99),
+    o("2025-12-15", "Amazon Prime", 49.9), o("2026-12-14", "Amazon Prime", 49.9),
+    o("2026-09-01", "Continente Porto", 54.2, "Alimentação"), o("2026-10-03", "Continente Porto", 12.3, "Alimentação"), o("2026-11-02", "Continente Porto", 88, "Alimentação"),
+    o("2026-01-10", "Revista X", 4.99), o("2026-02-10", "Revista X", 4.99), o("2026-03-10", "Revista X", 4.99),
+    o("2026-10-01", "Renda casa", 500, "Renda"), o("2026-11-01", "Renda casa", 500, "Renda"), o("2026-12-01", "Renda casa", 500, "Renda")
+  ];
+  const subs = detectSubscriptions(tx, { budget: [{ cat: "Renda", fixed: true }] }, "2026-12-09");
+  const by = Object.fromEntries(subs.map(s => [s.key, s]));
+  assert.ok(by["netflix com"] && by["netflix com"].period === "mensal");
+  assert.equal(by["netflix com"].amount, 15.99);
+  assert.equal(by["netflix com"].next, "2026-12-05");
+  assert.ok(by["spotify p0a1"] || by["spotify"] || subs.some(s => /spotify/i.test(s.name)));
+  assert.equal(by["amazon prime"].period, "anual");
+  assert.ok(!subs.some(s => /continente/i.test(s.name)), "groceries vary too much");
+  assert.ok(!subs.some(s => /revista/i.test(s.name)), "stopped in March");
+  assert.ok(!subs.some(s => /renda/i.test(s.name)), "fixed bills stay in Contas do mês");
+  assert.deepEqual(renewingSoon(subs, "2027-12-13").map(s => s.key), ["amazon prime"]);
+  assert.ok(!detectSubscriptions(tx, { subsIgnored: ["netflix com"] }, "2026-12-09").some(s => s.key === "netflix com"));
+});

@@ -10,6 +10,7 @@ import { money, round2, toNum, pct } from "../lib/format.js";
 import { monthForecast, duePayments, paymentTx } from "../lib/forecast.js";
 import { billsOf, billTx } from "../lib/bills.js";
 import { ImportStatement } from "./importStatement.jsx";
+import { detectSubscriptions } from "../lib/subscriptions.js";
 import { Ico } from "../ui/icons.jsx";
 import { saveTextFile } from "../native/files.js";
 
@@ -93,6 +94,48 @@ function BillsCard() {
         })}
       </ul>
       <p className="muted small" style={{ margin: 0 }}>Com débito direto, a conta fica paga sozinha no dia dela. Os lembretes e o Hoje deixam de a pedir.</p>
+    </section>
+  );
+}
+
+const PERIOD = { semanal: "por semana", mensal: "por mês", anual: "por ano" };
+/** Subscriptions found in the spending, with the cost per year and the next renewal. */
+function SubsCard() {
+  const d = useData();
+  const toast = useToast();
+  const tk = todayKey();
+  const subs = useMemo(() => detectSubscriptions(d.tx, d.config, tk), [d.tx, d.config, tk]);
+  if (!subs.length) return null;
+  const total = subs.reduce((a, s) => a + s.perYear, 0);
+  async function notSub(s) {
+    if (await d.patch("config/main", { subsIgnored: [...((d.config && d.config.subsIgnored) || []), s.key] })) toast(s.name + " deixa de aparecer nas subscrições.");
+  }
+  async function remindCancel(s) {
+    const due = shiftDay(s.next, -2) < tk ? tk : shiftDay(s.next, -2);
+    if (await d.add("tasks", { title: "Cancelar " + s.name + " antes de " + fmtShort(s.next), due, repeat: "none", project: "", notes: money(s.amount) + " " + PERIOD[s.period], done: false })) toast("Tarefa criada para " + fmtShort(due) + ".");
+  }
+  return (
+    <section className="card subs">
+      <div className="card-head"><h2>Subscrições</h2><span className="muted small">{money(total)} por ano</span></div>
+      <ul className="bill-list">
+        {subs.map(s => {
+          const late = s.next < tk;
+          return (
+            <li key={s.key} className="bill">
+              <div className="bill-main">
+                <b>{s.name}</b>
+                <span className="muted small">{money(s.amount)} {PERIOD[s.period]}, {money(s.perYear)} por ano. {late ? "Devia ter renovado a " + fmtShort(s.next) + "." : "Renova a " + fmtShort(s.next) + "."}</span>
+              </div>
+              <span className={"pill " + (s.known ? "calm" : "")}>{s.count} pagamentos</span>
+              <div className="bill-actions">
+                <button type="button" className="btn small soft" onClick={() => remindCancel(s)}>Lembrar de cancelar</button>
+                <button type="button" className="linklike small" onClick={() => notSub(s)}>Não é subscrição</button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="muted small" style={{ margin: 0 }}>Encontradas nos teus gastos: o mesmo nome e um valor parecido todas as semanas, meses ou anos. As contas fixas estão nas Contas do mês.</p>
     </section>
   );
 }
@@ -321,6 +364,7 @@ export function Finance() {
       </div>
       <ForecastCard month={month} />
       {month === currentMonthKey() ? <BillsCard /> : <FixedCard month={month} monthTx={monthTx} />}
+      {month === currentMonthKey() && <SubsCard />}
       <div className="grid">
         <Card title="Orçamento por categoria" aside={<a href="#ajustes">Editar</a>}>
           <div className="bars">

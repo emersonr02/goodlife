@@ -14,6 +14,7 @@ import { todayActions } from "../lib/today.js";
 import { dayAgenda } from "../lib/agenda.js";
 import { closingTime } from "../lib/closeDay.js";
 import { cycleWeek } from "../lib/training.js";
+import { detectSubscriptions, renewingSoon } from "../lib/subscriptions.js";
 import { routineEnding } from "../lib/routine.js";
 import { useDetected, settleDetected } from "../native/bankWatch.js";
 import { rankCategories } from "../lib/quickLog.js";
@@ -218,6 +219,12 @@ export function Today({ onQuick, account }) {
     agActions.unshift({ id: "bank-" + p.id, kind: p.type === "in" ? "income" : "pay", title: (p.type === "in" ? "Recebeste " : "Gastaste ") + money(p.amount) + (p.merchant ? (p.type === "in" ? " de " : " em ") + p.merchant : ""),
       detail: (p.app ? p.app + ", " : "") + (p.date === tk ? "hoje" : fmtShort(p.date)) + (cat ? ". Fica em " + cat + "." : ""), cta: "Guardar", do: { type: "bank", p, cat } });
   }
+  // A subscription renewing in the next two days: time to cancel it if it is not used.
+  for (const sb of renewingSoon(detectSubscriptions(d.tx, d.config, tk), tk)) {
+    const id = "sub-" + sb.key + "-" + sb.next;
+    if (dismissed.includes(id)) continue;
+    agActions.push({ id, kind: "pay", title: sb.name + " renova " + (sb.next === tk ? "hoje" : sb.next === shiftDay(tk, 1) ? "amanhã" : "a " + fmtShort(sb.next)), detail: money(sb.amount) + (sb.period === "anual" ? " por ano" : sb.period === "semanal" ? " por semana" : " por mês") + ". Ainda a usas?", cta: "Ver", do: { type: "nav", to: "financas" } });
+  }
   // A routine period about to end (or over) with nothing after it.
   const ending = routineEnding(d.routine, tk);
   if (ending && !dismissed.includes("routine-end"))
@@ -246,6 +253,7 @@ export function Today({ onQuick, account }) {
     if (x.type === "move") { setBusy(a.id); await moveBlock(x.clash); setBusy(null); return }
     if (x.type === "agenda") { navigate("agenda"); return }
     if (x.type === "close") { navigate("fechar"); return }
+    if (x.type === "nav") { navigate(x.to); return }
     if (x.type === "bank") {
       if (!x.cat) { navigate("financas"); return }
       setBusy(a.id);

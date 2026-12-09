@@ -9,6 +9,7 @@ import { Finance } from "./views/Finance.jsx";
 import { Health } from "./views/Health.jsx";
 import { Nutrition } from "./views/Nutrition.jsx";
 import { Study } from "./views/Study.jsx";
+import { Report } from "./views/Report.jsx";
 import { Tasks } from "./views/Tasks.jsx";
 import { Library } from "./views/Library.jsx";
 import { Goals } from "./views/Goals.jsx";
@@ -44,6 +45,7 @@ export const SCREENS = [
   { id: "tarefas", label: "Tarefas", icon: "tasks", C: Tasks },
   { id: "estudos", label: "Estudos", icon: "study", C: Study },
   { id: "semana", label: "Revisão da semana", short: "Semana", icon: "week", C: Week },
+  { id: "relatorio", label: "Relatório do mês", short: "Relatório", icon: "timeline", C: Report },
   { id: "metas", label: "Metas", icon: "goals", C: Goals },
   { id: "rotina", label: "Rotina", icon: "routine", C: RoutineView },
   { id: "consistencia", label: "Consistência", icon: "grid", C: Consistency },

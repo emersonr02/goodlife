@@ -459,3 +459,33 @@ test("spoken numbers become digits for the quick add", async () => {
   assert.equal(spokenToDigits("amanhã às 15 horas dentista"), "amanhã às 15 horas dentista");
   assert.equal(spokenToDigits("comi dois ovos"), "comi 2 ovos");
 });
+
+// ---------------- monthly report ----------------
+import { monthlyReport, cycleBack, reportText } from "../src/lib/report.js";
+test("report: last cycle against the one before", () => {
+  const config = { salaryDay: 10, budget: [{ cat: "Lazer", amount: 100 }, { cat: "Supermercado", amount: 200 }, { cat: "Renda", amount: 400, fixed: true }], profile: { goal: "lose" } };
+  const tx = [
+    { type: "in", date: "2027-02-10", category: "Salário", amount: 1000 },
+    { type: "out", date: "2027-02-12", category: "Lazer", amount: 150 },
+    { type: "out", date: "2027-02-20", category: "Supermercado", amount: 120 },
+    { type: "out", date: "2027-02-11", category: "Renda", amount: 400 },
+    { type: "invest", date: "2027-02-11", category: "Poupança", amount: 100 },
+    { type: "in", date: "2027-01-10", category: "Salário", amount: 1000 },
+    { type: "out", date: "2027-01-15", category: "Lazer", amount: 60 }
+  ];
+  const workouts = [{ date: "2027-02-13" }, { date: "2027-02-15" }, { date: "2027-01-20" }];
+  const weights = [{ date: "2027-02-11", kg: 80 }, { date: "2027-03-05", kg: 79.2 }];
+  const c = cycleBack(config, "2027-03-12", 1);
+  assert.deepEqual([c.start, c.end], ["2027-02-10", "2027-03-09"]);
+  const r = monthlyReport({ config, tx, workouts, weights }, "2027-03-12");
+  assert.equal(r.name, "fevereiro 2027");
+  assert.equal(r.now.money.left, 230);
+  assert.equal(r.now.workouts, 2);
+  assert.equal(r.now.weightChange, -0.8);
+  assert.ok(r.watch.some(x => x.startsWith("Lazer passou 50,00 €")));
+  assert.ok(r.highlights.some(x => x.startsWith("Supermercado ficou 80,00 €")));
+  assert.ok(r.highlights.some(x => x.startsWith("2 treinos, mais 1")));
+  assert.ok(r.highlights.some(x => x.includes("-0,8 kg")));
+  assert.equal(r.now.budget.find(b => b.cat === "Renda"), undefined);
+  assert.match(reportText(r), /^GoodLife, relatório de fevereiro 2027/);
+});

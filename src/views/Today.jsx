@@ -4,7 +4,7 @@ import { useDayNutrition } from "../data/hooks.js";
 import { useToast } from "../ui/Toast.jsx";
 import { Ico } from "../ui/icons.jsx";
 import { ActionCard, DayRings, DayStrip, Ring, CountUp } from "../ui/controls.jsx";
-import { WEEKDAYS_LONG, MONTHS, todayKey, mondayOf, shiftDay, nowHM, parseDay } from "../lib/dates.js";
+import { WEEKDAYS_LONG, MONTHS, todayKey, mondayOf, shiftDay, nowHM, parseDay, moneyCycle } from "../lib/dates.js";
 import { money, num0, num1, numH } from "../lib/format.js";
 import { blocksFor, currentAndNext } from "../lib/routine.js";
 import { completion } from "../lib/tasks.js";
@@ -16,6 +16,7 @@ import { closingTime } from "../lib/closeDay.js";
 import { cycleWeek } from "../lib/training.js";
 import { detectSubscriptions, renewingSoon } from "../lib/subscriptions.js";
 import { upcoming } from "../lib/study.js";
+import { monthlyReport } from "../lib/report.js";
 import { routineEnding } from "../lib/routine.js";
 import { useDetected, settleDetected } from "../native/bankWatch.js";
 import { rankCategories } from "../lib/quickLog.js";
@@ -236,6 +237,13 @@ export function Today({ onQuick, account }) {
     agActions.push({ id, kind: it.daysLeft < 0 ? "studyLate" : "study", title: (test ? "Prova " : "Entrega ") + day + ": " + it.title,
       detail: [subj && (subj.code || subj.name), it.time && "às " + it.time, it.myPart && "a tua parte: " + it.myPart].filter(Boolean).join(", ") || "Em Estudos tens os materiais.",
       cta: test ? "Ver" : "Entregue", do: test ? { type: "nav", to: "estudos" } : { type: "studyDone", it } });
+  }
+  // A new money cycle: last month's report is ready (first five days).
+  const cyc = moneyCycle(d.config, tk);
+  if (cyc.day <= 5 && !dismissed.includes("report-" + cyc.start) && (d.tx.length || d.workouts.length)) {
+    const rep = monthlyReport(d, tk, 1);
+    if (!rep.empty) agActions.push({ id: "report-" + cyc.start, kind: "review", title: "O relatório de " + rep.name + " está pronto",
+      detail: [rep.highlights[0], rep.watch[0]].filter(Boolean).join(" ") || "Vê como correu o mês.", cta: "Ver", do: { type: "nav", to: "relatorio" } });
   }
   // A routine period about to end (or over) with nothing after it.
   const ending = routineEnding(d.routine, tk);

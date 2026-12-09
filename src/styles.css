@@ -502,3 +502,10 @@ details.fold .fold-body > .card{box-shadow:none;margin:0}
 .study-mat{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);list-style:none}
 .study-mat a{font-weight:600;word-break:break-word}
 .study-mats form.task-line{margin-top:6px}
+
+/* Monthly report */
+.report-notes{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.report-notes ul{margin:0;padding-left:18px;display:grid;gap:6px;line-height:1.45}
+.report-good{box-shadow:inset 4px 0 0 var(--train)}
+.report-watch{box-shadow:inset 4px 0 0 var(--money)}
+.report-sub{font-size:15px;margin:18px 0 8px}

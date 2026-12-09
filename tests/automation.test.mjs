@@ -350,3 +350,17 @@ test("payment notifications become proposed movements", async () => {
   const fresh = freshProposals([a, b, a], [{ type: "out", date: "2027-01-12", amount: 23.4 }]);
   assert.deepEqual(fresh.map(x => x.amount), [8.75]);
 });
+
+test("weight forecast: pace, date for the target, stall", async () => {
+  const { weightForecast } = await import("../src/lib/body.js");
+  const add = (s, k) => { const d = new Date("2027-03-01T12:00"); d.setDate(d.getDate() + k); return d.toISOString().slice(0, 10) };
+  const losing = [0, 7, 14, 21, 28, 35].map((k, i) => ({ date: add("", k - 35), kg: 85 - i * 0.5 }));
+  const f = weightForecast(losing, 80, "2027-03-01");
+  assert.equal(f.perWeek, -0.5);
+  assert.equal(f.current, 82.5);
+  assert.equal(f.eta, "2027-04-05");
+  assert.equal(f.stalled, false);
+  const flat = [0, 5, 10, 15, 20].map(k => ({ date: add("", k - 20), kg: 82 + (k % 2 ? 0.1 : 0) }));
+  assert.equal(weightForecast(flat, 78, "2027-03-01").stalled, true);
+  assert.equal(weightForecast(losing.slice(0, 2), 80, "2027-03-01"), null);
+});

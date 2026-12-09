@@ -8,6 +8,7 @@ import { SleepForm, WeightForm } from "./forms.jsx";
 import { currentMonthKey, dayKey, fmtDate, fmtShort, monthName, shiftDay, todayKey, WEEKDAYS_SHORT, parseDay } from "../lib/dates.js";
 import { num0, num1, toNum } from "../lib/format.js";
 import { nextPlanDay, suggestFor, volume, workoutKcal } from "../lib/training.js";
+import { weightForecast } from "../lib/body.js";
 import { Ico } from "../ui/icons.jsx";
 
 const blankEx = () => ({ name: "", sets: "", reps: "", kg: "" });
@@ -144,12 +145,14 @@ export function Health() {
   const sleepByDay = {}; monthSleep.forEach(x => { sleepByDay[Number(x.date.slice(8))] = x.hours });
   const goalKg = d.config && d.config.profile && Number(d.config.profile.targetKg || d.config.profile.goalWeight);
   const ws = d.weights.slice().sort((a, b) => b.date.localeCompare(a.date));
+  const fc = weightForecast(d.weights, goalKg, todayKey());
 
   return (
     <>
       <PageHead title="Treino e saúde"><MonthNav value={month} onChange={setMonth} /></PageHead>
       <div className="tiles">
         <Tile label="Peso atual" tone="accent" value={cur ? num1(cur.kg) + " kg" : "–"} sub={cur ? fmtDate(cur.date) + (goalKg ? ", meta " + num1(goalKg) + " kg" : "") : null} />
+        {fc && fc.eta && <Tile label="Meta prevista" tone="good" value={fmtShort(fc.eta)} sub={num1(Math.abs(fc.perWeek)) + " kg por semana"} />}
         <Tile label="Variação ~30 dias" tone={delta == null ? "" : delta <= 0 ? "good" : "bad"} value={delta == null ? "–" : (delta > 0 ? "+" : "") + num1(delta) + " kg"} />
         <Tile label={"Treinos em " + monthName(month)} tone="good" value={monthWo.length} sub={monthWo.length ? num0(monthWo.reduce((a, w) => a + volume(w), 0)) + " kg movidos" : null} />
         <Tile label="Sono médio" tone="calm" value={avgSleep == null ? "–" : num1(avgSleep) + " h"} sub={monthSleep.length ? monthSleep.length + " noites" : null} />
@@ -182,6 +185,15 @@ export function Health() {
       {tab === "peso" && (
         <Card title="Peso">
           <LineChart points={d.weights.map(w => ({ date: w.date, value: Number(w.kg) }))} unit=" kg" aria="Evolução do peso" target={goalKg || null} emptyOne="Regista mais um peso para ver o gráfico." emptyNone="Ainda sem pesos registados." />
+          {fc && (
+            <div className={"insight " + (fc.stalled ? "warn" : "good")} style={{ marginBottom: 12 }}>
+              <span className="dot" aria-hidden="true" />
+              <span>
+                <b>{Math.abs(fc.perWeek) < 0.05 ? "Peso estável" : (fc.perWeek < 0 ? "A perder " : "A ganhar ") + num1(Math.abs(fc.perWeek)) + " kg por semana"}{fc.eta ? ": chegas aos " + num1(goalKg) + " kg por volta de " + fmtDate(fc.eta) + "." : "."}</b>
+                <span>{fc.stalled ? "Há três semanas que o peso quase não mexe. Revê as calorias dos últimos dias ou acrescenta passos antes de cortar mais." : !fc.eta && goalKg && Math.abs(fc.current - goalKg) >= 0.3 ? "Ao ritmo atual não te aproximas da meta de " + num1(goalKg) + " kg." : "Calculado com " + fc.points + " pesagens das últimas semanas."}</span>
+              </span>
+            </div>
+          )}
           <WeightForm />
           {ws.length > 0 && <div className="list">{ws.slice(0, 8).map(w => <div className="li" key={w.id}><div className="main num">{fmtDate(w.date)}, {num1(w.kg)} kg</div><DeleteButton label="Apagar peso" onConfirm={() => d.remove("weights/" + w.id)} /></div>)}</div>}
         </Card>

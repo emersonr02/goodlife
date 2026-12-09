@@ -90,3 +90,38 @@ export function bedtimeFor(wake = "07:00", hours = 7.5) {
   mins = ((mins % 1440) + 1440) % 1440;
   return String(Math.floor(mins / 60)).padStart(2, "0") + ":" + String(mins % 60).padStart(2, "0");
 }
+
+/**
+ * Weight forecast from the trend of the last weeks (least squares over daily-averaged weights).
+ * { perWeek (kg, negative = losing), current (trend value today), eta ("YYYY-MM-DD" when the
+ * target is reached at this pace, or null), stalled (under 0.1 kg/week for 3+ weeks while a
+ * target is still away), days (span used), points } or null with too little data.
+ */
+export function weightForecast(weights, target, today, { weeks = 6 } = {}) {
+  const day = s => Math.round(new Date(s + "T12:00").getTime() / 864e5);
+  const t0 = day(today);
+  const pts = (weights || []).filter(w => w && w.date && Number(w.kg) > 0 && day(w.date) > t0 - weeks * 7 && day(w.date) <= t0)
+    .map(w => [day(w.date) - t0, Number(w.kg)]);
+  if (pts.length < 3) return null;
+  const span = Math.max(...pts.map(p => p[0])) - Math.min(...pts.map(p => p[0]));
+  if (span < 10) return null;
+  const n = pts.length, mx = pts.reduce((a, p) => a + p[0], 0) / n, my = pts.reduce((a, p) => a + p[1], 0) / n;
+  const sxx = pts.reduce((a, p) => a + (p[0] - mx) ** 2, 0);
+  const slope = sxx ? pts.reduce((a, p) => a + (p[0] - mx) * (p[1] - my), 0) / sxx : 0;
+  const current = my - slope * mx;
+  const perWeek = Math.round(slope * 7 * 100) / 100;
+  const tgt = Number(target) || 0;
+  let eta = null;
+  if (tgt && Math.abs(current - tgt) >= 0.3 && Math.sign(tgt - current) === Math.sign(slope) && Math.abs(slope) > 1e-4) {
+    const days = Math.ceil((tgt - current) / slope);
+    if (days > 0 && days < 3 * 365) { const d = new Date(today + "T12:00"); d.setDate(d.getDate() + days); eta = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") }
+  }
+  // stall: the last three weeks alone barely move
+  const recent = pts.filter(p => p[0] > -21);
+  let stalled = false;
+  if (tgt && Math.abs(current - tgt) >= 1 && recent.length >= 3 && Math.max(...recent.map(p => p[0])) - Math.min(...recent.map(p => p[0])) >= 14) {
+    const r = weightForecast(weights, 0, today, { weeks: 3 });
+    stalled = !!r && Math.abs(r.perWeek) < 0.1;
+  }
+  return { perWeek, current: Math.round(current * 10) / 10, eta, stalled, days: span, points: n };
+}

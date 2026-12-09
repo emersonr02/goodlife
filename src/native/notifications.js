@@ -9,6 +9,7 @@ import { bedtimeFor } from "../lib/body.js";
 import { dayBrief } from "../lib/brief.js";
 import { billForTask } from "../lib/bills.js";
 import { closingTime } from "../lib/closeDay.js";
+import { iucEstimate, iucSchedule } from "../lib/iuc.js";
 
 export const NOTIFICATION_KINDS = [
   ["expenses", "Às 21h: lembrar de registar os gastos do dia"],
@@ -94,6 +95,17 @@ export function buildNotifications(config, tasks, now = new Date(), routine = nu
       if (t.time) at.setHours(0, toMin(t.time) - 15, 0, 0); else at.setHours(9, 0, 0, 0);
       if (at > now) add(1000 + i, "Tarefa: " + t.title, t.time ? "Às " + t.time : t.project ? "Projeto: " + t.project : "Para hoje", { at }, "tarefas", { type: "TASK", data: { task: t.id } });
     });
+  }
+  if (prefs.payments && config && config.car) {
+    // IUC: on the 1st of each payment month (estimate from the car's data)
+    const est = iucEstimate(config.car);
+    if (est && !est.error && est.total > 0) {
+      const reg = Number(String(config.car.firstReg).slice(5, 7));
+      [now.getFullYear(), now.getFullYear() + 1].forEach((y, k) => iucSchedule(est.total, y, reg).forEach((p, j) => {
+        const when = new Date(y, p.month - 1, 1, 9, 0, 0);
+        if (when > now) add(60 + k * 4 + j, "IUC este mês", "Cerca de " + money(p.amount) + ", até " + p.deadline.slice(8) + "/" + p.deadline.slice(5, 7) + ". Paga no Portal das Finanças ou Multibanco.", { at: when }, "financas");
+      }));
+    }
   }
   if (prefs.closeDay) {
     // every evening at the closing time of the routine

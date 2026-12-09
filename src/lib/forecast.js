@@ -1,5 +1,6 @@
 // Month forecast and payment reminders: what is still to pay, what should be left at the end.
 import { daysIn, pad, todayKey, moneyCycle } from "./dates.js";
+import { iucInCycle } from "./bills.js";
 import { budgetAmount, debtStatus, fixedCats } from "./finance.js";
 import { round2 } from "./format.js";
 
@@ -86,7 +87,11 @@ export function monthForecast(config, tx, today = todayKey(), debts = []) {
   const fixedTotal = sum(budget.filter(b => b.fixed), budgetAmount);
   const fixedPaid = sum(monthTx.filter(t => t.type === "out" && fixed.has(t.category)), t => t.amount);
   const fixedLeftLines = budget.filter(b => b.fixed && !monthTx.some(t => t.type === "out" && t.category === b.cat));
-  const fixedLeft = sum(fixedLeftLines, budgetAmount);
+  // the car's IUC, when an instalment falls in this cycle and is not paid yet
+  const iuc = iucInCycle(cfg, cycle);
+  const iucPaid = monthTx.some(t => t.type === "out" && t.category === "IUC");
+  const iucDue = iucPaid ? 0 : sum(iuc, l => l.amount);
+  const fixedLeft = sum(fixedLeftLines, budgetAmount) + iucDue;
 
   const varBudget = sum(budget.filter(b => !b.fixed), budgetAmount);
   const varSpent = sum(monthTx.filter(t => t.type === "out" && !fixed.has(t.category)), t => t.amount);

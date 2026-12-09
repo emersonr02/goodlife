@@ -429,3 +429,24 @@ test("bills in reais: parsed from the name, converted at the day's rate, estimat
   assert.equal(nb[0].currency, "BRL");
   assert.equal(refreshEstimates(nb, { BRL: { rate: 6.21, date: "2026-12-10" } }), null);
 });
+
+test("IUC: category B and A estimates, exemptions, the 2026/2027/2028 calendars", async () => {
+  const { iucEstimate, iucSchedule } = await import("../src/lib/iuc.js");
+  // 2019 diesel, 1928 cm3, 185 g/km WLTP: (127,35 + 97,63) x 1,15 + 20,12 (published examples: 278,83 to 278,85)
+  const c2 = iucEstimate({ firstReg: "2019-05", fuel: "gasoleo", cc: 1928, co2: 185, co2Std: "WLTP" });
+  assert.equal(c2.category, "B");
+  assert.ok(Math.abs(c2.total - 278.84) <= 0.02);
+  const petrol = iucEstimate({ firstReg: "2015-03", fuel: "gasolina", cc: 1600, co2: 103, co2Std: "NEDC" });
+  assert.equal(petrol.total, 148.22); // same as the ativos.pt simulator example
+  const old = iucEstimate({ firstReg: "2003-02", fuel: "gasoleo", cc: 1900 });
+  assert.equal(old.category, "A");
+  assert.equal(old.total, 46.26);
+  assert.equal(iucEstimate({ firstReg: "2022-01", fuel: "eletrico" }).exempt, true);
+  assert.ok(iucEstimate({ firstReg: "2019-05", fuel: "gasolina", cc: 1200 }).error);
+  assert.deepEqual(iucSchedule(150, 2026, 5).map(x => [x.month, x.amount, x.deadline]), [[5, 150, "2026-05-31"]]);
+  assert.deepEqual(iucSchedule(150, 2027, 5).map(x => x.month), [10]);
+  assert.deepEqual(iucSchedule(620, 2027, 5).map(x => [x.month, x.amount]), [[7, 310], [10, 310]]);
+  assert.deepEqual(iucSchedule(90, 2028, 5).map(x => x.month), [4]);
+  assert.deepEqual(iucSchedule(280, 2028, 5).map(x => [x.month, x.amount]), [[4, 140], [10, 140]]);
+  assert.deepEqual(iucSchedule(700, 2029, 5).map(x => x.month), [4, 7, 10]);
+});

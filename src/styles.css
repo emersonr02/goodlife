@@ -483,3 +483,7 @@ details.fold .fold-body > .card{box-shadow:none;margin:0}
 .cyc.deload b{color:var(--sleep-ink)}
 .cyc.on{border-color:var(--ink)}
 .fx-line{color:var(--money-ink);font-weight:600}
+.iuc{display:grid;gap:6px;background:var(--paper);border-radius:14px;padding:12px 14px}
+.iuc-total{display:flex;justify-content:space-between;align-items:baseline;font-weight:650}
+.iuc-total b{font-size:24px;font-stretch:110%}
+.iuc-part{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--ink-2)}

@@ -12,6 +12,7 @@ import { isNative } from "../native/bridge.js";
 import { SECTIONS } from "./setup/SetupFlow.jsx";
 import { Ico } from "../ui/icons.jsx";
 import { bankStatus, openBankSettings } from "../native/bankWatch.js";
+import { iucEstimate, iucSchedule } from "../lib/iuc.js";
 import { healthSupported, healthPrefs, setHealthPrefs, healthAvailability, askHealthAccess, syncHealth, openHealthSettings } from "../native/health.js";
 
 const APK_URL = "https://github.com/emersonr02/goodlife/releases/latest";
@@ -153,6 +154,45 @@ function BankNotifications() {
         <button className="btn primary" onClick={openBankSettings}>{st.enabled ? "Gerir acesso" : "Dar acesso às notificações"}</button>
       </div>
       {!st.enabled && <p className="muted small" style={{ margin: 0 }}>No ecrã que abre, ativa a GoodLife e confirma. Volta aqui depois.</p>}
+    </Card>
+  );
+}
+
+const MONTH_NAMES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+/** The car: data from the registration certificate, the IUC estimate and when it is paid. */
+function Car({ c, set }) {
+  const car = c.car || {};
+  const up = (k, v) => set("car", { ...car, [k]: v });
+  const est = car.firstReg ? iucEstimate(car) : null;
+  const y = new Date().getFullYear();
+  const reg = Number(String(car.firstReg || "").slice(5, 7));
+  const when = est && !est.error && est.total > 0 ? [y, y + 1].map(yy => yy + ": " + iucSchedule(est.total, yy, reg).map(p => MONTH_NAMES[p.month - 1] + " (" + money(p.amount) + ")").join(" e ")) : [];
+  return (
+    <Card title="Carro" aside="IUC estimado">
+      <p className="muted small" style={{ margin: 0 }}>Os dados estão no certificado de matrícula (DUA): data da 1.ª matrícula, cilindrada (P.1) e CO2 (V.7).</p>
+      <div className="row">
+        <Field label="1.ª matrícula"><input type="month" value={car.firstReg || ""} onChange={e => up("firstReg", e.target.value)} /></Field>
+        <Field label="Combustível"><select value={car.fuel || "gasolina"} onChange={e => up("fuel", e.target.value)}>
+          <option value="gasolina">Gasolina</option><option value="gasoleo">Gasóleo</option><option value="hibrido">Híbrido (gasolina)</option><option value="gpl">GPL</option><option value="eletrico">Elétrico</option>
+        </select></Field>
+      </div>
+      {car.fuel !== "eletrico" && (
+        <div className="row">
+          <Field label="Cilindrada (cm³)"><NumInput step="1" min="0" value={car.cc} onChange={v => up("cc", v)} /></Field>
+          {(car.firstReg || "") >= "2007-07" && <Field label="CO2 (g/km)"><NumInput step="1" min="0" value={car.co2} onChange={v => up("co2", v)} /></Field>}
+          {(car.firstReg || "") >= "2007-07" && <Field label="Medição"><select value={car.co2Std || "WLTP"} onChange={e => up("co2Std", e.target.value)}><option value="WLTP">WLTP (desde 2018/2019)</option><option value="NEDC">NEDC (mais antigos)</option></select></Field>}
+        </div>
+      )}
+      {est && est.error && <p className="muted small" style={{ margin: 0 }}>{est.error}</p>}
+      {est && !est.error && (
+        <div className="iuc">
+          <div className="iuc-total"><span>IUC por ano</span><b className="num">{est.exempt ? "Isento" : money(est.total)}</b></div>
+          {est.parts.map(p => <div key={p.label} className="iuc-part"><span>{p.label}</span><span className="num">{money(p.amount)}</span></div>)}
+          {est.note && <p className="muted small" style={{ margin: 0 }}>{est.note}</p>}
+          {when.map(w => <p key={w} className="small" style={{ margin: 0 }}>Pagamento em {w}</p>)}
+          <p className="muted small" style={{ margin: 0 }}>Estimativa com as tabelas de 2026 e o novo calendário (Decreto-Lei 161/2026). Entra sozinha nas Contas do mês e na previsão. O valor certo é o da nota de cobrança das Finanças.</p>
+        </div>
+      )}
     </Card>
   );
 }
@@ -352,6 +392,7 @@ export function Settings({ onSignOut, account }) {
       <Fold title="Orçamento" hint={((draft.budget || []).length) + " categorias"}><Budget c={draft} set={set} /></Fold>
       <Fold title="Plano de treino" hint={((draft.workoutPlan || []).length) + " dias"}><TrainingPlan c={draft} set={set} /></Fold>
       <Fold title="Projetos das tarefas" hint={((draft.projects || []).length || "sem") + " projetos"}><Card title="Tarefas"><ListField label="Projetos" value={draft.projects} onChange={v => set("projects", v)} /></Card></Fold>
+      <Fold title="Carro e IUC" hint={draft.car && draft.car.firstReg ? "IUC estimado" : "para estimar o IUC e lembrar o pagamento"}><Car c={draft} set={set} /></Fold>
       <Watch />
       <BankNotifications />
       <Calendars />

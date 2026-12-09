@@ -51,7 +51,7 @@ function TxEdit({ tx, onClose }) {
 
 const BILL_STATE = {
   paid: ["Paga", "good"], auto: ["Débito direto", "calm"], late: ["Em atraso", "bad"], today: ["Hoje", "warn"],
-  soon: ["Esta semana", "warn"], later: ["Mais tarde", ""], open: ["Por pagar", ""]
+  soon: ["Esta semana", "warn"], later: ["Mais tarde", ""], open: ["Por pagar", ""], month: ["Este mês", "warn"]
 };
 
 /** Contas do mês: every fixed cost of the cycle with its state, Paguei and direct debit. */
@@ -94,7 +94,7 @@ function BillsCard() {
                   const diff = prev ? now - Number(prev.amount) : 0;
                   return <span className="small fx-line">{f.currency} {f.amount.toFixed(2).replace(".", ",")} ≈ {money(now)} ao câmbio de {fmtShort(r.date)}{Math.abs(diff) >= 1 ? ", " + money(Math.abs(diff)) + (diff > 0 ? " mais" : " menos") + " que da última vez" : ""}</span>;
                 })()}
-                <span className="muted small">{money(b.amount)}{b.due ? ", dia " + Number(b.due.slice(8)) : ""}{b.state === "paid" ? ", paga a " + fmtShort(b.paid[0].date) + (b.paid[0].source === "assumido" ? " (débito direto)" : "") : ""}</span>
+                <span className="muted small">{money(b.amount)}{b.due ? (b.iuc ? ", até dia " : ", dia ") + Number(b.due.slice(8)) : ""}{b.iuc ? ", estimativa" : ""}{b.state === "paid" ? ", paga a " + fmtShort(b.paid[0].date) + (b.paid[0].source === "assumido" ? " (débito direto)" : "") : ""}</span>
               </div>
               <span className={"pill " + tone}>{label}</span>
               <div className="bill-actions">

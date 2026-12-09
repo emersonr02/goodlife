@@ -22,6 +22,8 @@ import { Ico } from "./ui/icons.jsx";
 import { Agenda } from "./views/Agenda.jsx";
 import { autoSync } from "./data/calendarSources.js";
 import { dueDirectDebits } from "./lib/bills.js";
+import { todayKey } from "./lib/dates.js";
+import { billAtRate, foreignOf, rateFor, refreshEstimates } from "./lib/fx.js";
 import { autoHealth } from "./native/health.js";
 import { updateWidget } from "./native/widget.js";
 import { collectPayments } from "./native/bankWatch.js";
@@ -90,7 +92,12 @@ function Shell({ onSignOut, account }) {
   useEffect(() => {
     if (!data.loaded || !data.ready || !data.config) return;
     const due = dueDirectDebits(data.config, data.tx, data.debts);
-    due.forEach(([id, tx]) => data.save("transactions/" + id, { ...tx, createdAt: new Date().toISOString() }));
+    due.forEach(async ([id, tx]) => {
+      // a debit in another currency is recorded at the rate of its day
+      const line = (data.config.budget || []).find(b => b.cat === tx.category);
+      const { bill, note } = await billAtRate({ cat: tx.category, amount: tx.amount, line }, tx.date);
+      data.save("transactions/" + id, { ...tx, amount: bill.amount, note: note ? tx.note + ", " + note : tx.note, createdAt: new Date().toISOString() });
+    });
   }, [data.loaded, data.ready, data.config, data.tx.length]);
   useEffect(() => {
     const on = () => { if (document.visibilityState === "visible") { autoSync(dataRef.current); autoHealth(dataRef.current); collectPayments(dataRef.current.tx) } };
@@ -111,6 +118,18 @@ function Shell({ onSignOut, account }) {
     const t = setTimeout(() => publishFeed(dataRef.current), 4000);
     return () => clearTimeout(t);
   }, [data.loaded, data.config, data.routine, data.tasks, data.events]);
+  // bills in another currency: the euro estimate follows the exchange rate (checked once a day)
+  useEffect(() => {
+    if (!data.loaded || !data.config) return;
+    const cur = [...new Set((data.config.budget || []).map(foreignOf).filter(Boolean).map(f => f.currency))];
+    if (!cur.length) return;
+    (async () => {
+      const rates = {};
+      for (const c of cur) { const r = await rateFor(c, todayKey()); if (r && r.live) rates[c] = r }
+      const nb = refreshEstimates(dataRef.current.config.budget, rates);
+      if (nb) dataRef.current.patch("config/main", { budget: nb });
+    })();
+  }, [data.loaded, !!data.config]);
   // the widget shows today's allowance and the next thing on the plan
   useEffect(() => { updateWidget(data) }, [data.loaded, data.tx, data.config, data.routine, data.events, data.workouts]);
   const [lastScreen, setLastScreen] = useState("hoje");

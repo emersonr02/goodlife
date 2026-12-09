@@ -11,6 +11,7 @@ import { monthForecast, duePayments, paymentTx } from "../lib/forecast.js";
 import { billsOf, billTx } from "../lib/bills.js";
 import { ImportStatement } from "./importStatement.jsx";
 import { detectSubscriptions } from "../lib/subscriptions.js";
+import { foreignOf, billAtRate, cachedRate, toEuros } from "../lib/fx.js";
 import { Ico } from "../ui/icons.jsx";
 import { saveTextFile } from "../native/files.js";
 
@@ -65,7 +66,9 @@ function BillsCard() {
   const left = bills.filter(b => b.state !== "paid").reduce((a, b) => a + b.amount, 0);
   async function pay(b) {
     setBusy(b.cat);
-    if (await d.add("transactions", billTx(b, tk))) toast(b.cat + ": " + money(b.amount) + " pago.");
+    // bills in another currency are recorded at today's exchange rate
+    const { bill, note } = await billAtRate(b, tk);
+    if (await d.add("transactions", billTx(bill, tk, note))) toast(b.cat + ": " + money(bill.amount) + " pago" + (note ? " (" + note + ")" : "") + ".");
     setBusy("");
   }
   async function setAuto(b, on) {
@@ -82,6 +85,15 @@ function BillsCard() {
             <li key={b.cat} className={"bill " + b.state}>
               <div className="bill-main">
                 <b>{b.cat}</b>
+                {(() => {
+                  const f = foreignOf(b.line);
+                  const r = f && cachedRate(f.currency);
+                  if (!f || !r) return null;
+                  const now = toEuros(f.amount, r.rate);
+                  const prev = d.tx.filter(t => t.type === "out" && t.category === b.cat).sort((x, y) => y.date.localeCompare(x.date))[0];
+                  const diff = prev ? now - Number(prev.amount) : 0;
+                  return <span className="small fx-line">{f.currency} {f.amount.toFixed(2).replace(".", ",")} ≈ {money(now)} ao câmbio de {fmtShort(r.date)}{Math.abs(diff) >= 1 ? ", " + money(Math.abs(diff)) + (diff > 0 ? " mais" : " menos") + " que da última vez" : ""}</span>;
+                })()}
                 <span className="muted small">{money(b.amount)}{b.due ? ", dia " + Number(b.due.slice(8)) : ""}{b.state === "paid" ? ", paga a " + fmtShort(b.paid[0].date) + (b.paid[0].source === "assumido" ? " (débito direto)" : "") : ""}</span>
               </div>
               <span className={"pill " + tone}>{label}</span>

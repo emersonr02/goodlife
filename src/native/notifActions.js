@@ -1,5 +1,6 @@
 // What a button on a notification does. Returns the message to show, or null.
 import { billsOf, billTx } from "../lib/bills.js";
+import { billAtRate } from "../lib/fx.js";
 import { parseCommand, describe } from "../lib/nlp.js";
 import { completion } from "../lib/tasks.js";
 import { todayKey } from "../lib/dates.js";
@@ -11,7 +12,8 @@ export async function handleNotificationAction(d, { actionId, input, extra }) {
     const b = billsOf(d.config, d.tx, d.debts, tk).find(x => x.cat === extra.bill);
     if (!b) return "Não encontrei a conta " + (extra.bill || "") + ".";
     if (b.state === "paid") return b.cat + " já estava paga.";
-    return (await d.add("transactions", billTx(b, tk))) ? b.cat + ": " + money(b.amount) + " pago." : null;
+    const { bill, note } = await billAtRate(b, tk);
+    return (await d.add("transactions", billTx(bill, tk, note))) ? b.cat + ": " + money(bill.amount) + " pago." : null;
   }
   if (actionId === "nospend") {
     const cur = (d.closures || []).find(c => c.date === tk) || { date: tk };

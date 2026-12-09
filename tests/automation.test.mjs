@@ -412,3 +412,20 @@ test("subscriptions: monthly, yearly, known names, price changes, stopped ones, 
   assert.deepEqual(renewingSoon(subs, "2027-12-13").map(s => s.key), ["amazon prime"]);
   assert.ok(!detectSubscriptions(tx, { subsIgnored: ["netflix com"] }, "2026-12-09").some(s => s.key === "netflix com"));
 });
+
+test("bills in reais: parsed from the name, converted at the day's rate, estimates refreshed", async () => {
+  const { foreignOf, toEuros, billAtRate, refreshEstimates } = await import("../src/lib/fx.js");
+  const line = { cat: "Prestação do terreno (R$ 700)", amount: 115, fixed: true, payDay: 10 };
+  assert.deepEqual(foreignOf(line), { currency: "BRL", amount: 700 });
+  assert.deepEqual(foreignOf({ cat: "Curso (R$ 1.200,50)" }), { currency: "BRL", amount: 1200.5 });
+  assert.equal(foreignOf({ cat: "Renda" }), null);
+  assert.equal(toEuros(700, 6.2051), 112.81);
+  const fakeFetch = async url => ({ ok: true, json: async () => ({ date: "2027-01-08", base: "EUR", quote: "BRL", rate: url.includes("2027-01-10") ? 6.0 : 6.2 }) });
+  const r = await billAtRate({ cat: line.cat, amount: 115, line }, "2027-01-10", fakeFetch);
+  assert.equal(r.bill.amount, 116.67);
+  assert.match(r.note, /BRL 700,00 a 6/);
+  const nb = refreshEstimates([line, { cat: "Renda", amount: 500 }], { BRL: { rate: 6.2051, date: "2026-12-09" } });
+  assert.equal(nb[0].amount, 112.81);
+  assert.equal(nb[0].currency, "BRL");
+  assert.equal(refreshEstimates(nb, { BRL: { rate: 6.21, date: "2026-12-10" } }), null);
+});

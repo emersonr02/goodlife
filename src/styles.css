@@ -482,3 +482,4 @@ details.fold .fold-body > .card{box-shadow:none;margin:0}
 .cyc.forca b{color:var(--money-ink)}
 .cyc.deload b{color:var(--sleep-ink)}
 .cyc.on{border-color:var(--ink)}
+.fx-line{color:var(--money-ink);font-weight:600}

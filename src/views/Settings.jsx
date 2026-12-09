@@ -270,6 +270,7 @@ function Budget({ c, set }) {
             </div>
           ))}
           <div><button type="button" className="btn" onClick={() => set("budget", [...lines, { cat: "", amount: 0 }])}>Adicionar categoria</button></div>
+          <p className="muted small" style={{ margin: 0 }}>Conta noutra moeda: escreve o valor no nome, como «Terreno (R$ 700)». O valor em euros passa a seguir o câmbio do dia, e no dia em que pagas fica registado ao câmbio desse dia.</p>
         </div>
         <ListField label="Tipos de entrada" value={c.incomeCategories} onChange={v => set("incomeCategories", v)} />
         <ListField label="Destinos de investimento" value={c.investAssets} onChange={v => set("investAssets", v)} />

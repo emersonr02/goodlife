@@ -489,3 +489,37 @@ test("report: last cycle against the one before", () => {
   assert.equal(r.now.budget.find(b => b.cat === "Renda"), undefined);
   assert.match(reportText(r), /^GoodLife, relatório de fevereiro 2027/);
 });
+
+// ---------------- languages ----------------
+import { newCard, review, dueCards, parseWord, fromShared, streak, pace, languagesOf, ofLang } from "../src/lib/language.js";
+import { parseCommand } from "../src/lib/nlp.js";
+test("languages: spaced repetition grows on right answers and resets on misses", () => {
+  let c = newCard({ front: "kitchen", back: "cozinha" }, "2027-01-01");
+  assert.equal(dueCards([c], "2027-01-01").length, 1);
+  c = review(c, "good", "2027-01-01"); assert.equal(c.interval, 2); assert.equal(c.due, "2027-01-03");
+  c = review(c, "good", "2027-01-03"); assert.equal(c.interval, 6);
+  c = review(c, "good", "2027-01-09"); assert.equal(c.interval, 15);
+  c = review(c, "again", "2027-01-24"); assert.equal(c.interval, 1); assert.equal(c.lapses, 1); assert.equal(c.reps, 0);
+  assert.ok(c.ease < 2.5);
+  assert.equal(dueCards([c], "2027-01-24").length, 0);
+});
+test("languages: quick capture and shares", () => {
+  assert.deepEqual(parseWord("kitchen = cozinha"), { front: "kitchen", back: "cozinha", example: "" });
+  assert.deepEqual(parseWord("to look forward to = estar ansioso por; I look forward to it"), { front: "to look forward to", back: "estar ansioso por", example: "I look forward to it" });
+  assert.equal(parseWord("kitchen quer dizer cozinha").back, "cozinha");
+  assert.equal(parseWord("gastei 12 no almoço"), null);
+  assert.equal(parseCommand("kitchen = cozinha").kind, "word");
+  assert.equal(parseCommand("gastei 12 no almoço").kind, "expense");
+  assert.equal(fromShared("serendipity").front, "serendipity");
+  assert.equal(fromShared("This is a much longer sentence somebody shared from a page").front, "");
+});
+test("languages: several languages, streak and pace", () => {
+  const config = { languages: [{ id: "en", name: "Inglês", code: "en", minutesPerDay: 20 }, { id: "es", name: "Espanhol", code: "es", minutesPerDay: 10 }] };
+  assert.equal(languagesOf({}).length, 1);
+  const sessions = [{ date: "2027-01-04", minutes: 30 }, { date: "2027-01-05", minutes: 15, lang: "en" }, { date: "2027-01-06", minutes: 10, lang: "es" }, { date: "2027-01-06", minutes: 0, cards: 12, lang: "en" }];
+  assert.equal(ofLang(sessions, "en", config).length, 3);
+  assert.deepEqual(streak(ofLang(sessions, "en", config), "2027-01-06"), { days: 3, today: true });
+  assert.deepEqual(streak(ofLang(sessions, "en", config), "2027-01-07"), { days: 3, today: false });
+  const p = pace(ofLang(sessions, "en", config), config.languages[0], "2027-01-06", "2027-01-04");
+  assert.equal(p.week, 45); assert.equal(p.expected, 60); assert.equal(p.ahead, -15);
+});

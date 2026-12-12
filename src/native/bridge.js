@@ -21,11 +21,22 @@ export async function initNative() {
     App.exitApp();
   });
   // goodlife://gasto and goodlife://hoje from the home-screen widget
-  App.addListener("appUrlOpen", e => {
+  const openUrl = e => {
     const path = String(e.url || "").replace(/^goodlife:\/\//, "").replace(/\/$/, "");
+    // text shared from another app ("Partilhar" > GoodLife) becomes a word to learn
+    if (path.startsWith("palavra")) {
+      const t = new URLSearchParams(path.split("?")[1] || "").get("t") || "";
+      try { sessionStorage.setItem("goodlife-shared-word", t) } catch {}
+      location.hash = "idiomas";
+      setTimeout(() => window.dispatchEvent(new Event("goodlife-shared-word")), 50);
+      return;
+    }
     if (path === "gasto") { location.hash = "hoje"; window.dispatchEvent(new CustomEvent("goodlife-quick", { detail: "expense" })) }
     else if (path) location.hash = path;
-  });
+  };
+  App.addListener("appUrlOpen", openUrl);
+  // opened cold by a share: the link comes as the launch url, not as an event
+  try { const l = await App.getLaunchUrl(); if (l && l.url && l.url.includes("palavra")) setTimeout(() => openUrl(l), 300) } catch {}
   const { LocalNotifications } = await import("@capacitor/local-notifications");
   LocalNotifications.addListener("localNotificationActionPerformed", e => {
     const extra = (e.notification && e.notification.extra) || {};

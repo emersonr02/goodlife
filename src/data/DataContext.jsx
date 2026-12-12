@@ -31,7 +31,7 @@ export function DataProvider({ db, user, children }) {
   const [state, setState] = useState({
     config: undefined, routine: undefined,
     tx: [], weights: [], sleep: [], workouts: [], media: [], wishlist: [], reviews: [],
-    tasks: [], debts: [], foodLog: [], foods: [], goals: [], water: [], events: [], closures: [], steps: [], subjects: [], studyItems: [],
+    tasks: [], debts: [], foodLog: [], foods: [], goals: [], water: [], events: [], closures: [], steps: [], subjects: [], studyItems: [], cards: [], langSessions: [],
     loaded: false, offline: false, ready: false
   });
 
@@ -39,7 +39,7 @@ export function DataProvider({ db, user, children }) {
     const unsubs = [];
     // `ready` turns true once every listener has answered once (or failed), so screens that
     // read several collections at mount (the guided setup) never start from half the data.
-    const KEYS = ["config", "routine", "tx", "weights", "sleep", "workouts", "media", "wishlist", "reviews", "tasks", "debts", "foodLog", "foods", "goals", "water", "events", "closures", "steps", "subjects", "studyItems"];
+    const KEYS = ["config", "routine", "tx", "weights", "sleep", "workouts", "media", "wishlist", "reviews", "tasks", "debts", "foodLog", "foods", "goals", "water", "events", "closures", "steps", "subjects", "studyItems", "cards", "langSessions"];
     const heard = new Set();
     const hear = key => { heard.add(key); return heard.size >= KEYS.length };
     const put = (key, value) => { const all = hear(key); setState(s => ({ ...s, [key]: value, ready: s.ready || all })) };
@@ -65,6 +65,9 @@ export function DataProvider({ db, user, children }) {
     // Studies: subjects with their materials, and dated work (assignments, tests…)
     col("subjects", db.collection("subjects"));
     col("studyItems", db.collection("studyItems"));
+    // Languages: vocabulary cards (spaced repetition) and study time
+    col("cards", db.collection("cards"));
+    col("langSessions", db.collection("langSessions").where("date", ">=", daysAgoKey(400)));
     col("debts", db.collection("debts"));
     col("foodLog", db.collection("foodLog").where("date", ">=", daysAgoKey(120)));
     col("foods", db.collection("foods"));

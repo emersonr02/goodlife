@@ -1,6 +1,6 @@
 import { saveTextFile } from "../native/files.js";
 const DOCS = ["config/main", "config/routine"];
-export const COLLECTIONS = ["transactions", "weights", "sleep", "workouts", "media", "wishlist", "reviews", "tasks", "debts", "foodLog", "foods", "goals", "water", "events", "closures", "steps", "subjects", "studyItems"];
+export const COLLECTIONS = ["transactions", "weights", "sleep", "workouts", "media", "wishlist", "reviews", "tasks", "debts", "foodLog", "foods", "goals", "water", "events", "closures", "steps", "subjects", "studyItems", "cards", "langSessions"];
 
 export async function exportAll(db) {
   const out = { app: "goodlife", version: 2, exportedAt: new Date().toISOString(), docs: {} };

@@ -6,6 +6,7 @@ import { WEEKDAYS_SHORT, currentMonthKey, dateOf, daysIn, pad } from "../lib/dat
 import { money, num0, num1, pct } from "../lib/format.js";
 import { fixedCats } from "../lib/finance.js";
 import { dailyTargets, totals } from "../lib/nutrition.js";
+import { languagesOf } from "../lib/language.js";
 
 export function Consistency() {
   const d = useData();
@@ -23,6 +24,13 @@ export function Consistency() {
   d.workouts.forEach(w => { if (w.month === month) { const k = +w.date.slice(8); gym[k] = (gym[k] ? gym[k] + " + " : "") + (w.name || "Treino") } });
   d.sleep.forEach(x => { if (x.month === month) sleep[+x.date.slice(8)] = x.hours });
   monthTx.forEach(t => { if (t.type === "out" && !fixed.has(t.category)) { const k = +t.date.slice(8); spend[k] = (spend[k] || 0) + (Number(t.amount) || 0) } });
+  // Languages: minutes per day, all languages together
+  const langMin = {};
+  (d.langSessions || []).forEach(x => { if (String(x.date).slice(0, 7) === month) { const k = +x.date.slice(8); langMin[k] = (langMin[k] || 0) + (Number(x.minutes) || 0) } });
+  const langGoal = languagesOf(d.config).reduce((a, l) => a + (Number(l.minutesPerDay) || 0), 0);
+  const hasLang = (d.langSessions || []).length > 0;
+  let lDays = 0, lDone = 0;
+  for (let day = 1; day <= lastFull; day++) { lDays++; if (langMin[day]) lDone++ }
   d.foodLog.forEach(e => { if (e.date.slice(0, 7) === month) { const k = +e.date.slice(8); kcal[k] = (kcal[k] || 0) + (Number(e.kcal) || 0) } });
   const profile = d.config && d.config.profile;
   const latest = d.weights.slice().sort((a, b) => b.date.localeCompare(a.date))[0];
@@ -50,12 +58,13 @@ export function Consistency() {
           <Bar label="Treinos nos dias de ginásio" right={gDone + "/" + gDue + (gDue ? ", " + pct(gDone, gDue) + "%" : "")} value={gDone} max={gDue} tone={toneOf(gDone, gDue)} />
           <Bar label="Noites com 7 h ou mais" right={sGood + "/" + sLog} value={sGood} max={sLog} tone={toneOf(sGood, sLog)} />
           <Bar label="Dias sem gastos" sub="(fora os fixos)" right={nsDone + "/" + nsDays} value={nsDone} max={nsDays} tone={toneOf(nsDone, nsDays)} />
+          {hasLang && <Bar label="Dias com estudo de idiomas" right={lDone + "/" + lDays} value={lDone} max={lDays} tone={toneOf(lDone, lDays)} />}
           {target && <Bar label="Dias dentro da meta de calorias" sub={"(dos " + fDays + " registados)"} right={fGood + "/" + fDays} value={fGood} max={fDays} tone={toneOf(fGood, fDays)} />}
         </div>
       </Card>
       <div className="gridwrap" tabIndex={0} role="region" aria-label="Tabela (desliza para ver tudo)">
         <table className="hg">
-          <thead><tr><th style={{ textAlign: "left", paddingLeft: 10 }}>Dia</th><th>Treino</th><th>Sono</th><th>Calorias</th><th>Gastos</th></tr></thead>
+          <thead><tr><th style={{ textAlign: "left", paddingLeft: 10 }}>Dia</th><th>Treino</th><th>Sono</th><th>Calorias</th><th>Gastos</th>{hasLang && <th>Idiomas</th>}</tr></thead>
           <tbody>
             {Array.from({ length: n }, (_, i) => i + 1).map(day => {
               const dt = dateOf(month, day), wd = dt.getDay();
@@ -72,13 +81,14 @@ export function Consistency() {
                   <td>{sv != null ? <span className={"acell " + (sv >= 7 ? "ok" : "low")}>{num1(sv)} h</span> : <span className="acell none" />}</td>
                   <td>{k ? <span className={"acell " + (!target ? "neutral" : k <= target * 1.05 ? "ok" : "low")}>{num0(k)}</span> : <span className="acell none" />}</td>
                   <td>{spend[day] ? <span className="acell neutral">{money(spend[day])}</span> : past ? <span className="acell ok">0 €</span> : <span className="acell none" />}</td>
+                  {hasLang && <td>{langMin[day] ? <span className={"acell " + (!langGoal || langMin[day] >= langGoal ? "ok" : "neutral")}>{langMin[day]} min</span> : past ? <span className="acell miss">–</span> : <span className="acell none" />}</td>}
                 </tr>
               );
             })}
           </tbody>
         </table>
       </div>
-      <p className="muted small">Nada aqui se marca à mão: tudo vem dos teus registos de treino, sono, alimentação e gastos.</p>
+      <p className="muted small">Nada aqui se marca à mão: tudo vem dos teus registos de treino, sono, alimentação, gastos e idiomas.</p>
     </>
   );
 }

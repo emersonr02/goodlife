@@ -17,6 +17,7 @@ import { cycleWeek } from "../lib/training.js";
 import { detectSubscriptions, renewingSoon } from "../lib/subscriptions.js";
 import { upcoming } from "../lib/study.js";
 import { monthlyReport } from "../lib/report.js";
+import { dueCards, languagesOf, ofLang, streak } from "../lib/language.js";
 import { routineEnding } from "../lib/routine.js";
 import { useDetected, settleDetected } from "../native/bankWatch.js";
 import { rankCategories } from "../lib/quickLog.js";
@@ -238,6 +239,17 @@ export function Today({ onQuick, account }) {
       detail: [subj && (subj.code || subj.name), it.time && "às " + it.time, it.myPart && "a tua parte: " + it.myPart].filter(Boolean).join(", ") || "Em Estudos tens os materiais.",
       cta: test ? "Ver" : "Entregue", do: test ? { type: "nav", to: "estudos" } : { type: "studyDone", it } });
   }
+  // Words to review, per language being learned.
+  for (const lg of languagesOf(d.config)) {
+    const cs = ofLang(d.cards, lg.id, d.config);
+    const due = dueCards(cs, tk).length;
+    const id = "words-" + lg.id + "-" + tk;
+    if (!due || dismissed.includes(id)) continue;
+    const sk = streak(ofLang(d.langSessions, lg.id, d.config), tk);
+    agActions.push({ id, kind: "word", title: due + (due === 1 ? " palavra" : " palavras") + " de " + lg.name.toLowerCase() + " para rever",
+      detail: "Cerca de " + Math.max(1, Math.round(due * 8 / 60)) + " min." + (sk.days && !sk.today ? " Mantém os " + sk.days + " dias seguidos." : ""),
+      cta: "Rever", do: { type: "lang", id: lg.id } });
+  }
   // A new money cycle: last month's report is ready (first five days).
   const cyc = moneyCycle(d.config, tk);
   if (cyc.day <= 5 && !dismissed.includes("report-" + cyc.start) && (d.tx.length || d.workouts.length)) {
@@ -274,6 +286,7 @@ export function Today({ onQuick, account }) {
     if (x.type === "agenda") { navigate("agenda"); return }
     if (x.type === "close") { navigate("fechar"); return }
     if (x.type === "nav") { navigate(x.to); return }
+    if (x.type === "lang") { try { localStorage.setItem("goodlife-lang", x.id) } catch {} navigate("idiomas"); return }
     if (x.type === "studyDone") { if (await d.patch("studyItems/" + x.it.id, { status: "done" })) toast("Entregue: " + x.it.title + "."); return }
     if (x.type === "bank") {
       if (!x.cat) { navigate("financas"); return }

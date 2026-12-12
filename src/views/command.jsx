@@ -5,6 +5,7 @@ import { useData } from "../data/DataContext.jsx";
 import { useToast } from "../ui/Toast.jsx";
 import { Ico } from "../ui/icons.jsx";
 import { parseCommand, labelDay, describe } from "../lib/nlp.js";
+import { newCard } from "../lib/language.js";
 import { rankCategories } from "../lib/quickLog.js";
 import { money, numH, round2 } from "../lib/format.js";
 import { todayKey } from "../lib/dates.js";
@@ -13,9 +14,9 @@ import { voiceSupported, listenOnce, spokenToDigits } from "../native/voice.js";
 
 const KIND = {
   expense: ["money", "money"], income: ["money", "cash"], weight: ["ink", "weight"], sleep: ["sleep", "sleep"],
-  water: ["sleep", "water"], food: ["food", "food"], task: ["ink", "tasks"], event: ["ink", "calendar"]
+  water: ["sleep", "water"], food: ["food", "food"], task: ["ink", "tasks"], event: ["ink", "calendar"], word: ["sleep", "language"]
 };
-const EXAMPLES = ["amanhã 15h dentista", "gastei 12 no almoço", "ligar ao banco sexta", "pesei 76,2", "dormi 7h30", "comi 2 ovos"];
+const EXAMPLES = ["amanhã 15h dentista", "gastei 12 no almoço", "ligar ao banco sexta", "pesei 76,2", "dormi 7h30", "comi 2 ovos", "kitchen = cozinha"];
 
 
 export function CommandBar({ onDone, onFood, autoFocus = false }) {
@@ -46,6 +47,8 @@ export function CommandBar({ onDone, onFood, autoFocus = false }) {
       const debt = (d.debts || []).find(x => !x.closed && x.category === r.category);
       if (debt && data.type === "out") data.debtId = debt.id;
       ok = !!(await d.add("transactions", data));
+    } else if (r.kind === "word") {
+      ok = !!(await d.add("cards", { ...newCard(r, todayKey()), lang: r.lang.id }));
     } else if (r.kind === "weight") ok = await d.save("weights/" + r.date, { date: r.date, kg: r.kg });
     else if (r.kind === "sleep") ok = await d.save("sleep/" + r.date, { date: r.date, month: r.date.slice(0, 7), hours: r.hours });
     else if (r.kind === "water") {

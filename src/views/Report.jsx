@@ -21,7 +21,7 @@ export function Report() {
   const toast = useToast();
   const tk = todayKey();
   const [back, setBack] = useState(1);
-  const r = useMemo(() => monthlyReport(d, tk, back), [d.config, d.tx, d.workouts, d.sleep, d.weights, d.steps, d.foodLog, d.media, d.tasks, d.studyItems, tk, back]);
+  const r = useMemo(() => monthlyReport(d, tk, back), [d.config, d.tx, d.workouts, d.sleep, d.weights, d.steps, d.foodLog, d.media, d.tasks, d.studyItems, d.langSessions, d.cards, tk, back]);
   const n = r.now, p = r.before;
   const budget = n.budget.filter(b => b.spent > 0).length ? [...n.budget].sort((a, b) => b.spent - a.spent).slice(0, 8) : [];
 
@@ -77,11 +77,12 @@ export function Report() {
             </div>
           </Card>
 
-          {(n.tasksDone || n.finished.length || n.delivered || n.missed) ? (
+          {(n.tasksDone || n.finished.length || n.delivered || n.missed || n.langMinutes) ? (
             <Card title="Resto da vida">
               <div className="tiles">
                 <Tile label="Tarefas feitas" value={n.tasksDone} sub={delta(n.tasksDone, p.tasksDone)} />
                 {(n.delivered || n.missed) ? <Tile label="Estudos" value={n.delivered + " feitas"} sub={n.grade != null ? "média " + num1(n.grade) : n.missed ? n.missed + " em falta" : null} /> : null}
+                {n.langMinutes ? <Tile label="Idiomas" value={n.langMinutes >= 60 ? Math.floor(n.langMinutes / 60) + " h " + (n.langMinutes % 60) + " min" : n.langMinutes + " min"} sub={n.newWords ? n.newWords + " palavras novas" : n.langDays + " dias"} /> : null}
                 <Tile label="Terminados" value={n.finished.length} sub={n.finished.slice(0, 2).join(", ") || null} />
               </div>
             </Card>

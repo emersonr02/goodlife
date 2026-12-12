@@ -30,7 +30,7 @@ const r1 = n => (n == null ? null : Math.round(n * 10) / 10);
 const r2 = n => Math.round(n * 100) / 100;
 
 function period(data, s, e) {
-  const { config = {}, tx = [], workouts = [], sleep = [], weights = [], steps = [], foodLog = [], media = [], tasks = [], studyItems = [] } = data;
+  const { config = {}, tx = [], workouts = [], sleep = [], weights = [], steps = [], foodLog = [], media = [], tasks = [], studyItems = [], langSessions = [], cards = [] } = data;
   const t = tx.filter(x => inRange(x.date, s, e));
   const money = sums(t);
   const wo = workouts.filter(w => inRange(w.date, s, e) && w.source !== "fechar-o-dia");
@@ -58,6 +58,9 @@ function period(data, s, e) {
     tasksDone: tasks.filter(x => inRange(String(x.doneAt || "").slice(0, 10), s, e)).length,
     delivered: studyItems.filter(it => inRange(it.due, s, e) && !isOpen(it)).length,
     missed: studyItems.filter(it => inRange(it.due, s, e) && isOpen(it)).length,
+    langMinutes: langSessions.filter(x => inRange(x.date, s, e)).reduce((a, x) => a + (Number(x.minutes) || 0), 0),
+    langDays: new Set(langSessions.filter(x => inRange(x.date, s, e) && Number(x.minutes) > 0).map(x => x.date)).size,
+    newWords: cards.filter(c => inRange(c.created, s, e)).length,
     grade: graded.length ? r1(avg(graded.map(it => Number(it.grade)))) : null,
     budget: ((config && config.budget) || []).filter(b => !fixedCats(config).has(b.cat)).map(b => {
       const plan = budgetAmount(b), spent = r2(money.byCat[b.cat] || 0);
@@ -106,6 +109,11 @@ export function monthlyReport(data, today, back = 1) {
   }
   if (now.finished.length) highlights.push("Terminaste " + now.finished.slice(0, 3).join(", ") + (now.finished.length > 3 ? " e mais " + (now.finished.length - 3) : "") + ".");
   if (now.delivered) highlights.push(now.delivered + (now.delivered === 1 ? " entrega ou prova feita" : " entregas e provas feitas") + (now.grade != null ? ", média " + String(now.grade).replace(".", ",") + "." : "."));
+  if (now.langMinutes) {
+    const h = m => (m >= 60 ? Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : "") : m + " min");
+    const up = now.langMinutes >= prev.langMinutes;
+    (up ? highlights : watch).push(h(now.langMinutes) + " de idiomas em " + now.langDays + (now.langDays === 1 ? " dia" : " dias") + (now.newWords ? ", " + now.newWords + " palavras novas" : "") + (prev.langMinutes ? (up ? ", mais do que no mês anterior." : ", menos do que as " + h(prev.langMinutes) + " do mês anterior.") : "."));
+  } else if (prev.langMinutes) watch.push("Sem estudo de idiomas registado, contra " + prev.langMinutes + " min no mês anterior.");
   if (now.missed) watch.push(now.missed + (now.missed === 1 ? " trabalho ficou" : " trabalhos ficaram") + " por marcar como entregue.");
 
   return { cycle: c, prev: p, name: cycleName(c), prevName: cycleName(p), now, before: prev, highlights, watch, empty: !now.money.in && !now.money.out && !now.workouts && now.sleep == null && now.weightLast == null };

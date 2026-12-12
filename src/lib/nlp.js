@@ -1,3 +1,4 @@
+import { parseWord, languagesOf } from "./language.js";
 import { rankCategories } from "./quickLog.js";
 import { money, numH } from "./format.js";
 // Natural-language quick add in European Portuguese. One sentence in, one action out:
@@ -136,6 +137,10 @@ export function parseCommand(text, now = new Date()) {
   const state = { t: strip(original) };
   const t0 = state.t;
 
+  // ---- a word to learn: "kitchen = cozinha" (any language being learned) ----
+  const word = parseWord(original);
+  if (word) return { kind: "word", ...word, summary: "Palavra: " + word.front };
+
   // ---- logs with a clear verb ----
   let m = t0.match(/^(?:pesei|peso|pesagem|pesava)\s*(?:de\s*)?(\d{2,3}(?:[.,]\d{1,2})?)\s*(?:kg|quilos)?\s*$/);
   if (m) return { kind: "weight", kg: num(m[1]), date: today, summary: "Peso: " + m[1].replace(".", ",") + " kg" };
@@ -208,6 +213,11 @@ export function describe(p, d) {
   if (p.kind === "weight") return { ...p, text: "Peso de hoje: " + String(p.kg).replace(".", ",") + " kg" };
   if (p.kind === "sleep") return { ...p, text: "Sono desta noite: " + numH(p.hours) + " h" };
   if (p.kind === "water") return { ...p, text: "Água: +" + p.ml + " ml" };
+  if (p.kind === "word") {
+    const langs = languagesOf(d && d.config);
+    const lang = langs.find(l => l.id === (typeof localStorage !== "undefined" && localStorage.getItem("goodlife-lang"))) || langs[0];
+    return { ...p, lang, text: "Palavra de " + lang.name.toLowerCase() + ": " + p.front + " = " + p.back };
+  }
   if (p.kind === "food") return { ...p, text: "Procurar " + p.query + (p.grams ? " (" + p.grams + " g)" : p.count ? " (" + p.count + ")" : "") };
   return null;
 }

@@ -201,8 +201,8 @@ export function DayStrip({ blocks, hm, compact = false, marks = [] }) {
 }
 
 /* --------------------------- action card --------------------------- */
-const KIND_TONE = { pay: "money", income: "money", sleep: "sleep", weight: "ink", workout: "train", tasks: "ink", food: "food", review: "ink", clash: "alert", slot: "ink", study: "sleep", studyLate: "alert" };
-const KIND_ICON = { pay: "receipt", income: "cash", sleep: "sleep", weight: "weight", workout: "training", tasks: "tasks", food: "food", review: "week", clash: "alert", slot: "routine", study: "study", studyLate: "study" };
+const KIND_TONE = { pay: "money", income: "money", sleep: "sleep", weight: "ink", workout: "train", tasks: "ink", food: "food", review: "ink", clash: "alert", slot: "ink", study: "sleep", studyLate: "alert", word: "sleep" };
+const KIND_ICON = { pay: "receipt", income: "cash", sleep: "sleep", weight: "weight", workout: "training", tasks: "tasks", food: "food", review: "week", clash: "alert", slot: "routine", study: "study", studyLate: "study", word: "language" };
 
 export function ActionCard({ a, onDo, onDismiss, busy }) {
   return (

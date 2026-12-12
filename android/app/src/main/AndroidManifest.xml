@@ -29,6 +29,12 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="goodlife" />
             </intent-filter>
+            <!-- "Partilhar" text from any app: it becomes a word to learn in Idiomas -->
+            <intent-filter android:label="Guardar palavra">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
 
             <!-- Health Connect asks the app to explain why it reads health data (Android 13 and older) -->
             <intent-filter>

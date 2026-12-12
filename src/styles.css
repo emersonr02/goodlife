@@ -509,3 +509,31 @@ details.fold .fold-body > .card{box-shadow:none;margin:0}
 .report-good{box-shadow:inset 4px 0 0 var(--train)}
 .report-watch{box-shadow:inset 4px 0 0 var(--money)}
 .report-sub{font-size:15px;margin:18px 0 8px}
+
+/* Languages */
+.lang-review{width:100%;max-width:560px;margin:0 auto;display:grid;gap:14px}
+.lang-review-top{display:flex;justify-content:space-between;align-items:center}
+.lang-card{background:var(--panel);border-radius:22px;padding:34px 22px 22px;display:grid;justify-items:center;gap:14px;text-align:center;min-height:260px;align-content:center;box-shadow:inset 0 0 0 1px var(--line)}
+.lang-q{font-size:clamp(28px,7vw,40px);font-weight:750;line-height:1.15;letter-spacing:-.01em;word-break:break-word}
+.lang-a{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:14px;width:100%}
+.lang-a-main{font-size:22px;font-weight:650;color:var(--sleep-ink)}
+.lang-ex{margin:0;color:var(--muted);font-style:italic;line-height:1.45}
+.btn.wide{width:100%;max-width:320px}
+.lang-grades{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.lang-g{display:grid;gap:2px;justify-items:center;padding:12px 4px;min-height:64px}
+.lang-g .small{font-weight:500;color:var(--muted)}
+.lang-g.g-again{background:var(--alert-soft);color:var(--alert-ink);border-color:transparent}
+.lang-g.g-good{background:var(--train-soft);color:var(--train-ink);border-color:transparent}
+.lang-search{width:100%;margin:10px 0 0}
+.lang-list{list-style:none;margin:10px 0 0;padding:0}
+.lang-list li{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;border-bottom:1px solid var(--line)}
+.lang-row{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:10px 0;text-align:left;text-decoration:none;font-weight:inherit;width:100%}
+.lang-front{font-weight:650;color:var(--ink)}
+.lang-due{font-size:13px;color:var(--muted);white-space:nowrap}
+.lang-due.is-due{color:var(--sleep-ink);font-weight:650}
+.lang-timer{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.lang-timer.on{background:var(--sleep-soft);border-radius:16px;padding:12px 14px;justify-content:space-between}
+.lang-clock{font-size:28px;font-weight:750;font-variant-numeric:tabular-nums;color:var(--sleep-ink)}
+.lang-sessions{list-style:none;margin:14px 0 0;padding:0}
+.lang-sessions li{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+@media (max-width:420px){.lang-grades{grid-template-columns:repeat(2,1fr)}}

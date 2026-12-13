@@ -58,8 +58,7 @@ const isTestMode = () => { try { return localStorage.getItem(MODE_KEY) === "loca
 function setTestMode(on) { try { on ? localStorage.setItem(MODE_KEY, "local") : localStorage.removeItem(MODE_KEY) } catch (_) { /* ignore */ } location.reload() }
 
 function Login() {
-  const native = isNative();
-  const [mode, setMode] = useState(native ? "email" : "google");
+  const [mode, setMode] = useState("google");
   const [email, setEmail] = useState("");
   const [pwd, setPwd] = useState("");
   const [msg, setMsg] = useState("");
@@ -82,8 +81,7 @@ function Login() {
             <label className="fld">Palavra-passe<input type="password" autoComplete="current-password" required value={pwd} onChange={e => setPwd(e.target.value)} /></label>
             <button className="btn primary" type="submit" disabled={busy}>Entrar</button>
             <button type="button" className="linklike small" onClick={() => email.trim() ? run(async () => { await sendPasswordResetEmail(auth, email.trim()); setMsg("Enviámos um email para definires a palavra-passe.") }) : setMsg("Escreve primeiro o teu email.")}>Esqueci-me da palavra-passe</button>
-            {native ? <p className="muted small">A palavra-passe define-se no site, em Ajustes → App Android, com a tua conta Google.</p>
-              : <button type="button" className="linklike small" onClick={() => setMode("google")}>Voltar ao login com Google</button>}
+            <button type="button" className="linklike small" onClick={() => setMode("google")}>Voltar ao login com Google</button>
           </form>
         )}
         {msg && <p className="small" role="status">{msg}</p>}

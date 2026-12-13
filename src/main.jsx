@@ -5,8 +5,8 @@ import { createRoot } from "react-dom/client";
 import { initializeApp } from "firebase/app";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
 import {
-  EmailAuthProvider, GoogleAuthProvider, getAuth, linkWithCredential, onAuthStateChanged,
-  sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut
+  EmailAuthProvider, GoogleAuthProvider, getAuth, indexedDBLocalPersistence, initializeAuth, linkWithCredential,
+  onAuthStateChanged, sendPasswordResetEmail, signInWithCredential, signInWithEmailAndPassword, signInWithPopup, signOut
 } from "firebase/auth";
 import { useEffect, useMemo, useState } from "react";
 import { createDb } from "./db.js";
@@ -23,7 +23,22 @@ const firestore = initializeFirestore(firebaseApp, {
   localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
   ignoreUndefinedProperties: true
 });
-const auth = getAuth(firebaseApp);
+// In the Android app the web sign-in popup is blocked by Google, so the session is kept in
+// IndexedDB and Google sign-in goes through the phone's own account picker (see googleSignIn).
+const auth = isNative() ? initializeAuth(firebaseApp, { persistence: indexedDBLocalPersistence }) : getAuth(firebaseApp);
+
+async function googleSignIn() {
+  if (!isNative()) return signInWithPopup(auth, new GoogleAuthProvider());
+  const { FirebaseAuthentication } = await import("@capacitor-firebase/authentication");
+  const r = await FirebaseAuthentication.signInWithGoogle({ skipNativeAuth: true });
+  const idToken = r && r.credential && r.credential.idToken;
+  if (!idToken) throw Object.assign(new Error("no token"), { code: "auth/popup-closed-by-user" });
+  return signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
+}
+async function signOutAll() {
+  if (isNative()) { try { const { FirebaseAuthentication } = await import("@capacitor-firebase/authentication"); await FirebaseAuthentication.signOut() } catch {} }
+  return signOut(auth);
+}
 const ICON = import.meta.env.BASE_URL + "icon-192.png";
 initNative();
 
@@ -58,7 +73,7 @@ function Login() {
         <p className="muted">Rotina, finanças, saúde e alimentação num só sítio.</p>
         {mode === "google" ? (
           <>
-            <button className="btn primary" type="button" disabled={busy} onClick={() => run(() => signInWithPopup(auth, new GoogleAuthProvider()))}>Entrar com Google</button>
+            <button className="btn primary" type="button" disabled={busy} onClick={() => run(googleSignIn)}>Entrar com Google</button>
             <button className="linklike small" onClick={() => setMode("email")}>Entrar com email e palavra-passe</button>
           </>
         ) : (
@@ -104,7 +119,7 @@ function Root() {
 
   if (user === undefined) return <div className="splash"><img src={ICON} alt="" width="56" height="56" /></div>;
   if (!user) return <Login />;
-  return <App db={db} user={{ uid: user.uid, email: user.email, name: user.displayName }} account={account} onSignOut={() => signOut(auth)} />;
+  return <App db={db} user={{ uid: user.uid, email: user.email, name: user.displayName }} account={account} onSignOut={signOutAll} />;
 }
 
 createRoot(document.getElementById("root")).render(<ToastProvider>{isTestMode() ? <TestRoot /> : <Root />}</ToastProvider>);

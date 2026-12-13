@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "781749145204",
+    "project_id": "goodlife-49327",
+    "storage_bucket": "goodlife-49327.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:781749145204:android:766b91d53a7e5a7dc44b21",
+        "android_client_info": {
+          "package_name": "app.goodlife.emerson"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "781749145204-qq8728h61rr7t5g6lgienn5el8q9je0h.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBjGmwYlLxuw4QVuMcdQTPaxsb0j3YgKuc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "781749145204-qq8728h61rr7t5g6lgienn5el8q9je0h.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -341,3 +341,13 @@
 .rc-list .main{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere;text-align:left}
 .rc-items input.grams{width:80px}
 .linkrow{border:0;background:none;padding:0;cursor:pointer;color:inherit;font:inherit}
+
+/* ---------- deadlines ---------- */
+.dl-list{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.dl-row{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.dl-row:last-child{border-bottom:0}
+.dl-row .main{display:grid;gap:2px;flex:1;min-width:0;overflow-wrap:anywhere;text-align:left}
+.dl-ico{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--panel-2);color:var(--ink);flex:none}
+.dl-row.late .dl-ico{background:var(--alert-soft);color:var(--alert-ink)}
+.dl-row.soon .dl-ico{background:var(--money-soft);color:var(--money-ink)}
+.dl-row.late .main .muted{color:var(--alert-ink)}

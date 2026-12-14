@@ -1,4 +1,5 @@
 import { MealShadow } from "../ui/MealShadow.jsx";
+import { DeadlinesMini } from "./Deadlines.jsx";
 import { useEffect, useMemo, useState } from "react";
 import { useData } from "../data/DataContext.jsx";
 import { useDayNutrition } from "../data/hooks.js";
@@ -398,6 +399,7 @@ export function Today({ onQuick, account }) {
               {allActions.length > 3 && <button type="button" className="btn ghost small more-actions" aria-expanded={showAll} onClick={() => setShowAll(v => !v)}>{showAll ? "Mostrar menos" : "Mais " + (allActions.length - 3)}</button>}
             </div>
           )}
+          <DeadlinesMini />
           <div className="o2 stack"><AgendaList agenda={agenda} hm={nowHM()} /></div>
           <div className="o3 stack"><WorkoutCard d={d} today={tk} /></div>
           {notes.length > 0 && (

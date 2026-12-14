@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import BrandMark from "./ui/BrandMark.jsx";
+import { Deadlines } from "./views/Deadlines.jsx";
 import { DataProvider, useData } from "./data/DataContext.jsx";
 import { QuickAdd } from "./views/QuickAdd.jsx";
 import { Welcome } from "./views/Setup.jsx";
@@ -47,6 +48,7 @@ export const SCREENS = [
   { id: "tarefas", label: "Tarefas", icon: "tasks", group: "Planear", C: Tasks },
   { id: "rotina", label: "Rotina", icon: "routine", group: "Planear", C: RoutineView },
   { id: "metas", label: "Metas", icon: "goals", group: "Planear", C: Goals },
+  { id: "prazos", label: "Prazos", icon: "deadline", group: "Planear", C: Deadlines },
   { id: "estudos", label: "Estudos", icon: "study", group: "Aprender", C: Study },
   { id: "idiomas", label: "Idiomas", icon: "language", group: "Aprender", C: Languages },
   { id: "biblioteca", label: "Biblioteca", icon: "library", group: "Aprender", C: Library },
@@ -83,9 +85,9 @@ function Shell({ onSignOut, account }) {
   const data = useData();
   useEffect(() => {
     if (!data.config) return;
-    const t = setTimeout(() => { syncNotifications(data.config, data.tasks, data.routine, data.events, data.workouts).catch(() => {}) }, 1500);
+    const t = setTimeout(() => { syncNotifications(data.config, data.tasks, data.routine, data.events, data.workouts, data.deadlines).catch(() => {}) }, 1500);
     return () => clearTimeout(t);
-  }, [data.config, data.tasks, data.routine, data.events, data.workouts]);
+  }, [data.config, data.tasks, data.routine, data.events, data.workouts, data.deadlines]);
   // The phone's calendar is refreshed when the app opens and whenever it comes back to the front.
   const dataRef = useRef(data);
   dataRef.current = data;

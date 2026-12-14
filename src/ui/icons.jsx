@@ -11,7 +11,8 @@ import { IconLanguage, IconVolume,
   IconRefresh, IconHomeOff, IconDumbbell, IconArrowBarToUp, IconCircleCheck, IconCalendarEvent, IconStack2,
   IconTimeline, IconSchool, IconDots, IconSunrise, IconZzz, IconMoodSmile, IconRotate, IconArrowDown, IconSparkles,
   IconBuildingStore, IconEgg, IconMilk, IconMeat, IconFish, IconSalad, IconBread, IconApple, IconCookie, IconBottle,
-  IconMicrophone, IconDownload, IconUpload, IconDeviceMobile, IconBrandGoogle, IconBrandWindows, IconCalendarPlus, IconPlugConnected
+  IconMicrophone, IconDownload, IconUpload, IconDeviceMobile, IconBrandGoogle, IconBrandWindows, IconCalendarPlus, IconPlugConnected,
+  IconId, IconUsers, IconNotebook, IconChecklist, IconFolders, IconCalendarDue, IconCake, IconCreditCard, IconTrendingDown, IconSend
 } from "@tabler/icons-react";
 
 const MAP = {
@@ -32,7 +33,9 @@ const MAP = {
   // finance areas
   home: IconHome, car: IconCar, cart: IconShoppingCart, heart: IconHeartbeat, subscriptions: IconRepeat, leisure: IconDeviceGamepad2,
   personal: IconShirt, bank: IconBuildingBank, shield: IconShield, cash: IconCash, coin: IconCoin, savings: IconPigMoney, receipt: IconReceipt,
-  store: IconBuildingStore,
+  store: IconBuildingStore, card: IconCreditCard, cut: IconTrendingDown,
+  // life map
+  deadline: IconCalendarDue, doc: IconId, people: IconUsers, journal: IconNotebook, habits: IconChecklist, projects: IconFolders, cake: IconCake, send: IconSend,
   // routine kinds
   work: IconBriefcase, intern: IconSchool, gym: IconDumbbell, rest: IconBed, free: IconMoodSmile, coffee: IconCoffee, sunrise: IconSunrise, zzz: IconZzz,
   walk: IconWalk, run: IconRun, stretch: IconStretching, "home-off": IconHomeOff,

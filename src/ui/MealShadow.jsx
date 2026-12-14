@@ -72,7 +72,7 @@ export function MealShadow({ date, meal: fixedMeal = null, compact = false }) {
               <span>{o.text}{o.note ? ". " + o.note : ""}</span>
               <span className="muted small num">{o.kcal} kcal, P {o.protein} g, H {o.carbs} g</span>
             </span>
-            <button type="button" className="btn small food" disabled={!!busy} onClick={() => take(o, i)}>{busy === String(i) ? "…" : "Registar"}</button>
+            <button type="button" className="btn small food" disabled={!!busy} onClick={() => take(o, i)} aria-label={"Registar: " + o.text}>{busy === String(i) ? "…" : "Registar"}</button>
           </li>
         ))}
       </ul>

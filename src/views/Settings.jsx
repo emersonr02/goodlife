@@ -1,3 +1,5 @@
+import { aiConfigured } from "../data/ai.js";
+import { getAuth } from "firebase/auth";
 import { useEffect, useState } from "react";
 import { useData } from "../data/DataContext.jsx";
 import { useLatestWeight } from "../data/hooks.js";
@@ -195,6 +197,31 @@ function Car({ c, set }) {
           <p className="muted small" style={{ margin: 0 }}>Estimativa com as tabelas de 2026 e o novo calendário (Decreto-Lei 161/2026). Entra sozinha nas Contas do mês e na previsão. O valor certo é o da nota de cobrança das Finanças.</p>
         </div>
       )}
+    </Card>
+  );
+}
+
+/** The Gemini assistant: status, the account id the bridge must allow, and the one-time setup. */
+function AiSetup() {
+  const toast = useToast();
+  let uid = "";
+  try { const u = getAuth().currentUser; uid = u ? u.uid : "" } catch (_) { uid = "" }
+  const on = aiConfigured();
+  return (
+    <Card title="Assistente com Gemini" aside={on ? "ligado" : "por ligar"}>
+      <p className="muted small" style={{ margin: 0 }}>Regista por frase ou por foto (prato e talão) e responde a perguntas sobre os teus números. A IA propõe e tu confirmas; os cálculos continuam a ser da app. Paga-se com os créditos do Google Cloud que vêm com o Google AI Pro, e a chave fica só na ponte, nunca na app.</p>
+      {uid && <div className="inline-form"><span className="muted small">O teu id de conta: <code>{uid}</code></span><button type="button" className="btn small ghost" onClick={async () => { try { await navigator.clipboard.writeText(uid); toast("Id copiado.") } catch (_) { toast("Não deu para copiar.") } }}>Copiar</button></div>}
+      <details className="guide">
+        <summary>Ligar a IA (configuração única)</summary>
+        <ol>
+          <li>Com a conta Google da assinatura AI Pro, abre developers.google.com/profile, cria o perfil do Google Developer Program e ativa os benefícios do AI Pro.</li>
+          <li>Em console.cloud.google.com cria uma conta de faturação (pede cartão, mas os créditos gastam-se primeiro) e, em Faturação, Orçamentos e alertas, um orçamento de 10 dólares com aviso a 50% e 90%.</li>
+          <li>Em aistudio.google.com reclama os créditos mensais e cria uma chave da API (Get API key) no projeto que tem a faturação. Não a coles em mais lado nenhum.</li>
+          <li>Em dash.cloudflare.com, Workers e Pages, cria um Worker chamado avida-ai e cola o código do ficheiro worker/ai.js do repositório. Publica.</li>
+          <li>No Worker, em Definições, Variáveis e segredos, cria o segredo GEMINI_API_KEY com a chave e o segredo ALLOWED_UIDS com o teu id de conta (acima).</li>
+          <li>Copia o endereço do Worker e, no GitHub, em Settings, Secrets and variables, Actions, Variables, cria AI_URL com esse endereço. A próxima versão da app já traz a IA.</li>
+        </ol>
+      </details>
     </Card>
   );
 }
@@ -398,6 +425,7 @@ export function Settings({ onSignOut, account }) {
       <Watch />
       <BankNotifications />
       <Calendars />
+      <AiSetup />
       <Notifications c={draft} set={set} />
       <AndroidApp account={account} />
       <Card title="Conta e cópias de segurança">

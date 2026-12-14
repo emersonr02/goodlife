@@ -11,6 +11,7 @@ import { money, numH, round2 } from "../lib/format.js";
 import { todayKey } from "../lib/dates.js";
 import { localEvent } from "../lib/calendarSync.js";
 import { voiceSupported, listenOnce, spokenToDigits } from "../native/voice.js";
+import { AiFromText } from "./ai.jsx";
 
 const KIND = {
   expense: ["money", "money"], income: ["money", "cash"], weight: ["ink", "weight"], sleep: ["sleep", "sleep"],
@@ -80,6 +81,8 @@ export function CommandBar({ onDone, onFood, autoFocus = false }) {
           <span className="cmd-text">{r.text}</span>
           <button type="submit" className="act-cta" disabled={busy}>{r.kind === "food" ? "Escolher" : "Registar"}</button>
         </div>
+      ) : text.trim().split(/\s+/).length >= 3 ? (
+        <AiFromText key={text} text={text} onDone={() => { setText(""); onDone && onDone() }} />
       ) : (
         <div className="cmd-examples" aria-label="Exemplos">
           {EXAMPLES.map(x => <button key={x} type="button" onClick={() => setText(x)}>{x}</button>)}

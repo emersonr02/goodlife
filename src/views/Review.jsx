@@ -1,3 +1,4 @@
+import { AskCard } from "./ai.jsx";
 import { useState } from "react";
 import { Week } from "./Week.jsx";
 import { Report } from "./Report.jsx";
@@ -16,6 +17,7 @@ export function Review({ initial = "semana" }) {
         {REVIEW_TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => { setTab(k); history.replaceState(null, "", "#" + k) }}>{l}</button>)}
       </div>
       <Cur key={tab} />
+      <AskCard />
     </>
   );
 }

@@ -1,0 +1,130 @@
+// Cloudflare Worker (free plan): the bridge between Avida and the Gemini API.
+// The Gemini key lives only here, as a secret (never in the app, never in the repository).
+// Every request must carry the Firebase ID token of an allowed account; anything else is refused.
+//
+//   POST /ai  { kind: "parse" | "photo" | "ask", text?, image?: { mime, data(base64) }, context? }
+//   -> { ok: true, result } with JSON shaped by `kind`
+//
+// Secrets and variables (wrangler secret put / dashboard):
+//   GEMINI_API_KEY  the key from Google AI Studio (project with the Cloud credits)
+//   ALLOWED_UIDS    comma-separated Firebase user ids allowed to use it (yours)
+//   MODEL           optional, default below
+//   APP_ORIGINS     optional, comma-separated origins for CORS (default: the app's sites)
+const PROJECT = "goodlife-49327";
+const DEFAULT_MODEL = "gemini-3.1-flash-lite";
+const JWKS = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
+const ORIGINS = ["https://goodlife-49327.web.app", "https://emersonr02.github.io", "https://localhost", "capacitor://localhost", "http://localhost:5173"];
+const MAX_IMAGE = 4_500_000; // base64 chars, ~3.3 MB
+
+const b64url = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(s.length / 4) * 4, "=")), c => c.charCodeAt(0));
+
+let keysCache = { at: 0, keys: [] };
+async function googleKeys() {
+  if (Date.now() - keysCache.at < 3600_000 && keysCache.keys.length) return keysCache.keys;
+  const r = await fetch(JWKS);
+  const j = await r.json();
+  keysCache = { at: Date.now(), keys: j.keys || [] };
+  return keysCache.keys;
+}
+
+/** Verifies a Firebase ID token (RS256, issuer and audience of this project, not expired). */
+async function verifyIdToken(token) {
+  const [h, p, s] = String(token || "").split(".");
+  if (!h || !p || !s) throw new Error("token");
+  const header = JSON.parse(new TextDecoder().decode(b64url(h)));
+  const payload = JSON.parse(new TextDecoder().decode(b64url(p)));
+  const jwk = (await googleKeys()).find(k => k.kid === header.kid);
+  if (!jwk || header.alg !== "RS256") throw new Error("key");
+  const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+  const ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64url(s), new TextEncoder().encode(h + "." + p));
+  const now = Math.floor(Date.now() / 1000);
+  if (!ok || payload.aud !== PROJECT || payload.iss !== "https://securetoken.google.com/" + PROJECT || payload.exp < now || !payload.sub) throw new Error("invalid");
+  return payload.sub;
+}
+
+const FOOD_ITEM = { type: "object", properties: { name: { type: "string" }, grams: { type: "number" }, kcal: { type: "number" }, protein: { type: "number" }, carbs: { type: "number" }, fat: { type: "number" } }, required: ["name", "grams", "kcal", "protein", "carbs", "fat"] };
+const SCHEMAS = {
+  parse: {
+    type: "object",
+    properties: {
+      food: { type: "array", items: FOOD_ITEM },
+      meal: { type: "string", enum: ["breakfast", "lunch", "snack", "dinner", "extra", ""] },
+      expenses: { type: "array", items: { type: "object", properties: { amount: { type: "number" }, category: { type: "string" }, note: { type: "string" } }, required: ["amount", "category", "note"] } },
+      sets: { type: "array", items: { type: "object", properties: { exercise: { type: "string" }, sets: { type: "number" }, reps: { type: "number" }, kg: { type: "number" } }, required: ["exercise", "sets", "reps", "kg"] } }
+    },
+    required: ["food", "meal", "expenses", "sets"]
+  },
+  photo: {
+    type: "object",
+    properties: {
+      kind: { type: "string", enum: ["meal", "receipt", "other"] },
+      food: { type: "array", items: FOOD_ITEM },
+      expenses: { type: "array", items: { type: "object", properties: { amount: { type: "number" }, category: { type: "string" }, note: { type: "string" } }, required: ["amount", "category", "note"] } },
+      store: { type: "string" }
+    },
+    required: ["kind", "food", "expenses", "store"]
+  },
+  ask: { type: "object", properties: { answer: { type: "string" } }, required: ["answer"] }
+};
+
+function prompt(body) {
+  const cats = Array.isArray(body.categories) ? body.categories.join(", ") : "";
+  if (body.kind === "parse") return [
+    "Lês uma frase em português de Portugal sobre o dia de alguém e devolves só o que ela diz, em JSON.",
+    "Comida: cada alimento com gramas estimadas pela porção caseira portuguesa (1 pão = 50 g, 1 ovo = 55 g, 1 prato de arroz = 180 g) e valores totais dessa quantidade.",
+    "Gastos: valor em euros e uma categoria desta lista: " + cats + ". Treino: exercício, séries, repetições e kg.",
+    "Refeição: a indicada ou deduzida (pequeno-almoço = breakfast, almoço = lunch, lanche = snack, jantar = dinner), senão vazio.",
+    "Não inventes o que a frase não diz; listas vazias quando não houver.",
+    "Frase: " + String(body.text || "").slice(0, 600)
+  ].join("\n");
+  if (body.kind === "photo") return [
+    "Vês uma foto. Se for um prato de comida: lista os alimentos visíveis com gramas estimadas e os valores dessa quantidade (kind = meal).",
+    "Se for um talão de compras: lista as linhas agrupadas por categoria desta lista: " + cats + ", com o total de cada uma, e a loja (kind = receipt).",
+    "Senão kind = other. Português de Portugal. Estimativas prudentes."
+  ].join("\n");
+  return [
+    "És o assistente da app Avida. Respondes em português de Portugal, curto e direto (até 6 frases), só com base nos dados dados abaixo.",
+    "Se os dados não chegarem para responder, diz o que falta. Não dás conselhos médicos nem financeiros definitivos.",
+    "Dados (JSON): " + JSON.stringify(body.context || {}).slice(0, 60000),
+    "Pergunta: " + String(body.text || "").slice(0, 600)
+  ].join("\n");
+}
+
+function cors(origin, env) {
+  const allowed = (env.APP_ORIGINS ? env.APP_ORIGINS.split(",") : ORIGINS).map(s => s.trim());
+  const ok = origin && allowed.includes(origin);
+  return { "Access-Control-Allow-Origin": ok ? origin : allowed[0], "Access-Control-Allow-Headers": "authorization, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS", "Vary": "Origin" };
+}
+const json = (data, status, headers) => new Response(JSON.stringify(data), { status, headers: { ...headers, "Content-Type": "application/json" } });
+
+export default {
+  async fetch(request, env) {
+    const headers = cors(request.headers.get("Origin"), env);
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
+    const url = new URL(request.url);
+    if (request.method !== "POST" || url.pathname !== "/ai") return json({ ok: false, error: "not-found" }, 404, headers);
+    let uid;
+    try { uid = await verifyIdToken((request.headers.get("Authorization") || "").replace(/^Bearer /, "")) } catch (_) { return json({ ok: false, error: "auth" }, 401, headers) }
+    const allowed = String(env.ALLOWED_UIDS || "").split(",").map(s => s.trim()).filter(Boolean);
+    if (!allowed.includes(uid)) return json({ ok: false, error: "not-allowed" }, 403, headers);
+    let body;
+    try { body = await request.json() } catch (_) { return json({ ok: false, error: "bad-request" }, 400, headers) }
+    if (!SCHEMAS[body.kind]) return json({ ok: false, error: "bad-request" }, 400, headers);
+    const parts = [{ text: prompt(body) }];
+    if (body.kind === "photo") {
+      const img = body.image || {};
+      if (!/^image\/(jpeg|png|webp)$/.test(img.mime || "") || !img.data || img.data.length > MAX_IMAGE) return json({ ok: false, error: "image" }, 400, headers);
+      parts.push({ inline_data: { mime_type: img.mime, data: img.data } });
+    }
+    const model = env.MODEL || DEFAULT_MODEL;
+    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+      body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMAS[body.kind], temperature: 0.2, maxOutputTokens: 2048 } })
+    });
+    if (!r.ok) return json({ ok: false, error: r.status === 429 ? "quota" : "gemini", status: r.status }, 502, headers);
+    const out = await r.json();
+    const text = out && out.candidates && out.candidates[0] && out.candidates[0].content && out.candidates[0].content.parts && out.candidates[0].content.parts.map(p => p.text || "").join("");
+    try { return json({ ok: true, result: JSON.parse(text || "{}") }, 200, headers) } catch (_) { return json({ ok: false, error: "format" }, 502, headers) }
+  }
+};

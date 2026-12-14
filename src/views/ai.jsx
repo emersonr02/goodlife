@@ -1,0 +1,144 @@
+// What the Gemini assistant proposes, always confirmed before anything is saved.
+import { useMemo, useRef, useState } from "react";
+import { useData } from "../data/DataContext.jsx";
+import { useToast } from "../ui/Toast.jsx";
+import { Card, Empty } from "../ui/kit.jsx";
+import { ChipSelect } from "../ui/controls.jsx";
+import { Ico } from "../ui/icons.jsx";
+import { aiAsk, aiConfigured, aiErrorText, aiParse, aiPhoto, imageForAi } from "../data/ai.js";
+import { aiContext } from "../lib/aiContext.js";
+import { MEALS, mealForHour } from "../lib/nutrition.js";
+import { money, num0, round2 } from "../lib/format.js";
+import { todayKey } from "../lib/dates.js";
+
+export const categoriesOf = config => ((config && config.budget) || []).map(b => b.cat).filter(Boolean);
+
+/** Food and expenses proposed by the AI, each with a tick; "Guardar" saves the ticked ones. */
+export function AiProposal({ result, date = todayKey(), onDone }) {
+  const d = useData();
+  const toast = useToast();
+  const cats = categoriesOf(d.config);
+  const food = (result.food || []).filter(f => f && f.name);
+  const exp = (result.expenses || []).filter(x => x && x.amount > 0);
+  const [meal, setMeal] = useState(result.meal || mealForHour());
+  const [skip, setSkip] = useState([]);
+  const toggle = k => setSkip(s => (s.includes(k) ? s.filter(x => x !== k) : [...s, k]));
+  const [busy, setBusy] = useState(false);
+  if (!food.length && !exp.length) return <p className="muted small">A IA não encontrou comida nem gastos nisto. Escreve de outra forma ou regista à mão.</p>;
+  async function save() {
+    setBusy(true);
+    let n = 0;
+    for (const [i, f] of food.entries()) {
+      if (skip.includes("f" + i)) continue;
+      if (await d.add("foodLog", { date, meal, name: f.name, brand: "", grams: Math.round(f.grams || 0), kcal: Math.round(f.kcal || 0), protein: round2(f.protein || 0), carbs: round2(f.carbs || 0), fat: round2(f.fat || 0), source: "ia" })) n++;
+    }
+    for (const [i, x] of exp.entries()) {
+      if (skip.includes("e" + i)) continue;
+      const category = cats.includes(x.category) ? x.category : cats[0];
+      if (!category) continue;
+      if (await d.add("transactions", { type: "out", date, month: date.slice(0, 7), category, amount: round2(x.amount), note: x.note || result.store || "" })) n++;
+    }
+    setBusy(false);
+    toast(n === 1 ? "1 registo guardado." : n + " registos guardados.");
+    onDone && onDone();
+  }
+  return (
+    <div className="ai-prop">
+      {food.length > 0 && (
+        <>
+          <ChipSelect label="Refeição" small value={meal} onChange={setMeal} options={MEALS.map(([k, l]) => [k, l])} />
+          <ul className="ai-list">
+            {food.map((f, i) => (
+              <li key={"f" + i}><label className="check"><input type="checkbox" checked={!skip.includes("f" + i)} onChange={() => toggle("f" + i)} /> <span>{f.name}, {num0(f.grams)} g</span></label><span className="muted small num">{num0(f.kcal)} kcal, P {num0(f.protein)}</span></li>
+            ))}
+          </ul>
+        </>
+      )}
+      {exp.length > 0 && (
+        <ul className="ai-list">
+          {exp.map((x, i) => (
+            <li key={"e" + i}><label className="check"><input type="checkbox" checked={!skip.includes("e" + i)} onChange={() => toggle("e" + i)} /> <span>{cats.includes(x.category) ? x.category : cats[0] || x.category}{x.note ? ", " + x.note : ""}</span></label><span className="num">{money(x.amount)}</span></li>
+          ))}
+        </ul>
+      )}
+      <p className="muted small">São estimativas da IA. Confirma antes de guardar.</p>
+      <button type="button" className="btn primary block" disabled={busy} onClick={save}>{busy ? "A guardar…" : "Guardar"}</button>
+    </div>
+  );
+}
+
+/** Sends a sentence to the AI and shows the proposal (used by the command line). */
+export function AiFromText({ text, onDone }) {
+  const d = useData();
+  const [state, setState] = useState({ busy: false, result: null, err: "" });
+  if (!aiConfigured()) return null;
+  async function go() {
+    setState({ busy: true, result: null, err: "" });
+    try { setState({ busy: false, result: await aiParse(text, categoriesOf(d.config)), err: "" }) }
+    catch (e) { setState({ busy: false, result: null, err: aiErrorText(e) }) }
+  }
+  if (state.result) return <AiProposal result={state.result} onDone={onDone} />;
+  return (
+    <div className="ai-ask-row">
+      <button type="button" className="btn soft small" disabled={state.busy || text.trim().length < 4} onClick={go}><Ico name="sparkles" size={16} /> {state.busy ? "A perguntar…" : "Perceber com a IA"}</button>
+      {state.err && <span className="muted small">{state.err}</span>}
+    </div>
+  );
+}
+
+/** A photo of a plate or a receipt -> proposal. */
+export function AiPhotoButton({ date, onDone, label = "Foto do prato ou do talão" }) {
+  const d = useData();
+  const input = useRef(null);
+  const [state, setState] = useState({ busy: false, result: null, err: "" });
+  if (!aiConfigured()) return null;
+  async function pick(e) {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    setState({ busy: true, result: null, err: "" });
+    try { setState({ busy: false, result: await aiPhoto(await imageForAi(f), categoriesOf(d.config)), err: "" }) }
+    catch (er) { setState({ busy: false, result: null, err: aiErrorText(er) }) }
+  }
+  return (
+    <div className="ai-photo">
+      <input ref={input} type="file" accept="image/*" capture="environment" hidden onChange={pick} />
+      {!state.result && <button type="button" className="btn soft block" disabled={state.busy} onClick={() => input.current.click()}><Ico name="sparkles" size={18} /> {state.busy ? "A ver a foto…" : label}</button>}
+      {state.err && <p className="muted small">{state.err}</p>}
+      {state.result && (state.result.kind === "other" ? <p className="muted small">A IA não reconheceu um prato nem um talão nesta foto.</p> : <AiProposal result={state.result} date={date} onDone={onDone} />)}
+    </div>
+  );
+}
+
+const ASK_EXAMPLES = ["Quanto gastei em restaurantes desde setembro?", "Em que semanas dormi pior?", "Porque é que este mês sobra menos?", "Que dias falhei a proteína?"];
+
+/** Questions about your own numbers. */
+export function AskCard() {
+  const d = useData();
+  const [q, setQ] = useState("");
+  const [log, setLog] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const ctx = useMemo(() => aiContext(d), [d.tx, d.sleep, d.weights, d.workouts, d.foodLog, d.config]);
+  if (!aiConfigured()) return <Card title="Perguntar"><Empty>Liga a IA em Ajustes para perguntares sobre os teus números (gastos, sono, treino, comida).</Empty></Card>;
+  async function ask(text) {
+    const t = (text || q).trim();
+    if (!t || busy) return;
+    setBusy(true); setQ("");
+    try { const r = await aiAsk(t, ctx); setLog(l => [{ q: t, a: r.answer }, ...l]) }
+    catch (e) { setLog(l => [{ q: t, a: aiErrorText(e), err: true }, ...l]) }
+    setBusy(false);
+  }
+  return (
+    <Card title="Perguntar sobre os teus números">
+      <form className="inline-form" onSubmit={e => { e.preventDefault(); ask() }}>
+        <input type="text" className="input" value={q} onChange={e => setQ(e.target.value)} placeholder="Quanto gastei em cafés este mês?" aria-label="Pergunta" />
+        <button className="btn primary" type="submit" disabled={busy}><Ico name="send" size={18} /> {busy ? "…" : "Perguntar"}</button>
+      </form>
+      {!log.length && <div className="cmd-examples">{ASK_EXAMPLES.map(x => <button key={x} type="button" onClick={() => ask(x)}>{x}</button>)}</div>}
+      {log.map((x, i) => (
+        <div key={i} className={"ai-answer" + (x.err ? " err" : "")}><b>{x.q}</b><p>{x.a}</p></div>
+      ))}
+      <p className="muted small">A resposta vem da IA a partir dos teus dados dos últimos meses. Os números da app continuam a ser os que contam.</p>
+    </Card>
+  );
+}

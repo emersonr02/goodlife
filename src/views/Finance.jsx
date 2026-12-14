@@ -1,3 +1,4 @@
+import { AiPhotoButton } from "./ai.jsx";
 import { useMemo, useState } from "react";
 import { useData } from "../data/DataContext.jsx";
 import { useMonthTx } from "../data/hooks.js";
@@ -499,6 +500,7 @@ export function Finance() {
       </>}
 
       {tab === "movimentos" && <>
+        <AiPhotoButton label="Foto do talão" />
         <div className="grid fin-mov">
           <Card title={tx.length + (tx.length === 1 ? " movimento" : " movimentos")} aside={<span className="btn-row" style={{ marginTop: 0 }}>{tx.length > 0 && <button className="btn small" onClick={exportCsv}>Exportar CSV</button>}<button className="btn small" onClick={() => setImporting(true)}>Importar extrato</button></span>}>
             {!tx.length ? <Empty>Sem movimentos neste período. Regista com o botão + ou importa o extrato do banco.</Empty> : (

@@ -15,6 +15,7 @@ import { num0, num1, round2, toNum } from "../lib/format.js";
 import { workoutKcal } from "../lib/training.js";
 import { MealShadow } from "../ui/MealShadow.jsx";
 import { RecipesCard, SaveMeal } from "./Recipes.jsx";
+import { AiFromText, AiPhotoButton } from "./ai.jsx";
 import { freshLeftovers, leftoverEntry, recipeEntry, savedMealItems } from "../lib/recipes.js";
 
 const slug = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -197,6 +198,8 @@ export function FoodPicker({ date = todayKey(), meal: initialMeal = mealForHour(
       {tab === "search" && (
         <>
           <input className="input" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Frango, ovos, iogurte grego…" aria-label="Procurar alimento" />
+          {q.trim().split(/\s+/).length >= 3 && <AiFromText key={q} text={q} onDone={onDone} />}
+          {q.trim().length < 2 && <AiPhotoButton date={date} onDone={onDone} label="Foto do prato" />}
           {q.trim().length < 2 ? (
             <>
               {left.map(l => (

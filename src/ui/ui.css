@@ -351,3 +351,12 @@
 .dl-row.late .dl-ico{background:var(--alert-soft);color:var(--alert-ink)}
 .dl-row.soon .dl-ico{background:var(--money-soft);color:var(--money-ink)}
 .dl-row.late .main .muted{color:var(--alert-ink)}
+
+/* ---------- AI ---------- */
+.ai-prop{display:grid;gap:10px;padding:12px;border-radius:var(--r-md);background:var(--sleep-soft)}
+.ai-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ai-list li{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.ai-ask-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ai-answer{display:grid;gap:4px;padding:12px;border-radius:var(--r-md);background:var(--panel-2)}
+.ai-answer.err{background:var(--alert-soft)}
+.ai-answer p{white-space:pre-wrap}

@@ -28,7 +28,7 @@ public class GoodLifeWidget extends AppWidgetProvider {
         SharedPreferences p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_goodlife);
         v.setTextViewText(R.id.w_title, p.getString("title", "Podes gastar hoje"));
-        v.setTextViewText(R.id.w_value, p.getString("value", "Abre a GoodLife"));
+        v.setTextViewText(R.id.w_value, p.getString("value", "Abre a Avida"));
         v.setTextViewText(R.id.w_sub, p.getString("sub", ""));
         v.setTextViewText(R.id.w_next, p.getString("next", ""));
         v.setOnClickPendingIntent(R.id.w_root, open(ctx, "hoje", 1));

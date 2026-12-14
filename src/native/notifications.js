@@ -10,6 +10,7 @@ import { dayBrief } from "../lib/brief.js";
 import { billForTask } from "../lib/bills.js";
 import { closingTime } from "../lib/closeDay.js";
 import { iucEstimate, iucSchedule } from "../lib/iuc.js";
+import { deadlineWarnings } from "../lib/deadlines.js";
 
 export const NOTIFICATION_KINDS = [
   ["expenses", "Às 21h: lembrar de registar os gastos do dia"],
@@ -19,13 +20,14 @@ export const NOTIFICATION_KINDS = [
   ["tasks", "Tarefas com data, às 9h do dia (ou 15 min antes da hora marcada)"],
   ["brief", "Resumo do dia ao acordar (treino, compromissos, pagamentos)"],
   ["closeDay", "Fechar o dia, à noite (confirmar treino, gastos e comida)"],
-  ["events", "Compromissos marcados na GoodLife, 15 min antes"],
+  ["events", "Compromissos marcados na Avida, 15 min antes"],
   ["meals", "Às 14h e às 20h30 se ainda não registaste a refeição"],
   ["bedtime", "Meia hora antes da hora de deitar"],
   ["workout", "Nos dias de treino, 15 minutos antes do ginásio"],
-  ["weighIn", "À segunda de manhã: pesagem da semana"]
+  ["weighIn", "À segunda de manhã: pesagem da semana"],
+  ["deadlines", "Prazos: 60 e 15 dias antes, e no próprio dia"]
 ];
-export const notificationPrefs = config => ({ expenses: true, review: true, monthStart: true, payments: true, tasks: true, meals: false, bedtime: true, workout: true, weighIn: true, events: true, brief: true, closeDay: true, ...((config && config.notifications) || {}) });
+export const notificationPrefs = config => ({ expenses: true, review: true, monthStart: true, payments: true, tasks: true, meals: false, bedtime: true, workout: true, weighIn: true, events: true, brief: true, closeDay: true, deadlines: true, ...((config && config.notifications) || {}) });
 
 const toMin = hm => { const [h, m] = String(hm || "0:0").split(":").map(Number); return (h || 0) * 60 + (m || 0) };
 const at = mins => { const v = ((mins % 1440) + 1440) % 1440; return { hour: Math.floor(v / 60), minute: v % 60 } };
@@ -47,7 +49,7 @@ export function dayAnchors(config, routine) {
 // Capacitor weekday numbering: 1 = Sunday … 7 = Saturday
 const SUNDAY = 1;
 
-export function buildNotifications(config, tasks, now = new Date(), routine = null, events = [], workouts = []) {
+export function buildNotifications(config, tasks, now = new Date(), routine = null, events = [], workouts = [], deadlines = []) {
   const prefs = notificationPrefs(config);
   const anchors = dayAnchors(config, routine);
   const list = [];
@@ -55,6 +57,13 @@ export function buildNotifications(config, tasks, now = new Date(), routine = nu
     id, title, body, schedule: { ...schedule, allowWhileIdle: true }, extra: { hash, ...(action ? action.data : {}) }, smallIcon: "ic_stat_goodlife",
     ...(action ? { actionTypeId: action.type } : {})
   });
+  if (prefs.deadlines) {
+    const tk = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+    deadlineWarnings(deadlines, tk).filter(w => { const d = new Date(w.date); d.setHours(9, 30, 0, 0); return d > now }).slice(0, 30).forEach((w, i) => {
+      const at = new Date(w.date); at.setHours(9, 30, 0, 0);
+      add(3000 + i, w.title, w.body, { at }, "prazos");
+    });
+  }
   if (prefs.expenses) add(1, "Gastos de hoje", "Registaste o que gastaste hoje? Responde aqui mesmo.", { on: { hour: 21, minute: 0 } }, "financas", { type: "SPEND" });
   if (prefs.review) add(2, "Revisão da semana", "Vê como correu a semana e escolhe o foco da próxima.", { on: { weekday: SUNDAY, hour: 20, minute: 0 } }, "semana");
   if (prefs.monthStart) add(3, "Novo mês", "Regista o salário e lança os gastos fixos.", { on: { day: 1, hour: 9, minute: 30 } }, "hoje");
@@ -156,10 +165,10 @@ export const ACTION_TYPES = [
   { id: "TASK", actions: [{ id: "taskdone", title: "Feita" }] }
 ];
 
-export async function syncNotifications(config, tasks, routine, events, workouts) {
+export async function syncNotifications(config, tasks, routine, events, workouts, deadlines = []) {
   if (!isNative() || !config) return;
   try { const { LocalNotifications: LN } = await import("@capacitor/local-notifications"); await LN.registerActionTypes({ types: ACTION_TYPES }) } catch (_) { /* older Android: plain notifications */ }
-  const list = buildNotifications(config, tasks, new Date(), routine, events, workouts);
+  const list = buildNotifications(config, tasks, new Date(), routine, events, workouts, deadlines);
   const sig = JSON.stringify(list.map(n => [n.id, n.title, n.body, n.schedule]));
   if (sig === last) return;
   last = sig;

@@ -44,7 +44,8 @@ function Timeline({ ag, isToday, onMove, onDone }) {
   ].sort((a, b) => a.startMin - b.startMin || (a.row === "free" ? 1 : -1));
   return (
     <ol className="tl">
-      <li className="tl-edge"><span className="t num">{ag.wake}</span><span>Acordar</span></li>
+      {/* the wake-up line only when no block already starts at that time */}
+      {!rows.some(r => r.start === ag.wake) && <li className="tl-edge"><span className="t num">{ag.wake}</span><span>Acordar</span></li>}
       {rows.map((r, i) => {
         const past = nowMin != null && r.endMin <= nowMin;
         const now = nowMin != null && r.startMin <= nowMin && nowMin < r.endMin;
@@ -191,13 +192,14 @@ export function Agenda() {
         <button type="button" className="icon-btn" aria-label="Semana seguinte" onClick={() => goWeek(1)}><Ico name="next" size={20} /></button>
       </div>
       <WeekRow load={load} day={day} today={tk} onPick={setDay} />
+      <p className="muted small ag-hint">A barra de cada dia mostra o tempo ocupado com compromissos.</p>
 
       {ag.allDay.length > 0 && <div className="ag-allday">{ag.allDay.map(e => <span key={e.id} className="pill">{e.title}</span>)}</div>}
       <Timeline ag={ag} isToday={day === tk} onMove={onMove} onDone={onDone} />
 
       <section className="card ag-cals">
         <h2>Calendários</h2>
-        <p className="muted">A GoodLife junta os teus compromissos à rotina para avisar quando um choca com o treino e encontrar espaço para as tarefas.</p>
+        <p className="muted">A Avida junta os teus compromissos à rotina para avisar quando um choca com o treino e encontrar espaço para as tarefas.</p>
         <CalendarLinks onBusy={setBusy} />
         {sources.length > 0 && (
           <ul className="src-list">
@@ -215,7 +217,7 @@ export function Agenda() {
             <Ico name="upload" size={18} /> Importar ficheiro .ics
             <input ref={fileRef} type="file" accept=".ics,text/calendar" className="sr-only" onChange={e => importFile(e.target.files && e.target.files[0])} />
           </label>
-          <button type="button" className="btn soft" onClick={exportIcs}><Ico name="download" size={18} /> Levar a GoodLife para o calendário</button>
+          <button type="button" className="btn soft" onClick={exportIcs}><Ico name="download" size={18} /> Levar a Avida para o calendário</button>
         </div>
         <p className="muted small">O ficheiro exportado tem a rotina, os pagamentos fixos e as tarefas com data. Abre-o no Google Calendar, Outlook ou Calendário do iPhone.</p>
         {busy && <p className="ag-busy" role="status">{busy}</p>}

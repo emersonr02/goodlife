@@ -195,13 +195,13 @@ export function Health() {
 
   return (
     <>
-      <PageHead title="Treino e saúde"><MonthNav value={month} onChange={setMonth} /></PageHead>
+      <PageHead title="Treino"><MonthNav value={month} onChange={setMonth} /></PageHead>
       <div className="tiles">
-        <Tile label="Peso atual" tone="accent" value={cur ? num1(cur.kg) + " kg" : "–"} sub={cur ? fmtDate(cur.date) + (goalKg ? ", meta " + num1(goalKg) + " kg" : "") : null} />
-        {fc && fc.eta && <Tile label="Meta prevista" tone="good" value={fmtShort(fc.eta)} sub={num1(Math.abs(fc.perWeek)) + " kg por semana"} />}
+        <Tile label="Peso atual" value={cur ? num1(cur.kg) + " kg" : "–"} sub={cur ? fmtDate(cur.date) + (goalKg ? ", meta " + num1(goalKg) + " kg" : "") : null} />
+        {fc && fc.eta && <Tile label="Meta prevista" value={fmtShort(fc.eta)} sub={num1(Math.abs(fc.perWeek)) + " kg por semana"} />}
         <Tile label="Variação ~30 dias" tone={delta == null ? "" : delta <= 0 ? "good" : "bad"} value={delta == null ? "–" : (delta > 0 ? "+" : "") + num1(delta) + " kg"} />
-        <Tile label={"Treinos em " + monthName(month)} tone="good" value={monthWo.length} sub={monthWo.length ? num0(monthWo.reduce((a, w) => a + volume(w), 0)) + " kg movidos" : null} />
-        <Tile label="Sono médio" tone="calm" value={avgSleep == null ? "–" : num1(avgSleep) + " h"} sub={monthSleep.length ? monthSleep.length + " noites" : null} />
+        <Tile label={"Treinos em " + monthName(month)} value={monthWo.length} sub={monthWo.length ? num0(monthWo.reduce((a, w) => a + volume(w), 0)) + " kg movidos" : null} />
+        <Tile label="Sono médio" value={avgSleep == null ? "–" : num1(avgSleep) + " h"} sub={monthSleep.length ? monthSleep.length + " noites" : null} />
         {stepsAvg != null && <Tile label="Passos por dia" tone={stepsAvg >= 8000 ? "good" : ""} value={num0(stepsAvg)} sub={"média de 7 dias" + (stepsToday != null ? ", hoje " + num0(stepsToday) : "")} />}
       </div>
       <Chips label="Secção" value={tab} onChange={setTab} options={[["treino", "Treino"], ["peso", "Peso"], ["sono", "Sono"]]} />

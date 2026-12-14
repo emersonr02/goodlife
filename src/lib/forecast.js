@@ -101,7 +101,7 @@ export function monthForecast(config, tx, today = todayKey(), debts = []) {
   const rate = trust * actualRate + (1 - trust) * budgetRate;
   const varProjected = round2(varSpent + rate * (dim - day));
 
-  const invested = sum(monthTx.filter(t => t.type === "invest"), t => t.amount);
+  const invested = sum(monthTx.filter(t => t.type === "invest"), t => (t.withdraw ? -1 : 1) * (Number(t.amount) || 0));
   const outSoFar = sum(monthTx.filter(t => t.type === "out"), t => t.amount);
   const free = round2(income - (fixedPaid + fixedLeft) - varProjected);
   const savingsTarget = Number(cfg.savingsTarget) || 0;

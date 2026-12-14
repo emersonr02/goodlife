@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useData } from "../data/DataContext.jsx";
 import { useToast } from "../ui/Toast.jsx";
 import { Bar, Card, DeleteButton, Empty, Field, NumInput, PageHead } from "../ui/kit.jsx";
-import { daysBetween, todayKey } from "../lib/dates.js";
+import { daysBetween, parseDay, todayKey } from "../lib/dates.js";
 import { money, num0, num1, pct, round2, toNum } from "../lib/format.js";
 import { debtStatus, wishSaved } from "../lib/finance.js";
 import { MEDIA_TYPES } from "./Library.jsx";
@@ -34,7 +34,7 @@ export function goalProgress(g, d) {
       const total = Math.abs(start - target), done = Math.max(0, start > target ? start - cur : cur - start);
       return { value: Math.min(done, total), target: total || 1, label: num1(cur) + " kg, meta " + num1(target) + " kg (partida " + num1(start) + ")" };
     }
-    case "save": { const v = d.tx.filter(t => t.type === "invest" && inYear(t.date) && (!g.asset || t.category === g.asset)).reduce((a, t) => a + (Number(t.amount) || 0), 0); return { value: v, target, label: money(v) + " / " + money(target), money: true } }
+    case "save": { const from = String(g.createdAt || "").slice(0, 10) || y + "-01-01"; const inWin = k => (g.until ? k >= from && k <= g.until : inYear(k)); const v = d.tx.filter(t => t.type === "invest" && inWin(t.date) && (!g.asset || t.category === g.asset)).reduce((a, t) => a + (t.withdraw ? -1 : 1) * (Number(t.amount) || 0), 0); return { value: v, target, label: money(v) + " / " + money(target), money: true } }
     case "wish": { const w = d.wishlist.find(x => x.id === g.wishId); if (!w) return { value: 0, target: 1, label: "Item não encontrado" }; const s = w.bought ? Number(w.price) : wishSaved(w); return { value: s, target: Number(w.price) || 1, label: w.bought ? "Comprado!" : money(s) + " / " + money(w.price), money: true } }
     case "debt": { const x = d.debts.find(z => z.id === g.debtId); if (!x) return { value: 0, target: 1, label: "Dívida não encontrada" }; const st = debtStatus(x, d.tx); return { value: st.paidCount, target: st.total || 1, label: st.paidCount + " / " + st.total + " prestações" } }
     case "sleep": { const sl = d.sleep.filter(s => inYear(s.date)); const avg = sl.length ? sl.reduce((a, b) => a + b.hours, 0) / sl.length : 0; return { value: Math.min(avg, target), target, label: "média " + num1(avg) + " h, meta " + num1(target) + " h", avg: true } }
@@ -42,21 +42,31 @@ export function goalProgress(g, d) {
   }
 }
 
-/** Where you should be by today if progress were spread evenly through the year. */
+/**
+ * Pace from the day the goal was set (not from 1 January, which made a goal set in November
+ * look hopelessly late), and what it takes per week from here to the end of the year.
+ */
 function pace(g, p) {
   if (["weight", "wish", "debt", "sleep"].includes(g.kind) || !p.target) return null;
   const y = Number(g.year || new Date().getFullYear());
   const t = todayKey();
-  if (t.slice(0, 4) !== String(y)) return null;
-  const frac = (daysBetween(y + "-01-01", t) + 1) / 365;
-  const expected = p.target * frac;
-  return { expected, ahead: p.value >= expected };
+  const end = g.until || y + "-12-31";
+  if (!g.until && t.slice(0, 4) !== String(y)) return null;
+  if (t > end) return null;
+  const set = String(g.createdAt || "").slice(0, 10);
+  const start = g.until ? (set || t) : set && set.slice(0, 4) === String(y) ? set : y + "-01-01";
+  const total = daysBetween(start, end) + 1;
+  const gone = Math.min(total, daysBetween(start, t) + 1);
+  const expected = p.target * (gone / total);
+  const weeksLeft = Math.max(1, (total - gone) / 7);
+  const perWeek = Math.max(0, (p.target - p.value) / weeksLeft);
+  return { expected, ahead: p.value >= expected, perWeek, perMonth: Math.max(0, (p.target - p.value) / Math.max(1, (total - gone) / 30.4)), end };
 }
 
 function GoalForm({ onDone }) {
   const d = useData();
   const toast = useToast();
-  const [f, setF] = useState({ title: "", kind: "workouts", target: "", year: String(new Date().getFullYear()), mediaType: "livro", asset: "", wishId: "", debtId: "", unit: "", startKg: "" });
+  const [f, setF] = useState({ title: "", kind: "workouts", target: "", year: String(new Date().getFullYear()), mediaType: "livro", asset: "", until: "", wishId: "", debtId: "", unit: "", startKg: "" });
   const set = (k, v) => setF(s => ({ ...s, [k]: v }));
   const assets = (d.config && d.config.investAssets) || [];
   const needsTarget = !["wish", "debt"].includes(f.kind);
@@ -68,6 +78,7 @@ function GoalForm({ onDone }) {
       const g = { title: f.title.trim(), kind: f.kind, year: Number(f.year), target: round2(toNum(f.target)) };
       if (f.kind === "media") g.mediaType = f.mediaType;
       if (f.kind === "save" && f.asset) g.asset = f.asset;
+      if (f.kind === "save" && f.until) { g.until = f.until; g.year = Number(f.until.slice(0, 4)) }
       if (f.kind === "wish") { if (!f.wishId) return toast("Escolhe o item."); g.wishId = f.wishId }
       if (f.kind === "debt") { if (!f.debtId) return toast("Escolhe a dívida."); g.debtId = f.debtId }
       if (f.kind === "manual") { g.unit = f.unit.trim(); g.current = 0 }
@@ -81,6 +92,7 @@ function GoalForm({ onDone }) {
       <div className="row">
         <Field label="Tipo"><select value={f.kind} onChange={e => set("kind", e.target.value)}>{GOAL_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
         {f.kind === "media" && <Field label="De"><select value={f.mediaType} onChange={e => set("mediaType", e.target.value)}>{MEDIA_TYPES.map(([k, l]) => <option key={k} value={k}>{l}s</option>)}</select></Field>}
+        {f.kind === "save" && <Field label="Até (opcional)" hint="Férias, carro, entrada da casa: diz quanto pôr de parte por mês."><input type="date" value={f.until} onChange={e => set("until", e.target.value)} /></Field>}
         {f.kind === "save" && <Field label="Destino (opcional)"><select value={f.asset} onChange={e => set("asset", e.target.value)}><option value="">Todos</option>{assets.map(a => <option key={a}>{a}</option>)}</select></Field>}
         {f.kind === "wish" && <Field label="Item"><select value={f.wishId} onChange={e => set("wishId", e.target.value)}><option value="">—</option>{d.wishlist.filter(w => !w.bought).map(w => <option key={w.id} value={w.id}>{w.name}</option>)}</select></Field>}
         {f.kind === "debt" && <Field label="Dívida"><select value={f.debtId} onChange={e => set("debtId", e.target.value)}><option value="">—</option>{d.debts.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>}
@@ -97,7 +109,7 @@ export function Goals() {
   const d = useData();
   const [year, setYear] = useState(new Date().getFullYear());
   const [adding, setAdding] = useState(false);
-  const goals = d.goals.filter(g => Number(g.year) === year);
+  const goals = d.goals.filter(g => Number(g.year) === year || (g.until && Number(g.until.slice(0, 4)) >= year && Number(String(g.createdAt || g.until).slice(0, 4)) <= year));
   return (
     <>
       <PageHead title={"Metas de " + year}>
@@ -113,7 +125,7 @@ export function Goals() {
             <Card key={g.id} title={g.title} aside={<DeleteButton label={"Apagar meta " + g.title} onConfirm={() => d.remove("goals/" + g.id)} />} className={done ? "good-border" : ""}>
               <Bar label={p.label} right={pct(p.value, p.target) + "%"} value={p.value} max={p.target} tone={done ? "" : "accent"} />
               {done ? <p className="good-text small" style={{ margin: 0 }}><strong>Meta atingida.</strong></p>
-                : pc && <p className="muted small" style={{ margin: 0 }}>{pc.ahead ? "À frente do ritmo" : "Atrás do ritmo"}: por esta altura devias ter {p.money ? money(pc.expected) : num0(pc.expected)}.</p>}
+                : pc && <p className="muted small" style={{ margin: 0 }}>{pc.ahead ? "No ritmo. " : ""}{g.until ? "Para lá chegar até " + parseDay(g.until).toLocaleDateString("pt-PT", { day: "numeric", month: "long", year: "numeric" }) + ": " : "Para lá chegar até ao fim do ano: "}{p.money && g.until ? money(pc.perMonth) + " por mês" : (p.money ? money(pc.perWeek) : num1(pc.perWeek).replace(/,0$/, "")) + " por semana"}.</p>}
               {g.kind === "manual" && (
                 <div className="inline-form small">
                   <button className="btn icon" onClick={() => d.patch("goals/" + g.id, { current: Math.max(0, (Number(g.current) || 0) - 1) })}>−1</button>

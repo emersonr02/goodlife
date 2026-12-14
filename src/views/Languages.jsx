@@ -261,7 +261,7 @@ export function Languages() {
       {all.length > 1 && <Chips label="Língua" value={lang.id} onChange={choose} options={all.map(l => [l.id, l.name])} />}
 
       <div className="tiles">
-        <Tile label="Para rever" value={st.due} sub={st.due ? "cerca de " + Math.max(1, Math.round(st.due * 8 / 60)) + " min" : st.tomorrow ? st.tomorrow + " amanhã" : "nada hoje"} tone={st.due ? "accent" : ""} />
+        <Tile label="Para rever" value={st.due} sub={st.due ? "cerca de " + Math.max(1, Math.round(st.due * 8 / 60)) + " min" : st.tomorrow ? st.tomorrow + " amanhã" : "nada hoje"} />
         <Tile label="Dias seguidos" value={sk.days} sub={sk.today ? "hoje já está" : sk.days ? "estuda hoje para manter" : "começa hoje"} tone={sk.days >= 7 ? "good" : ""} />
         <Tile label="Esta semana" value={fmtMin(pc.week)} sub={pc.goal ? (pc.ahead >= 0 ? "no ritmo, meta " + fmtMin(pc.weekGoal) : "faltam " + fmtMin(-pc.ahead) + " para o ritmo") : null} tone={pc.goal && pc.ahead < 0 ? "warn" : ""} />
         <Tile label="Palavras" value={st.total} sub={st.known ? st.known + " já sabes bem" : st.fresh ? st.fresh + (st.fresh === 1 ? " nova" : " novas") : null} />
@@ -292,7 +292,7 @@ export function Languages() {
               </li>
             ))}
           </ul>
-        ) : <Empty>{cards.length ? "Nada encontrado." : "Junta palavras e expressões que encontras. A app diz-te quando rever cada uma: as que sabes voltam cada vez mais tarde, as que falhas voltam amanhã. Também podes escrever \"kitchen = cozinha\" no Registar ou partilhar texto de outra app para o GoodLife."}</Empty>}
+        ) : <Empty>{cards.length ? "Nada encontrado." : "Junta palavras e expressões que encontras. A app diz-te quando rever cada uma: as que sabes voltam cada vez mais tarde, as que falhas voltam amanhã. Também podes escrever \"kitchen = cozinha\" no Registar ou partilhar texto de outra app para a Avida."}</Empty>}
       </Card>
 
       <Card title="Tempo de estudo" aside={<button className="btn small" onClick={() => setSheet({ type: "session" })}><Ico name="plus" /> Registar</button>}>

@@ -112,7 +112,7 @@ export function Tasks() {
       {!list.length && <Empty>Sem tarefas. As recorrentes (por exemplo pagar a prestação todos os dias 10) avançam sozinhas para a próxima data quando as concluis.</Empty>}
       {groups.map(([k, l, items]) => {
         if (!items.length) return null;
-        if (k === "done" && !showDone) return <button key={k} className="btn" onClick={() => setShowDone(true)}>Mostrar {items.length} feitas</button>;
+        if (k === "done" && !showDone) return <button key={k} className="btn" onClick={() => setShowDone(true)}>{items.length === 1 ? "Mostrar a tarefa feita" : "Mostrar " + items.length + " feitas"}</button>;
         return (
           <Card key={k} title={l} aside={items.length} className={k === "overdue" ? "bad-border" : ""}>
             <div className="list">{items.map(t => <TaskRow key={t.id} task={t} />)}</div>

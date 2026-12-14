@@ -1,9 +1,9 @@
 {
   "appId": "app.goodlife.emerson",
-  "appName": "GoodLife",
+  "appName": "Avida",
   "webDir": "dist",
   "android": {
-    "backgroundColor": "#f1f2ee"
+    "backgroundColor": "#FFF1E8"
   },
   "plugins": {
     "LocalNotifications": {

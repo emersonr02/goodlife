@@ -1,5 +1,6 @@
 // "Fechar o dia": one sheet at night with what probably happened, already filled in from the
 // plan. Each part is a choice; untouched parts stay "por registar".
+import { JournalLine } from "./Life.jsx";
 import { useMemo, useState } from "react";
 import { useData } from "../data/DataContext.jsx";
 import { useToast } from "../ui/Toast.jsx";
@@ -111,6 +112,10 @@ export function CloseDay({ onClose }) {
             <p>{plan.tomorrow.tasks.map(t => t.title + (t.time ? " às " + t.time : "")).join(", ")}.</p>
           </Part>
         )}
+
+        <Part icon="journal" tone="ink" title="Diário">
+          <JournalLine day={day} compact />
+        </Part>
 
         <button type="button" className="btn primary lg" onClick={close} disabled={busy}>Fechar o dia</button>
       </div>

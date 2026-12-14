@@ -85,7 +85,7 @@ export function RoutineView() {
   return (
     <>
       <PageHead title="Rotina">
-        <span className="inline-form"><a className="btn soft" href="#configurar/rotina">Gerar com perguntas</a>{sel && <button className="btn" onClick={() => startEdit(sel)}>Editar</button>}<button className="btn" onClick={newPeriod}>Nova rotina</button></span>
+        <span className="inline-form"><a className="btn soft" href="#configurar/rotina">Refazer com perguntas</a>{sel && <button className="btn" onClick={() => startEdit(sel)}>Editar</button>}<button className="btn" onClick={newPeriod}>Nova rotina</button></span>
       </PageHead>
       {periods.length > 1 && <Chips label="Rotinas" value={sel && sel.id} onChange={setSelId} options={periods.map(p => [p.id, (p.name || "Rotina") + (p === active ? " (atual)" : "")])} />}
       {!sel ? <Empty>Ainda sem rotina. Carrega em "Nova rotina".</Empty> : (

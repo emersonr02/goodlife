@@ -74,11 +74,14 @@ export function Library() {
     <>
       <PageHead title="Biblioteca" />
       <div className="tiles">
-        {MEDIA_TYPES.map(([k, l]) => <Tile key={k} label={{ livro: "Livros lidos", jogo: "Jogos terminados", filme: "Filmes vistos", serie: "Séries vistas" }[k] + " em " + year} value={doneYear.filter(m => m.type === k).length} tone={{ livro: "warn", jogo: "accent", filme: "bad", serie: "calm" }[k]} />)}
+        {MEDIA_TYPES.map(([k, l]) => <Tile key={k} label={{ livro: "Livros lidos", jogo: "Jogos terminados", filme: "Filmes vistos", serie: "Séries vistas" }[k] + " em " + year} value={doneYear.filter(m => m.type === k).length} />)}
       </div>
-      <Card title="Adicionar"><AddMedia /></Card>
       <Chips label="Filtrar por tipo" value={type} onChange={setType} options={[["all", "Tudo"], ...MEDIA_TYPES.map(([k, l]) => [k, l + "s"])]} />
       {!items.length && <Empty>Ainda não há nada aqui. Começa pelo que estás a ler ou a jogar agora.</Empty>}
+      <details className="wish-add lib-add" open={!d.media.length}>
+        <summary className="btn primary">Adicionar livro, jogo, filme ou série</summary>
+        <Card title="Adicionar"><AddMedia /></Card>
+      </details>
       {MEDIA_STATUS.map(([sk, sl]) => {
         const group = items.filter(m => m.status === sk).sort((a, b) => String(b.finishedAt || b.createdAt || "").localeCompare(String(a.finishedAt || a.createdAt || "")));
         if (!group.length) return null;

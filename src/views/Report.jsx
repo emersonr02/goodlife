@@ -58,7 +58,7 @@ export function Report() {
             <div className="tiles">
               <Tile label="Entrou" value={money(n.money.in)} sub={delta(n.money.in, p.money.in, " €")} />
               <Tile label="Saiu" value={money(n.money.out)} sub={delta(n.money.out, p.money.out, " €")} />
-              <Tile label="Poupado" value={money(n.money.invest)} tone="calm" sub={n.money.in ? Math.round(n.money.invest / n.money.in * 100) + "% do que entrou" : null} />
+              <Tile label="Poupado" value={money(n.money.invest)} sub={n.money.in ? Math.round(n.money.invest / n.money.in * 100) + "% do que entrou" : null} />
               <Tile label="Sobra" value={money(n.money.left)} tone={n.money.left < 0 ? "bad" : "good"} />
             </div>
             {budget.length > 0 && <>

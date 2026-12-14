@@ -18,8 +18,8 @@ import { SummaryStep, DoneStep } from "./summary.jsx";
 import { FULL_GYM } from "../../catalog/exercises.js";
 
 export const SECTIONS = [
-  ["tu", "Tu", "user"], ["corpo", "Corpo", "weight"], ["comida", "Alimentação", "food"],
-  ["treino", "Treino", "training"], ["dinheiro", "Finanças", "money"], ["rotina", "Rotina", "routine"]
+  ["tu", "Tu", "user"], ["corpo", "Corpo", "weight"], ["comida", "Comida", "food"],
+  ["treino", "Treino", "training"], ["dinheiro", "Dinheiro", "money"], ["rotina", "Rotina", "routine"]
 ];
 const STEPS_BY_SECTION = { tu: youSteps, corpo: bodySteps, comida: foodSteps, treino: trainingSteps, dinheiro: moneySteps, rotina: routineSteps };
 
@@ -149,7 +149,7 @@ function Flow({ sections, onClose, first = false }) {
 
   const Body = step.Body;
   return (
-    <div className="flow" role="dialog" aria-modal="true" aria-label="Configuração guiada">
+    <div className="flow" role="dialog" aria-modal="true" aria-label="Perguntas de configuração">
       <div className="flow-head">
         <div className="flow-top">
           <button type="button" className="top-btn" onClick={back} aria-label={i === 0 ? "Fechar" : "Voltar"}><Ico name={i === 0 ? "close" : "back"} /></button>

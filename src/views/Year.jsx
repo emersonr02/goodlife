@@ -31,11 +31,11 @@ export function Year() {
         <div className="monthnav"><button className="btn icon" onClick={() => setYear(year - 1)} aria-label="Ano anterior">‹</button><button className="btn icon" onClick={() => setYear(year + 1)} aria-label="Ano seguinte">›</button></div>
       </PageHead>
       <div className="tiles">
-        <Tile label="Entradas" tone="good" value={money(yt.in)} />
-        <Tile label="Saídas" tone="bad" value={money(yt.out)} />
-        <Tile label="Investido / poupado" tone="calm" value={money(yt.invest)} sub={yt.in ? Math.round((yt.invest / yt.in) * 100) + "% do que entrou" : null} />
-        <Tile label="Treinos" tone="accent" value={wy} />
-        <Tile label="Terminados (livros, jogos…)" tone="warn" value={done} />
+        <Tile label="Entradas" value={money(yt.in)} />
+        <Tile label="Saídas" value={money(yt.out)} />
+        <Tile label="Investido / poupado" value={money(yt.invest)} sub={yt.in ? Math.round((yt.invest / yt.in) * 100) + "% do que entrou" : null} />
+        <Tile label="Treinos" value={wy} />
+        <Tile label="Terminados (livros, jogos…)" value={done} />
       </div>
       <Card title="Mês a mês">
         <div className="gridwrap plain" tabIndex={0} role="region" aria-label="Tabela do ano (desliza para ver tudo)">

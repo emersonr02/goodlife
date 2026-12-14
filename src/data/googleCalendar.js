@@ -30,7 +30,7 @@ export async function googleToken(interactive) {
   const t = saved();
   if (t || !interactive) return t;
   const user = getAuth().currentUser;
-  if (!googleAccount()) throw new CalendarError("not-google", "Para ligar o Google Calendar, entra na GoodLife com a conta Google.");
+  if (!googleAccount()) throw new CalendarError("not-google", "Para ligar o Google Calendar, entra na Avida com a conta Google.");
   const provider = new GoogleAuthProvider();
   SCOPES.forEach(x => provider.addScope(x));
   provider.setCustomParameters({ login_hint: user.email || "" });

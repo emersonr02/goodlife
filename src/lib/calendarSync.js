@@ -61,7 +61,7 @@ export function localEvent({ title, day, time, minutes = 60, location = "" }) {
   const s = toMin(time);
   const e = s + (Number(minutes) || 60);
   const end = e >= 1440 ? shiftDay(day, 1) + "T" + toHM(e - 1440) : day + "T" + toHM(e);
-  return { sourceId: "goodlife", sourceName: "GoodLife", sourceKind: "goodlife", title, start: day + "T" + time, end, allDay: false, location, busy: true, ext: "" };
+  return { sourceId: "goodlife", sourceName: "Avida", sourceKind: "goodlife", title, start: day + "T" + time, end, allDay: false, location, busy: true, ext: "" };
 }
 
 /** Local "YYYY-MM-DDTHH:MM" for a Date, a timestamp or an ISO string with offset. */
@@ -76,7 +76,7 @@ export const utcDay = ms => new Date(ms).toISOString().slice(0, 10);
 
 /** Marker GoodLife writes in the description of events it publishes, so they never come back in. */
 export const GL_MARK = "#goodlife";
-export const isGoodLifeCalendar = name => /^goodlife\b/i.test(String(name || "").trim());
+export const isGoodLifeCalendar = name => /^(avida|goodlife)\b/i.test(String(name || "").trim());
 
 /** An event from the phone's calendar (Android CalendarContract instance) in the shared shape. */
 export function fromDevice(e, calName = "") {

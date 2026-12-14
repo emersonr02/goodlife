@@ -124,7 +124,7 @@ function sunday(a, withExtraBlock) {
   const readStart = bed - 35;
   const review = Math.max(t, Math.min(toMin("20:00"), readStart - 30));
   if (review > t) add(t, review - t, "Livre", "free");
-  const after = add(review, 30, "Revisão da semana na GoodLife", "work");
+  const after = add(review, 30, "Revisão da semana na Avida", "work");
   if (readStart - after >= 20) add(after, readStart - after, "Jantar e tempo livre", "free");
   if (Math.max(after, readStart) + 20 <= bed) add(Math.max(after, readStart), 20, "Ler e preparar a segunda-feira", "rest");
   add(bed, (toMin(a.wake || "07:00") - bed + 2880) % 1440, "Dormir", "rest");

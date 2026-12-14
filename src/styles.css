@@ -1,25 +1,27 @@
 /* =====================================================================
-   GoodLife design tokens
-   Graphite base, four colours that always mean the same area of life:
-   training = green, food = orange, money = gold, sleep = indigo.
-   One typeface (Archivo, variable width): wide and heavy for the numbers
-   that matter, normal width for everything else.
+   Avida design tokens
+   Plum night base on a warm cream page. Four colours that always mean the
+   same area of life: training = green, food = sunrise orange,
+   money = sun yellow, sleep = violet.
+   Two typefaces: Unbounded (wide, full) for titles and the numbers that
+   matter, Figtree for everything else.
    ===================================================================== */
 :root{
-  --paper:#f1f2ee; --panel:#ffffff; --panel-2:#e7e9e3; --panel-3:#dcdfd7;
-  --ink:#17191e; --ink-2:#4b515b; --muted:#5f6772; --line:#d6d9d1; --line-2:#c4c8be;
-  --train:#0e9f6e; --train-soft:#d9f2e7; --train-ink:#08704c;
-  --food:#ea6a1e; --food-soft:#fde5d4; --food-ink:#a3440b;
-  --money:#c08a12; --money-soft:#f6ebcc; --money-ink:#7a5605;
-  --sleep:#5a5ad8; --sleep-soft:#e3e3fa; --sleep-ink:#3a3aa6;
-  --alert:#d63b2a; --alert-soft:#fbe0db; --alert-ink:#a52818;
-  --focus:#3d63ff;
-  --on-ink:#ffffff;
-  --on-train:#ffffff; --on-food:#ffffff; --on-money:#1d1606; --on-sleep:#ffffff;
-  --train-deep:#0e9f6e; --k-work:#17191e;
-  --shadow-float:0 12px 32px rgba(23,25,30,.18),0 2px 6px rgba(23,25,30,.08);
-  --font:"Archivo Variable",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --r-sm:10px; --r-md:14px; --r-lg:20px; --r-xl:26px;
+  --paper:#fff1e8; --panel:#ffffff; --panel-2:#f9e5d8; --panel-3:#f1d6c5;
+  --ink:#2a1238; --ink-2:#533a61; --muted:#6c5677; --line:#efd9cb; --line-2:#dfc2b1;
+  --train:#14915b; --train-soft:#d5f2e3; --train-ink:#0b6a41;
+  --food:#ff6a3d; --food-soft:#ffe1d4; --food-ink:#b03c10;
+  --money:#ffc53d; --money-soft:#fff0c4; --money-ink:#875600;
+  --sleep:#6e4fd6; --sleep-soft:#ebe5fd; --sleep-ink:#4a2fa6;
+  --alert:#d7263d; --alert-soft:#fce0e3; --alert-ink:#a3162a;
+  --focus:#6e4fd6;
+  --on-ink:#fff1e8;
+  --on-train:#ffffff; --on-food:#2a1238; --on-money:#2a1238; --on-sleep:#ffffff;
+  --train-deep:#0f7a4d; --k-work:#2a1238;
+  --shadow-float:0 12px 32px rgba(42,18,56,.20),0 2px 6px rgba(42,18,56,.08);
+  --font:"Figtree Variable",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-display:"Unbounded Variable","Figtree Variable",system-ui,sans-serif;
+  --r-sm:10px; --r-md:14px; --r-lg:22px; --r-xl:28px;
   color-scheme:light;
 
   /* legacy names used by the older screens */
@@ -29,31 +31,31 @@
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --paper:#0f1115; --panel:#181b21; --panel-2:#22262e; --panel-3:#2c313a;
-    --ink:#eceef1; --ink-2:#b5bbc5; --muted:#8e95a1; --line:#2a2f38; --line-2:#3a404b;
-    --train:#2bd08f; --train-soft:#12352a; --train-ink:#73e4b8;
-    --food:#ff8a3d; --food-soft:#3b2414; --food-ink:#ffb47f;
-    --money:#e9b43b; --money-soft:#362a10; --money-ink:#f3cd73;
-    --sleep:#8b8bff; --sleep-soft:#24244b; --sleep-ink:#bcbcff;
-    --alert:#ff6b57; --alert-soft:#3b1b17; --alert-ink:#ff9d8f;
-    --focus:#8ea4ff; --on-ink:#0f1115;
-    --on-train:#04150e; --on-food:#1c0d02; --on-money:#1d1606; --on-sleep:#0c0c2a;
-    --train-deep:#11724f; --k-work:#9aa1ad;
+    --paper:#1a0b24; --panel:#2a1238; --panel-2:#36204a; --panel-3:#44295a;
+    --ink:#fff1e8; --ink-2:#e6d2dc; --muted:#b9a2c2; --line:#3f2752; --line-2:#573c6d;
+    --train:#3dd68f; --train-soft:#143a2c; --train-ink:#8debbf;
+    --food:#ff7a4f; --food-soft:#4a1e14; --food-ink:#ffab8d;
+    --money:#ffc53d; --money-soft:#45330c; --money-ink:#ffd978;
+    --sleep:#a68bff; --sleep-soft:#2d2152; --sleep-ink:#cdbdff;
+    --alert:#ff5c6c; --alert-soft:#4a1620; --alert-ink:#ff9aa4;
+    --focus:#a68bff; --on-ink:#1a0b24;
+    --on-train:#082417; --on-food:#2a1238; --on-money:#2a1238; --on-sleep:#160a2e;
+    --train-deep:#13774c; --k-work:#b9a2c2;
     --shadow-float:0 14px 36px rgba(0,0,0,.5),0 2px 8px rgba(0,0,0,.3);
     color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
-  --paper:#0f1115; --panel:#181b21; --panel-2:#22262e; --panel-3:#2c313a;
-  --ink:#eceef1; --ink-2:#b5bbc5; --muted:#8e95a1; --line:#2a2f38; --line-2:#3a404b;
-  --train:#2bd08f; --train-soft:#12352a; --train-ink:#73e4b8;
-  --food:#ff8a3d; --food-soft:#3b2414; --food-ink:#ffb47f;
-  --money:#e9b43b; --money-soft:#362a10; --money-ink:#f3cd73;
-  --sleep:#8b8bff; --sleep-soft:#24244b; --sleep-ink:#bcbcff;
-  --alert:#ff6b57; --alert-soft:#3b1b17; --alert-ink:#ff9d8f;
-  --focus:#8ea4ff; --on-ink:#0f1115;
-  --on-train:#04150e; --on-food:#1c0d02; --on-money:#1d1606; --on-sleep:#0c0c2a;
-  --train-deep:#11724f; --k-work:#9aa1ad;
+  --paper:#1a0b24; --panel:#2a1238; --panel-2:#36204a; --panel-3:#44295a;
+  --ink:#fff1e8; --ink-2:#e6d2dc; --muted:#b9a2c2; --line:#3f2752; --line-2:#573c6d;
+  --train:#3dd68f; --train-soft:#143a2c; --train-ink:#8debbf;
+  --food:#ff7a4f; --food-soft:#4a1e14; --food-ink:#ffab8d;
+  --money:#ffc53d; --money-soft:#45330c; --money-ink:#ffd978;
+  --sleep:#a68bff; --sleep-soft:#2d2152; --sleep-ink:#cdbdff;
+  --alert:#ff5c6c; --alert-soft:#4a1620; --alert-ink:#ff9aa4;
+  --focus:#a68bff; --on-ink:#1a0b24;
+  --on-train:#082417; --on-food:#2a1238; --on-money:#2a1238; --on-sleep:#160a2e;
+  --train-deep:#13774c; --k-work:#b9a2c2;
   --shadow-float:0 14px 36px rgba(0,0,0,.5),0 2px 8px rgba(0,0,0,.3);
   color-scheme:dark;
 }
@@ -63,14 +65,14 @@
 html,body{margin:0}
 html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 body{background:var(--paper);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
-h1,h2,h3{margin:0;line-height:1.12;text-wrap:balance;font-weight:760;font-stretch:112%;letter-spacing:-.01em}
-h1{font-size:30px}
-h2{font-size:19px}
-h3{font-size:16px;font-stretch:100%;font-weight:650;letter-spacing:0}
+h1,h2,h3{margin:0;line-height:1.12;text-wrap:balance;font-weight:700;font-family:var(--font-display);letter-spacing:-.01em}
+h1{font-size:27px;letter-spacing:-.025em}
+h2{font-size:17px}
+h3{font-size:16px;font-family:var(--font);letter-spacing:0;font-weight:650;letter-spacing:0}
 p{margin:0}
 a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1.5px}
 .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
-.big{font-stretch:125%;font-weight:800;letter-spacing:-.02em;line-height:1}
+.big{font-family:var(--font-display);font-weight:800;letter-spacing:-.02em;line-height:1}
 .muted{color:var(--muted)}
 .ink2{color:var(--ink-2)}
 .small{font-size:14px}
@@ -87,7 +89,7 @@ button{cursor:pointer}
 .shell{min-height:100vh;min-height:100dvh}
 header.top{position:sticky;top:0;z-index:6;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding-top:env(safe-area-inset-top)}
 .top-inner{max-width:1120px;margin:0 auto;padding:10px 16px;display:flex;gap:10px;align-items:center}
-.brand{display:flex;align-items:center;gap:9px;color:var(--ink);text-decoration:none;font-weight:800;font-stretch:118%;font-size:17px;letter-spacing:-.01em;margin-right:auto}
+.brand{display:flex;align-items:center;gap:9px;color:var(--ink);text-decoration:none;font-weight:800;font-family:var(--font-display);font-size:17px;letter-spacing:-.01em;margin-right:auto}
 .brand img{border-radius:8px}
 .top-btn{width:40px;height:40px;border-radius:12px;border:0;background:transparent;display:grid;place-items:center;color:var(--ink)}
 .top-btn:hover{background:var(--panel-2)}
@@ -165,16 +167,16 @@ main{max-width:1120px;margin:0 auto;padding:8px 16px 140px;display:grid;gap:18px
 .tiles.two{grid-template-columns:1fr 1fr}
 .tile{background:var(--panel);border-radius:var(--r-md);padding:13px 14px;display:grid;gap:3px;position:relative;overflow:hidden}
 .card .tile{background:var(--paper)}
-.tile .v{font-size:22px;font-weight:780;font-stretch:118%;letter-spacing:-.01em;line-height:1.15}
+.tile .v{font-size:20px;font-weight:780;font-family:var(--font-display);letter-spacing:-.01em;line-height:1.15}
 .tile .v-sm{font-size:16px;font-weight:650;font-stretch:100%}
 /* the tone is a small mark in the corner, not a stripe: the number is what matters */
 .tile::before{content:"";position:absolute;right:14px;top:16px;width:8px;height:8px;border-radius:50%;background:transparent}
 .tile > .muted.small:first-child{padding-right:16px}
-.tile.good::before{background:var(--train)}
-.tile.bad::before{background:var(--alert)}
-.tile.warn::before{background:var(--money)}
-.tile.calm::before{background:var(--sleep)}
-.tile.accent::before{background:var(--ink)}
+/* No decorative dots: colour only marks a state, on the number itself, with words beside it */
+.tile.good .v{color:var(--train-ink)}
+.tile.bad .v{color:var(--alert-ink)}
+.tile.warn .v{color:var(--money-ink)}
+@media (max-width:560px){.tiles > .tile:last-child:nth-child(odd){grid-column:1/-1}}
 
 /* bars */
 .bars{display:grid;gap:12px}
@@ -262,12 +264,12 @@ label.fld input:focus,label.fld select:focus,label.fld textarea:focus,.input:foc
 .login{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 16px}
 .login-card{background:var(--panel);border-radius:var(--r-xl);padding:32px 26px;display:grid;gap:14px;justify-items:center;text-align:center;max-width:380px;width:100%}
 .login-card img{border-radius:16px}
-.login-card h1{font-size:34px;font-stretch:125%;font-weight:820}
+.login-card h1{font-size:34px;font-family:var(--font-display);font-weight:820}
 .login-test{display:grid;gap:8px;justify-items:center;border-top:1px solid var(--line);padding-top:16px;margin-top:4px;width:100%}
 
 /* =========================== older screens =========================== */
 .monthnav{display:flex;gap:6px;align-items:center}
-.monthnav strong{min-width:150px;text-align:center;font-size:17px;font-stretch:112%;font-weight:750;text-transform:capitalize}
+.monthnav strong{min-width:150px;text-align:center;font-size:17px;font-family:var(--font-display);font-weight:750;text-transform:capitalize}
 .monthnav .btn.icon{min-width:40px;min-height:40px}
 .now{border-left:4px solid var(--ink);padding:4px 0 4px 12px;display:grid;gap:2px}
 .now .label{font-size:18px;font-weight:650}
@@ -288,7 +290,7 @@ label.fld input:focus,label.fld select:focus,label.fld textarea:focus,.input:foc
 .ring-fill.over{stroke:var(--alert)}
 @media (prefers-reduced-motion:no-preference){.ring-fill{transition:stroke-dashoffset .5s cubic-bezier(.2,.8,.2,1)}.fill{transition:width .4s cubic-bezier(.2,.8,.2,1)}}
 .ring-label{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:2px}
-.ring-label strong{font-size:24px;font-stretch:120%;font-weight:800}
+.ring-label strong{font-size:24px;font-family:var(--font-display);font-weight:800}
 .water{display:grid;gap:8px}
 .water-btns{display:flex;gap:8px;flex-wrap:wrap}
 .food-list{display:grid;gap:6px}
@@ -356,7 +358,7 @@ table.yt tr.dim td{color:var(--muted)}
 .mcard select{border:1.5px solid var(--line);background:var(--panel);border-radius:10px;padding:6px 8px;color:var(--ink)}
 .mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .stars{display:flex}
-.stars button{border:0;background:transparent;font-size:19px;line-height:1;padding:2px;color:var(--line-2)}
+.stars button{border:0;background:transparent;font-size:19px;line-height:1;padding:2px;color:#858c98}
 .stars button.on{color:var(--money)}
 .ed{display:grid;gap:8px}
 .ed-row{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));align-items:end;padding:12px;border-radius:var(--r-md);background:var(--paper)}
@@ -485,7 +487,7 @@ details.fold .fold-body > .card{box-shadow:none;margin:0}
 .fx-line{color:var(--money-ink);font-weight:600}
 .iuc{display:grid;gap:6px;background:var(--paper);border-radius:14px;padding:12px 14px}
 .iuc-total{display:flex;justify-content:space-between;align-items:baseline;font-weight:650}
-.iuc-total b{font-size:24px;font-stretch:110%}
+.iuc-total b{font-size:24px;font-family:var(--font-display)}
 .iuc-part{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--ink-2)}
 
 /* Studies */
@@ -537,3 +539,56 @@ details.fold .fold-body > .card{box-shadow:none;margin:0}
 .lang-sessions{list-style:none;margin:14px 0 0;padding:0}
 .lang-sessions li{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
 @media (max-width:420px){.lang-grades{grid-template-columns:repeat(2,1fr)}}
+
+/* Test mode: a bar on every screen, and moving its data to an account */
+.testbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;background:var(--money-soft);color:var(--money-ink);border-radius:16px;padding:12px 14px;margin:0 0 16px}
+.testbar p{margin:0;font-size:14px;line-height:1.4;flex:1 1 240px}
+.testbar.stale{background:var(--alert-soft);color:var(--alert-ink)}
+.testbar-actions{display:flex;gap:8px;flex-wrap:wrap}
+.move-test{background:var(--sleep-soft);color:var(--sleep-ink);border-radius:16px;padding:14px;display:grid;gap:10px;margin:8px 0}
+.move-test p{margin:0;line-height:1.45}
+
+/* Money screen: accounts, movements */
+.acc-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.acc-row>div{display:grid;gap:2px}
+.acc-big{font-size:26px;font-weight:750;letter-spacing:-.01em}
+.check-line{display:flex;gap:10px;align-items:center;min-height:44px;font-size:14px}
+.check-line input{width:20px;height:20px}
+.tx.t-in .tx-amt{color:var(--train-ink)}
+.tx.t-invest .tx-amt{color:var(--sleep-ink)}
+.txlist .tx{grid-template-columns:1fr auto auto}
+.wish-more{margin-top:6px}
+.wish-more summary,.wish-add summary{cursor:pointer;list-style:none;min-height:44px;display:inline-flex;align-items:center;font-weight:600;font-size:14px}
+.wish-more summary::-webkit-details-marker,.wish-add summary::-webkit-details-marker{display:none}
+.wish-more summary{color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.wish-add{margin-top:8px}
+.wish-add[open] summary{display:none}
+@media (max-width: 899px){.desktop-only{display:none!important}}
+
+/* Touch targets: at least 44 × 44 px to tap, without making the controls look bigger.
+   The invisible area grows around the control (Fitts; WCAG 2.5.8). */
+.del,.taskbox,.act-x,.subtabs button,.seg button,.btn.small,.linklike,.stars button,.wish-more summary{position:relative}
+.del::after,.taskbox::after,.act-x::after,.subtabs button::after,.seg button::after,.btn.small::after,.linklike::after,.stars button::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+.del{min-width:36px;min-height:36px}
+.subtabs{row-gap:10px}
+
+/* Tabs inside a screen (Dinheiro, Rever) */
+.tabs-bar{display:flex;gap:4px;background:var(--panel-2);border-radius:14px;padding:4px;margin:0 0 16px;overflow-x:auto;scrollbar-width:none}
+.tabs-bar button{flex:1 0 auto;border:0;background:transparent;color:var(--ink-2);font:inherit;font-weight:600;font-size:14px;padding:10px 12px;border-radius:10px;min-height:44px;cursor:pointer;white-space:nowrap}
+.tabs-bar button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+/* Mais: grouped */
+.more-group{margin-bottom:18px}
+.more-head{font-size:15px;font-weight:700;color:var(--ink-2);margin:0 0 10px}
+.nav-group{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:14px 12px 4px}
+.nav-group:empty{height:1px;background:var(--line);margin:10px 12px;padding:0}
+.top-btn.top-more{width:auto;height:44px;display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:14px;text-decoration:none;color:var(--ink);min-height:44px;padding:0 6px}
+.ag-hint{margin:6px 0 0}
+.meal-empty{list-style:none;margin:0;padding:0}
+.meal-empty li{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;border-bottom:1px solid var(--line)}
+.meal-empty li:last-child{border-bottom:0}
+.meal-empty li>span:first-child{font-weight:600}
+.lib-add{margin:0 0 14px}
+.toast-act{margin-left:12px;border:0;background:transparent;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;min-height:44px;cursor:pointer}
+.head-actions{display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:460px){.tabs-bar.four{display:grid;grid-template-columns:1fr 1fr}}
+.meal-empty .inline-form{flex-wrap:nowrap;gap:6px}

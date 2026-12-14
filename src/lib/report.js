@@ -122,7 +122,7 @@ export function monthlyReport(data, today, back = 1) {
 /** The report as plain text, to share or paste. */
 export function reportText(r) {
   const eur = n => (n || 0).toFixed(2).replace(".", ",") + " €";
-  const lines = ["GoodLife, relatório de " + r.name, "",
+  const lines = ["Avida, relatório de " + r.name, "",
     "Entrou " + eur(r.now.money.in) + ", saiu " + eur(r.now.money.out) + ", poupado " + eur(r.now.money.invest) + ", sobra " + eur(r.now.money.left) + "."];
   if (r.highlights.length) lines.push("", "Correu bem:", ...r.highlights.map(x => "- " + x));
   if (r.watch.length) lines.push("", "A ver no próximo mês:", ...r.watch.map(x => "- " + x));

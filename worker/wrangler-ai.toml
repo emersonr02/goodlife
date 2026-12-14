@@ -1,0 +1,6 @@
+name = "avida-ai"
+main = "ai.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+# Secrets (never in this file): wrangler secret put GEMINI_API_KEY -c wrangler-ai.toml
+#                               wrangler secret put ALLOWED_UIDS -c wrangler-ai.toml

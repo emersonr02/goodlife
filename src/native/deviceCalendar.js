@@ -62,8 +62,8 @@ export async function ownCalendar() {
   const cals = await deviceCalendars();
   const mine = cals.find(c => isGoodLifeCalendar(c.name));
   if (mine) return { id: mine.id, name: mine.name, account: mine.account, created: false };
-  const r = await C.createCalendar({ title: "GoodLife", color: "#0e9f6e" });
-  return { id: String(r.id), name: "GoodLife", account: "telemóvel", created: true };
+  const r = await C.createCalendar({ title: "Avida", color: "#0e9f6e" });
+  return { id: String(r.id), name: "Avida", account: "telemóvel", created: true };
 }
 
 /** Puts the plan in the GoodLife calendar for the next `days` days. { created, removed, calendar } */
@@ -82,7 +82,7 @@ export async function publishPlan(d, days = 14) {
   const plan = reconcile(wanted, existing, Date.now());
   if (plan.remove.length) await C.deleteEventsById({ ids: plan.remove });
   for (const w of plan.create) {
-    await C.createEvent({ calendarId: cal.id, title: w.title, startDate: w.start, endDate: w.end, isAllDay: w.allDay, location: w.location || undefined, description: markFor(w.key) + "\nCriado pela GoodLife. Alterações aqui são substituídas.", alerts: [] });
+    await C.createEvent({ calendarId: cal.id, title: w.title, startDate: w.start, endDate: w.end, isAllDay: w.allDay, location: w.location || undefined, description: markFor(w.key) + "\nCriado pela Avida. Alterações aqui são substituídas.", alerts: [] });
   }
   setDevicePrefs({ published: new Date().toISOString() });
   return { created: plan.create.length, removed: plan.remove.length, calendar: cal };

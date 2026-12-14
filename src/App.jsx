@@ -1,21 +1,22 @@
 import { useEffect, useRef, useState } from "react";
+import BrandMark from "./ui/BrandMark.jsx";
+import { Deadlines } from "./views/Deadlines.jsx";
+import { Life } from "./views/Life.jsx";
 import { DataProvider, useData } from "./data/DataContext.jsx";
 import { QuickAdd } from "./views/QuickAdd.jsx";
 import { Welcome } from "./views/Setup.jsx";
 import { Today } from "./views/Today.jsx";
-import { Week } from "./views/Week.jsx";
-import { Consistency } from "./views/Consistency.jsx";
 import { Finance } from "./views/Finance.jsx";
 import { Health } from "./views/Health.jsx";
 import { Nutrition } from "./views/Nutrition.jsx";
 import { Study } from "./views/Study.jsx";
-import { Report } from "./views/Report.jsx";
 import { Languages } from "./views/Languages.jsx";
 import { Loading } from "./ui/Loading.jsx";
+import { TestModeBar } from "./ui/TestModeBar.jsx";
+import { Review } from "./views/Review.jsx";
 import { Tasks } from "./views/Tasks.jsx";
 import { Library } from "./views/Library.jsx";
 import { Goals } from "./views/Goals.jsx";
-import { Year } from "./views/Year.jsx";
 import { RoutineView } from "./views/Routine.jsx";
 import { Settings } from "./views/Settings.jsx";
 import { More } from "./views/More.jsx";
@@ -26,6 +27,7 @@ import { Ico } from "./ui/icons.jsx";
 import { Agenda } from "./views/Agenda.jsx";
 import { autoSync } from "./data/calendarSources.js";
 import { dueDirectDebits } from "./lib/bills.js";
+import { dueSalary } from "./lib/accounts.js";
 import { todayKey } from "./lib/dates.js";
 import { billAtRate, foreignOf, rateFor, refreshEstimates } from "./lib/fx.js";
 import { autoHealth } from "./native/health.js";
@@ -40,24 +42,29 @@ import { CloseDay } from "./views/CloseDay.jsx";
 /* Every screen, its hash and where it shows in the navigation. */
 export const SCREENS = [
   { id: "hoje", label: "Hoje", icon: "today", main: true, C: Today },
-  { id: "financas", label: "Finanças", short: "Dinheiro", icon: "money", main: true, C: Finance },
-  { id: "nutricao", label: "Alimentação", short: "Comida", icon: "food", main: true, C: Nutrition },
-  { id: "saude", label: "Treino e saúde", short: "Treino", icon: "training", main: true, C: Health },
-  { id: "agenda", label: "Agenda", icon: "calendar", C: Agenda },
-  { id: "tarefas", label: "Tarefas", icon: "tasks", C: Tasks },
-  { id: "estudos", label: "Estudos", icon: "study", C: Study },
-  { id: "idiomas", label: "Idiomas", icon: "language", C: Languages },
-  { id: "semana", label: "Revisão da semana", short: "Semana", icon: "week", C: Week },
-  { id: "relatorio", label: "Relatório do mês", short: "Relatório", icon: "timeline", C: Report },
-  { id: "metas", label: "Metas", icon: "goals", C: Goals },
-  { id: "rotina", label: "Rotina", icon: "routine", C: RoutineView },
-  { id: "consistencia", label: "Consistência", icon: "grid", C: Consistency },
-  { id: "ano", label: "Ano em resumo", icon: "year", C: Year },
-  { id: "biblioteca", label: "Biblioteca", icon: "library", C: Library },
-  { id: "ajustes", label: "Ajustes", icon: "settings", C: Settings },
+  { id: "financas", label: "Dinheiro", icon: "money", main: true, C: Finance },
+  { id: "nutricao", label: "Comida", icon: "food", main: true, C: Nutrition },
+  { id: "saude", label: "Treino", icon: "training", main: true, C: Health },
+  { id: "agenda", label: "Agenda", icon: "calendar", group: "Planear", C: Agenda },
+  { id: "tarefas", label: "Tarefas", icon: "tasks", group: "Planear", C: Tasks },
+  { id: "rotina", label: "Rotina", icon: "routine", group: "Planear", C: RoutineView },
+  { id: "metas", label: "Metas", icon: "goals", group: "Planear", C: Goals },
+  { id: "prazos", label: "Prazos", icon: "deadline", group: "Planear", C: Deadlines },
+  { id: "vida", label: "Vida", icon: "habits", group: "Planear", C: Life },
+  { id: "estudos", label: "Estudos", icon: "study", group: "Aprender", C: Study },
+  { id: "idiomas", label: "Idiomas", icon: "language", group: "Aprender", C: Languages },
+  { id: "biblioteca", label: "Biblioteca", icon: "library", group: "Aprender", C: Library },
+  { id: "rever", label: "Rever", icon: "timeline", group: "Rever", C: () => <Review /> },
+  { id: "ajustes", label: "Ajustes", icon: "settings", group: "Rever", C: Settings },
+  // the four ways of looking back now live in Rever; their old links open the right tab
+  { id: "semana", label: "Rever", icon: "timeline", hidden: true, C: () => <Review initial="semana" /> },
+  { id: "relatorio", label: "Rever", icon: "timeline", hidden: true, C: () => <Review initial="relatorio" /> },
+  { id: "consistencia", label: "Rever", icon: "timeline", hidden: true, C: () => <Review initial="consistencia" /> },
+  { id: "ano", label: "Rever", icon: "timeline", hidden: true, C: () => <Review initial="ano" /> },
   { id: "mais", label: "Mais", icon: "more", C: More, hidden: true }
 ];
 const OVERLAYS = ["configurar", "treinar", "fechar"];
+const REVIEW_IDS = ["rever", "semana", "relatorio", "consistencia", "ano"];
 
 function readHash() {
   const raw = (location.hash || "").replace("#", "");
@@ -80,9 +87,9 @@ function Shell({ onSignOut, account }) {
   const data = useData();
   useEffect(() => {
     if (!data.config) return;
-    const t = setTimeout(() => { syncNotifications(data.config, data.tasks, data.routine, data.events, data.workouts).catch(() => {}) }, 1500);
+    const t = setTimeout(() => { syncNotifications(data.config, data.tasks, data.routine, data.events, data.workouts, data.deadlines).catch(() => {}) }, 1500);
     return () => clearTimeout(t);
-  }, [data.config, data.tasks, data.routine, data.events, data.workouts]);
+  }, [data.config, data.tasks, data.routine, data.events, data.workouts, data.deadlines]);
   // The phone's calendar is refreshed when the app opens and whenever it comes back to the front.
   const dataRef = useRef(data);
   dataRef.current = data;
@@ -98,6 +105,9 @@ function Shell({ onSignOut, account }) {
   // Direct debits whose day has come are recorded once (fixed ids, so never twice).
   useEffect(() => {
     if (!data.loaded || !data.ready || !data.config) return;
+    // the salary, when set to be written on its own on the pay day (a fixed id: written once)
+    const salary = dueSalary(data.config, data.tx);
+    if (salary) data.save("transactions/" + salary[0], { ...salary[1], createdAt: new Date().toISOString() });
     const due = dueDirectDebits(data.config, data.tx, data.debts);
     due.forEach(async ([id, tx]) => {
       // a debit in another currency is recorded at the rate of its day
@@ -173,23 +183,23 @@ function Shell({ onSignOut, account }) {
     <div className="shell">
       <header className="top">
         <div className="top-inner">
-          <a className="brand" href="#hoje"><img src={import.meta.env.BASE_URL + "icon-192.png"} alt="" width="28" height="28" />GoodLife</a>
-          {account && account.testMode && <span className="pill warn">Modo de teste</span>}
+          <a className="brand" href="#hoje"><BrandMark />avida</a>
           {data.offline && data.loaded && <span className="pill warn" title="Os registos ficam guardados e sincronizam quando voltar a rede">Sem rede</span>}
-          <a className="top-btn mobile-only" href="#mais" aria-label="Mais secções"><Ico name="menu" /></a>
+          <a className="top-btn mobile-only top-more" href="#mais"><Ico name="menu" /><span>Mais</span></a>
         </div>
       </header>
       <div className="layout">
         <nav className="sidenav" aria-label="Secções">
           <button type="button" className="btn primary log-btn" onClick={() => setQuick("menu")}><Ico name="plus" size={20} />Registar</button>
-          {SCREENS.filter(s => !s.hidden).map((s, k) => (
+          {SCREENS.filter(s => !s.hidden).map((s, k, all) => (
             <span key={s.id} style={{ display: "contents" }}>
-              {k === left.length && <span className="sep" />}
-              <a href={"#" + s.id} aria-current={screenId === s.id ? "page" : undefined}><Ico name={s.icon} size={20} />{s.label}</a>
+              {s.group && s.group !== (all[k - 1] && all[k - 1].group) && <span className="nav-group">{s.group === "Rever" ? "" : s.group}</span>}
+              <a href={"#" + s.id} aria-current={screenId === s.id || (s.id === "rever" && REVIEW_IDS.includes(screenId)) ? "page" : undefined}><Ico name={s.icon} size={20} />{s.label}</a>
             </span>
           ))}
         </nav>
         <main>
+          <TestModeBar account={account} />
           {!data.loaded && data.config === undefined ? <Loading />
             : <Screen onQuick={setQuick} onSignOut={onSignOut} account={account} />}
         </main>

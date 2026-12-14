@@ -1,3 +1,5 @@
+import { aiConfigured } from "../data/ai.js";
+import { getAuth } from "firebase/auth";
 import { useEffect, useState } from "react";
 import { useData } from "../data/DataContext.jsx";
 import { useLatestWeight } from "../data/hooks.js";
@@ -7,6 +9,8 @@ import { WEEKDAYS_SHORT } from "../lib/dates.js";
 import { clone, money, num0, round2, toNum } from "../lib/format.js";
 import { ACTIVITY, dailyTargets } from "../lib/nutrition.js";
 import { downloadJson, exportAll, importAll } from "../lib/backup.js";
+import { markExported } from "../ui/TestModeBar.jsx";
+import { MoveTestData } from "./Setup.jsx";
 import { NOTIFICATION_KINDS, notificationPrefs } from "../native/notifications.js";
 import { isNative } from "../native/bridge.js";
 import { SECTIONS } from "./setup/SetupFlow.jsx";
@@ -75,7 +79,7 @@ function Notifications({ c, set }) {
 
 function GuidedSetup() {
   return (
-    <Card title="Configuração guiada" aside="pré-preenchida com o que já tens">
+    <Card title="Refazer com perguntas" aside="pré-preenchida com o que já tens">
       <p className="muted small">Responde de novo só à parte que mudou. A app recalcula metas, plano, orçamento ou rotina.</p>
       <div className="more-grid">
         {SECTIONS.map(([id, label, icon]) => <a key={id} className="more-item" href={"#configurar/" + id}><Ico name={icon} />{label}</a>)}
@@ -102,7 +106,7 @@ function Watch() {
   const [busy, setBusy] = useState("");
   if (!healthSupported()) return (
     <Card title="Relógio">
-      <p className="muted small" style={{ margin: 0 }}>Na app Android, a GoodLife lê do Health Connect o sono, os passos e o peso que o relógio já mede (Zepp, Samsung Health, Google Fit).</p>
+      <p className="muted small" style={{ margin: 0 }}>Na app Android, a Avida lê do Health Connect o sono, os passos e o peso que o relógio já mede (Zepp, Samsung Health, Google Fit).</p>
     </Card>
   );
   async function connect() {
@@ -110,7 +114,7 @@ function Watch() {
     try {
       const av = await healthAvailability();
       if (av !== "Available") { toast(av === "NotInstalled" ? "Instala ou atualiza o Health Connect na Play Store e volta a tentar." : "Este telemóvel não suporta o Health Connect."); setBusy(""); return }
-      if (!p.on && !(await askHealthAccess())) { toast("Sem permissão. Podes dá-la em Health Connect, Permissões de apps, GoodLife."); setBusy(""); return }
+      if (!p.on && !(await askHealthAccess())) { toast("Sem permissão. Podes dá-la em Health Connect, Permissões de apps, Avida."); setBusy(""); return }
       setHealthPrefs({ on: true });
       setBusy("A ler o relógio…");
       const r = await syncHealth(d);
@@ -149,11 +153,11 @@ function BankNotifications() {
   if (!st.supported) return null;
   return (
     <Card title="Gastos das notificações do banco" aside={st.enabled ? "ligado" : "desligado"}>
-      <p className="muted small" style={{ margin: 0 }}>Quando o banco, o MB WAY ou o Revolut avisam de um pagamento, a GoodLife propõe o gasto no Hoje, já com a categoria. Só ficam guardadas neste telemóvel as notificações com um valor em euros, e nada é registado sem o teu toque.</p>
+      <p className="muted small" style={{ margin: 0 }}>Quando o banco, o MB WAY ou o Revolut avisam de um pagamento, a Avida propõe o gasto no Hoje, já com a categoria. Só ficam guardadas neste telemóvel as notificações com um valor em euros, e nada é registado sem o teu toque.</p>
       <div className="inline-form">
         <button className="btn primary" onClick={openBankSettings}>{st.enabled ? "Gerir acesso" : "Dar acesso às notificações"}</button>
       </div>
-      {!st.enabled && <p className="muted small" style={{ margin: 0 }}>No ecrã que abre, ativa a GoodLife e confirma. Volta aqui depois.</p>}
+      {!st.enabled && <p className="muted small" style={{ margin: 0 }}>No ecrã que abre, ativa a Avida e confirma. Volta aqui depois.</p>}
     </Card>
   );
 }
@@ -197,6 +201,31 @@ function Car({ c, set }) {
   );
 }
 
+/** The Gemini assistant: status, the account id the bridge must allow, and the one-time setup. */
+function AiSetup() {
+  const toast = useToast();
+  let uid = "";
+  try { const u = getAuth().currentUser; uid = u ? u.uid : "" } catch (_) { uid = "" }
+  const on = aiConfigured();
+  return (
+    <Card title="Assistente com Gemini" aside={on ? "ligado" : "por ligar"}>
+      <p className="muted small" style={{ margin: 0 }}>Regista por frase ou por foto (prato e talão) e responde a perguntas sobre os teus números. A IA propõe e tu confirmas; os cálculos continuam a ser da app. Paga-se com os créditos do Google Cloud que vêm com o Google AI Pro, e a chave fica só na ponte, nunca na app.</p>
+      {uid && <div className="inline-form"><span className="muted small">O teu id de conta: <code>{uid}</code></span><button type="button" className="btn small ghost" onClick={async () => { try { await navigator.clipboard.writeText(uid); toast("Id copiado.") } catch (_) { toast("Não deu para copiar.") } }}>Copiar</button></div>}
+      <details className="guide">
+        <summary>Ligar a IA (configuração única)</summary>
+        <ol>
+          <li>Com a conta Google da assinatura AI Pro, abre developers.google.com/profile, cria o perfil do Google Developer Program e ativa os benefícios do AI Pro.</li>
+          <li>Em console.cloud.google.com cria uma conta de faturação (pede cartão, mas os créditos gastam-se primeiro) e, em Faturação, Orçamentos e alertas, um orçamento de 10 dólares com aviso a 50% e 90%.</li>
+          <li>Em aistudio.google.com reclama os créditos mensais e cria uma chave da API (Get API key) no projeto que tem a faturação. Não a coles em mais lado nenhum.</li>
+          <li>Em dash.cloudflare.com, Workers e Pages, cria um Worker chamado avida-ai e cola o código do ficheiro worker/ai.js do repositório. Publica.</li>
+          <li>No Worker, em Definições, Variáveis e segredos, cria o segredo GEMINI_API_KEY com a chave e o segredo ALLOWED_UIDS com o teu id de conta (acima).</li>
+          <li>Copia o endereço do Worker e, no GitHub, em Settings, Secrets and variables, Actions, Variables, cria AI_URL com esse endereço. A próxima versão da app já traz a IA.</li>
+        </ol>
+      </details>
+    </Card>
+  );
+}
+
 function Calendars() {
   return (
     <Card title="Calendários" aside="ligações na Agenda">
@@ -204,17 +233,17 @@ function Calendars() {
       <div><a className="btn" href="#agenda">Abrir a Agenda</a></div>
       <details className="guide">
         <summary>No telemóvel Android</summary>
-        <p>Para a GoodLife pôr os treinos e os pagamentos no teu Google Calendar (e não só no telemóvel), cria primeiro em calendar.google.com um calendário chamado GoodLife; depois, na Agenda, toca em Ativar em "Pôr a GoodLife no calendário". Sem ele, a app cria um calendário só no telemóvel.</p>
+        <p>Para a Avida pôr os treinos e os pagamentos no teu Google Calendar (e não só no telemóvel), cria primeiro em calendar.google.com um calendário chamado Avida; depois, na Agenda, toca em Ativar em "Pôr a Avida no calendário". Sem ele, a app cria um calendário só no telemóvel.</p>
         <p>Na Agenda, toca em Ligar no Calendário do telemóvel e aceita a permissão. Entram todos os calendários que já vês no telemóvel: Google, Samsung e Outlook. Para o Outlook aparecer, na app Outlook abre Definições, toca na tua conta e ativa Sincronizar calendários.</p>
       </details>
       <details className="guide">
         <summary>Google Calendar no computador (configuração única)</summary>
         <ol>
-          <li>Abre console.cloud.google.com com a mesma conta do Firebase e escolhe o projeto da GoodLife.</li>
+          <li>Abre console.cloud.google.com com a mesma conta do Firebase e escolhe o projeto da Avida.</li>
           <li>Em APIs e serviços, Biblioteca, procura Google Calendar API e toca em Ativar.</li>
           <li>Em Google Auth Platform, Público-alvo, confirma Externo e Em produção (em teste, o acesso caduca ao fim de 7 dias).</li>
           <li>Em Acesso a dados, adiciona os âmbitos calendar.calendarlist.readonly e calendar.events.readonly. Ignora o pedido de verificação.</li>
-          <li>Entra na GoodLife com a conta Google e, na Agenda, toca em Ligar no Google Calendar. Se aparecer "A Google não validou esta app", toca em Avançadas e continua.</li>
+          <li>Entra na Avida com a conta Google e, na Agenda, toca em Ligar no Google Calendar. Se aparecer "A Google não validou esta app", toca em Avançadas e continua.</li>
         </ol>
       </details>
       <details className="guide">
@@ -396,21 +425,23 @@ export function Settings({ onSignOut, account }) {
       <Watch />
       <BankNotifications />
       <Calendars />
+      <AiSetup />
       <Notifications c={draft} set={set} />
       <AndroidApp account={account} />
       <Card title="Conta e cópias de segurança">
         <p className="muted small" style={{ margin: 0 }}>Sessão iniciada como <strong>{d.user && (d.user.email || d.user.name)}</strong>.</p>
         {busy ? <p className="muted">{busy}</p> : (
           <>
-            <Field label="Restaurar de uma cópia (.json)"><input type="file" accept="application/json,.json" onChange={async e => {
+            <MoveTestData />
+            <label className="btn" style={{ cursor: "pointer", alignSelf: "flex-start" }}>Restaurar uma cópia (.json)<input type="file" accept="application/json,.json" style={{ display: "none" }} onChange={async e => {
               const f = e.target.files[0]; if (!f) return;
               setBusy("A importar…");
               try { const n = await importAll(d.db, f, (k, t) => setBusy("A importar " + k + " de " + t + "…")); toast(n + " registos importados.") }
-              catch (err) { toast(err && err.message === "invalid" ? "Esse ficheiro não é uma cópia da GoodLife." : "A importação parou a meio.") }
-              setBusy("");
-            }} /></Field>
+              catch (err) { toast(err && err.message === "invalid" ? "Esse ficheiro não é uma cópia da Avida." : "A importação parou a meio.") }
+              setBusy(""); e.target.value = "";
+            }} /></label>
             <div className="inline-form">
-              <button className="btn" onClick={async () => { setBusy("A preparar a cópia…"); try { const data = await exportAll(d.db); await downloadJson("goodlife-backup-" + new Date().toISOString().slice(0, 10) + ".json", data); toast("Cópia criada (" + Object.keys(data.docs).length + " registos).") } catch (_) { toast("Não foi possível criar a cópia.") } setBusy("") }}>Exportar cópia de segurança</button>
+              <button className="btn" onClick={async () => { setBusy("A preparar a cópia…"); try { const data = await exportAll(d.db); await downloadJson("goodlife-backup-" + new Date().toISOString().slice(0, 10) + ".json", data); markExported(); toast("Cópia criada (" + Object.keys(data.docs).length + " registos).") } catch (_) { toast("Não foi possível criar a cópia.") } setBusy("") }}>Exportar cópia de segurança</button>
               {onSignOut && <button className="btn" onClick={onSignOut}>Terminar sessão</button>}
             </div>
           </>

@@ -2,7 +2,7 @@
 // action cards, the numpad and the animated numbers.
 import { useEffect, useRef, useState } from "react";
 import { Ico } from "./icons.jsx";
-import { inBlock, isSleep } from "../lib/routine.js";
+import { KINDS, inBlock, isSleep } from "../lib/routine.js";
 import { num0, num1 } from "../lib/format.js";
 
 const reduced = () => typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -194,6 +194,12 @@ export function DayStrip({ blocks, hm, compact = false, marks = [] }) {
       {!compact && (
         <div className="ds-hours">
           {hours.map(h => <span key={h} style={{ left: pos((h * 60) % 1440) + "%" }}>{String(h % 24).padStart(2, "0")}h</span>)}
+        </div>
+      )}
+      {!compact && (
+        <div className="ds-legend">
+          {KINDS.filter(([k]) => items.some(({ b }) => (b.kind || "home") === k)).map(([k, l]) => <span key={k} className={"k-" + k}>{l}</span>)}
+          {needle != null && <span className="now">hora atual</span>}
         </div>
       )}
     </div>

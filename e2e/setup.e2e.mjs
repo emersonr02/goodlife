@@ -228,7 +228,7 @@ test("first run: welcome, the whole guided setup, summary, saved data and a read
   await page.getByRole("button", { name: "Hoje não: Como dormiste?" }).waitFor();
   await page.getByRole("button", { name: "Hoje não: Em atraso: Renda ou prestação da casa" }).waitFor();
   await page.getByRole("button", { name: "Começar treino" }).waitFor();
-  assert.equal(await page.getByRole("heading", { name: "Configura a GoodLife à tua medida" }).count(), 0, "no setup invitation after the setup");
+  assert.equal(await page.getByRole("heading", { name: "Configura a Avida à tua medida" }).count(), 0, "no setup invitation after the setup");
   assert.deepEqual(takeErrors(page), []);
   await page.context().close();
 });

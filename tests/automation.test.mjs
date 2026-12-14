@@ -487,7 +487,7 @@ test("report: last cycle against the one before", () => {
   assert.ok(r.highlights.some(x => x.startsWith("2 treinos, mais 1")));
   assert.ok(r.highlights.some(x => x.includes("-0,8 kg")));
   assert.equal(r.now.budget.find(b => b.cat === "Renda"), undefined);
-  assert.match(reportText(r), /^GoodLife, relatório de fevereiro 2027/);
+  assert.match(reportText(r), /^Avida, relatório de fevereiro 2027/);
 });
 
 // ---------------- languages ----------------
@@ -522,4 +522,39 @@ test("languages: several languages, streak and pace", () => {
   assert.deepEqual(streak(ofLang(sessions, "en", config), "2027-01-07"), { days: 3, today: false });
   const p = pace(ofLang(sessions, "en", config), config.languages[0], "2027-01-06", "2027-01-04");
   assert.equal(p.week, 45); assert.equal(p.expected, 60); assert.equal(p.ahead, -15);
+});
+
+// ---------------- accounts, carry-over and reserve ----------------
+import { balances, carriedInto, cycleResult, closeLastCycle, dueSalary, signedInvest } from "../src/lib/accounts.js";
+test("accounts: balances follow records after the typed balance", () => {
+  const config = { salaryDay: 25, monthlyIncome: 1500, budget: [{ cat: "Renda", amount: 500, fixed: true }, { cat: "Comida", amount: 250 }],
+    accounts: { checking: { start: 800, startDate: "2027-01-10", startAt: "2027-01-10T12:00:00.000Z" }, reserve: { start: 1000, startDate: "2027-01-10", startAt: "2027-01-10T12:00:00.000Z", asset: "Fundo de emergência", goalMonths: 3 } } };
+  const tx = [
+    { type: "out", date: "2027-01-10", category: "Comida", amount: 20, createdAt: "2027-01-10T09:00:00.000Z" }, // already in the typed balance
+    { type: "out", date: "2027-01-10", category: "Comida", amount: 15, createdAt: "2027-01-10T19:00:00.000Z" },
+    { type: "in", date: "2027-01-25", category: "Salário", amount: 1500, createdAt: "x" },
+    { type: "out", date: "2027-01-26", category: "Renda", amount: 500, createdAt: "x" },
+    { type: "invest", date: "2027-01-27", category: "Fundo de emergência", amount: 200, createdAt: "x" },
+    { type: "invest", date: "2027-02-03", category: "Fundo de emergência", amount: 50, withdraw: true, createdAt: "x" }
+  ];
+  const b = balances(config, tx, "2027-02-05");
+  assert.equal(b.checking, 800 - 15 + 1500 - 500 - 200 + 50);
+  assert.equal(b.reserve, 1000 + 200 - 50);
+  assert.equal(b.goal, 2250);
+  assert.equal(signedInvest(tx[5]), -50);
+  const cycle = { start: "2027-01-25", end: "2027-02-24" };
+  assert.equal(carriedInto(config, tx, cycle), 785);
+  assert.equal(cycleResult(tx, cycle), 1500 - 500 - 200 + 50);
+});
+test("accounts: end of cycle and automatic salary", () => {
+  const config = { salaryDay: 25, monthlyIncome: 1500, autoSalary: true };
+  const tx = [{ type: "in", date: "2026-12-25", amount: 1500 }, { type: "out", date: "2027-01-03", amount: 1300 }, { type: "invest", date: "2027-01-01", category: "Fundo de emergência", amount: 300 }];
+  const c = closeLastCycle(config, tx, "2027-01-27");
+  assert.equal(c.result, -100);
+  assert.equal(c.cover, 100);
+  assert.equal(closeLastCycle(config, tx, "2027-02-10"), null);
+  assert.equal(dueSalary(config, tx, "2027-01-20"), null);
+  const s = dueSalary(config, tx, "2027-01-26");
+  assert.equal(s[0], "salary-2027-01-25"); assert.equal(s[1].amount, 1500);
+  assert.equal(dueSalary({ ...config, autoSalary: false }, tx, "2027-01-26"), null);
 });

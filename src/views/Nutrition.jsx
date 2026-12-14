@@ -13,6 +13,10 @@ import { MEALS, mealForHour, mealLabel, portion, searchFoods, foodByBarcode, dai
 import { WEEKDAYS_LONG, WEEKDAYS_SHORT, MONTHS, parseDay, shiftDay, todayKey } from "../lib/dates.js";
 import { num0, num1, round2, toNum } from "../lib/format.js";
 import { workoutKcal } from "../lib/training.js";
+import { MealShadow } from "../ui/MealShadow.jsx";
+import { RecipesCard, SaveMeal } from "./Recipes.jsx";
+import { AiFromText, AiPhotoButton } from "./ai.jsx";
+import { freshLeftovers, leftoverEntry, recipeEntry, savedMealItems } from "../lib/recipes.js";
 
 const slug = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const foodKey = f => (f.barcode ? "b" + f.barcode : "n" + slug(f.name) + (f.brand ? "_" + slug(f.brand) : "")).slice(0, 120);
@@ -130,6 +134,20 @@ export function FoodPicker({ date = todayKey(), meal: initialMeal = mealForHour(
   const t = nut.targets;
   const missing = t ? Math.round(t.protein - nut.eaten.protein) : 0;
   const gap = useMemo(() => (t && missing > 15 ? proteinOptions(Math.min(missing, 40), mine, 4) : []), [t, missing, mine]);
+  const myRecipes = useMemo(() => {
+    const words = q.trim().toLowerCase();
+    const rs = d.recipes.filter(r => !words || r.name.toLowerCase().includes(words));
+    return words.length >= 2 || !words ? rs.slice(0, words ? 6 : 4) : [];
+  }, [d.recipes, q]);
+  const left = useMemo(() => freshLeftovers(d.leftovers, date), [d.leftovers, date]);
+  const saved = useMemo(() => d.savedMeals.filter(x => !x.meal || x.meal === meal), [d.savedMeals, meal]);
+  async function addRecipe(r) { await addAll([recipeEntry(r, 1)], r.name) }
+  async function addLeft(l) {
+    if (!(await d.add("foodLog", { ...leftoverEntry(l), date, meal }))) return;
+    await d.patch("leftovers/" + l.id, { servingsLeft: Math.max(0, l.servingsLeft - 1) });
+    toast("1 dose de " + l.name.toLowerCase() + " registada.");
+    onDone && onDone();
+  }
   const recent = useMemo(() => mine.slice().sort((a, b) => (b.favorite - a.favorite) || String(b.lastUsed || "").localeCompare(String(a.lastUsed || "")) || ((b.uses || 0) - (a.uses || 0))).slice(0, 12), [mine]);
 
   useEffect(() => {
@@ -180,8 +198,22 @@ export function FoodPicker({ date = todayKey(), meal: initialMeal = mealForHour(
       {tab === "search" && (
         <>
           <input className="input" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Frango, ovos, iogurte grego…" aria-label="Procurar alimento" />
+          {q.trim().split(/\s+/).length >= 3 && <AiFromText key={q} text={q} onDone={onDone} />}
+          {q.trim().length < 2 && <AiPhotoButton date={date} onDone={onDone} label="Foto do prato" />}
           {q.trim().length < 2 ? (
             <>
+              {left.map(l => (
+                <button key={"l" + l.id} type="button" className="tmpl" onClick={() => addLeft(l)}>
+                  <span><b>Sobras: {l.name}</b><span>1 dose, {l.dose.kcal} kcal. Ficam {l.servingsLeft}.</span></span>
+                  <span className="add"><Ico name="plus" size={20} /></span>
+                </button>
+              ))}
+              {saved.map(sm => (
+                <button key={"s" + sm.id} type="button" className="tmpl" onClick={() => addAll(savedMealItems(sm), sm.name)}>
+                  <span><b>{sm.name}</b><span>{(sm.items || []).map(i => i.name).join(" + ")}</span></span>
+                  <span className="add"><Ico name="plus" size={20} /></span>
+                </button>
+              ))}
               {templates.map(tp => (
                 <button key={tp.label} type="button" className="tmpl" onClick={() => addAll(tp.items, mealLabel(meal) + " habitual")}>
                   <span><b>{mealLabel(meal)} habitual</b><span>{tp.label}. {tp.kcal} kcal, {tp.protein} g de proteína.</span></span>
@@ -200,11 +232,13 @@ export function FoodPicker({ date = todayKey(), meal: initialMeal = mealForHour(
                   <div className="food-list">{gap.map(o => <Row key={"g" + o.food.id} f={{ ...o.food, lastGrams: o.portion ? o.portion.grams : o.grams }} />)}</div>
                 </>
               )}
+              {myRecipes.length > 0 && <><p className="food-sec">Receitas (1 dose)</p><div className="food-list">{myRecipes.map(r => <button key={r.id} type="button" className="food-row" onClick={() => addRecipe(r)}><span className="main">{r.name}</span><span className="muted small num">{recipeEntry(r).kcal} kcal</span></button>)}</div></>}
               {recent.length > 0 && <><p className="food-sec">Os teus alimentos</p><div className="food-list">{recent.map(f => <Row key={f.id} f={f} />)}</div></>}
               {!recent.length && !templates.length && <p className="muted small">Escreve o nome do alimento. A lista portuguesa responde logo, mesmo sem rede.</p>}
             </>
           ) : (
             <>
+              {myRecipes.length > 0 && <div className="food-list">{myRecipes.map(r => <button key={r.id} type="button" className="food-row" onClick={() => addRecipe(r)}><span className="main">{r.name} <span className="muted small">receita</span></span><span className="muted small num">{recipeEntry(r).kcal} kcal/dose</span></button>)}</div>}
               {local.length > 0 && <div className="food-list">{local.map(f => <Row key={f.id} f={f} />)}</div>}
               {status && <p className="muted small">{status}</p>}
               {results.length > 0 && <><p className="food-sec">Marcas e produtos (Open Food Facts)</p><div className="food-list">{results.map((f, i) => <Row key={(f.barcode || f.name) + i} f={f} />)}</div></>}
@@ -330,37 +364,55 @@ export function Nutrition() {
         {t && (
           <div className="tiles">
             <Tile label="Comido" value={num0(nut.eaten.kcal) + " kcal"} />
-            <Tile label="Gasto estimado" value={num0(t.burn) + " kcal"} sub={"base " + num0(t.base) + (nut.trainKcal ? " + treino " + num0(nut.trainKcal) : "")} />
-            <Tile label="Balanço" tone={balance <= -200 ? "good" : balance > 0 ? "bad" : "warn"} value={(balance > 0 ? "+" : "") + num0(balance) + " kcal"} sub={"meta: −" + num0(t.deficit)} />
+            <Tile label="Gasto estimado" value={num0(t.burn) + " kcal"} sub={nut.trainKcal ? "base " + num0(t.base) + " + treino " + num0(nut.trainKcal) : null} />
+            {nut.entries.length
+              ? <Tile label="Balanço" tone={balance <= -200 ? "good" : balance > 0 ? "bad" : "warn"} value={(balance > 0 ? "+" : "") + num0(balance) + " kcal"} sub={"meta: −" + num0(t.deficit)} />
+              : <Tile label="Balanço" value="–" sub="aparece com a primeira refeição" />}
           </div>
         )}
         <WaterButtons date={date} target={t && t.waterMl} />
       </Card>
 
+      {/* meals with food get their own card; the empty ones share one compact list */}
       {MEALS.map(([k, l]) => {
         const items = nut.entries.filter(e => e.meal === k);
+        if (!items.length) return null;
         const tot = totals(items);
-        const ySame = d.foodLog.some(e => e.date === yesterday && e.meal === k);
         return (
-          <Card key={k} title={l} aside={items.length ? num0(tot.kcal) + " kcal, P " + num0(tot.protein) + " g" : null}>
-            {items.length > 0 && (
-              <div className="list">
-                {items.map(e => (
-                  <div className="li" key={e.id}>
-                    <div className="main"><div>{e.name}{e.brand && <span className="muted small">, {e.brand}</span>}</div><div className="muted small num">{num0(e.grams)} g, P {num1(e.protein)}, H {num1(e.carbs)}, G {num1(e.fat)}</div></div>
-                    <span className="inline-form"><span className="num">{num0(e.kcal)} kcal</span><DeleteButton label={"Apagar " + e.name} onConfirm={() => d.remove("foodLog/" + e.id)} /></span>
-                  </div>
-                ))}
-              </div>
-            )}
-            <div className="inline-form">
-              <button className="btn" onClick={() => setAdding(k)}>Adicionar alimento</button>
-              {!items.length && ySame && <button className="btn" onClick={() => copyMeal(k)}>Repetir o de ontem</button>}
+          <Card key={k} title={l} aside={num0(tot.kcal) + " kcal, P " + num0(tot.protein) + " g"}>
+            <div className="list">
+              {items.map(e => (
+                <div className="li" key={e.id}>
+                  <div className="main"><div>{e.name}{e.brand && <span className="muted small">, {e.brand}</span>}</div><div className="muted small num">{num0(e.grams)} g, P {num1(e.protein)}, H {num1(e.carbs)}, G {num1(e.fat)}</div></div>
+                  <span className="inline-form"><span className="num">{num0(e.kcal)} kcal</span><DeleteButton label={"Apagar " + e.name} onConfirm={() => d.remove("foodLog/" + e.id)} /></span>
+                </div>
+              ))}
             </div>
+            <div className="inline-form"><button className="btn small" onClick={() => setAdding(k)}>Adicionar a {l.toLowerCase()}</button><SaveMeal meal={k} entries={items} /></div>
           </Card>
         );
       })}
+      {date === todayKey() && <MealShadow date={date} />}
+      {MEALS.some(([k]) => !nut.entries.some(e => e.meal === k)) && (
+        <Card title={nut.entries.length ? "Outras refeições" : "Refeições"}>
+          <ul className="meal-empty">
+            {MEALS.filter(([k]) => !nut.entries.some(e => e.meal === k)).map(([k, l]) => {
+              const ySame = d.foodLog.some(e => e.date === yesterday && e.meal === k);
+              return (
+                <li key={k}>
+                  <span>{l}</span>
+                  <span className="inline-form">
+                    {ySame && <button className="btn small" onClick={() => copyMeal(k)}>Como ontem</button>}
+                    <button className="btn small primary" onClick={() => setAdding(k)} aria-label={"Adicionar a " + l.toLowerCase()}><Ico name="plus" size={16} /> Adicionar</button>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      )}
 
+      <RecipesCard date={date} />
       <Card title="Últimos 7 dias" aside={t ? "meta de hoje " + num0(t.kcal) + " kcal" : null}><WeekChart date={date} /></Card>
       <Shopping />
 

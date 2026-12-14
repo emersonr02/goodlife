@@ -1,3 +1,6 @@
+import { MealShadow } from "../ui/MealShadow.jsx";
+import { DeadlinesMini } from "./Deadlines.jsx";
+import { LifeMini } from "./Life.jsx";
 import { useEffect, useMemo, useState } from "react";
 import { useData } from "../data/DataContext.jsx";
 import { useDayNutrition } from "../data/hooks.js";
@@ -17,6 +20,7 @@ import { cycleWeek } from "../lib/training.js";
 import { detectSubscriptions, renewingSoon } from "../lib/subscriptions.js";
 import { upcoming } from "../lib/study.js";
 import { monthlyReport } from "../lib/report.js";
+import { closeLastCycle } from "../lib/accounts.js";
 import { dueCards, languagesOf, ofLang, streak } from "../lib/language.js";
 import { routineEnding } from "../lib/routine.js";
 import { useDetected, settleDetected } from "../native/bankWatch.js";
@@ -129,7 +133,9 @@ function FoodMini({ nut, onQuick }) {
     <button type="button" className="food-mini tone-food" onClick={() => onQuick("meal")} style={{ border: 0, textAlign: "left", color: "inherit", font: "inherit", cursor: "pointer" }}>
       <div className="fm-top">
         <Ring value={nut.eaten.kcal / t.kcal} tone="food" over={left < -100} size={86} stroke={10}>
-          <span style={{ textAlign: "center", lineHeight: 1.1 }}><b className="num" style={{ fontSize: 17, fontWeight: 800 }}>{num0(Math.abs(left))}</b><br /><span className="tiny muted">{left < 0 ? "a mais" : "kcal"}</span></span>
+          <span style={{ textAlign: "center", lineHeight: 1.1 }}>{nut.entries.length
+            ? <><b className="num" style={{ fontSize: 17, fontWeight: 800 }}>{num0(Math.abs(left))}</b><br /><span className="tiny muted">{left < 0 ? "kcal a mais" : "kcal livres"}</span></>
+            : <><b className="num" style={{ fontSize: 17, fontWeight: 800 }}>0</b><br /><span className="tiny muted">de {num0(t.kcal)}</span></>}</span>
         </Ring>
         <div className="fm-nums">
           <div className="fm-row"><div className="bar-top"><span>Proteína</span><span className="num">{num0(nut.eaten.protein)} / {t.protein} g</span></div><div className="track"><div className="fill food" style={{ width: Math.min(100, (nut.eaten.protein / t.protein) * 100) + "%" }} /></div></div>
@@ -187,7 +193,7 @@ function agendaActions(agenda, dismissed) {
   for (const p of agenda.proposals.slice(0, 2)) {
     const id = "slot-" + p.task.id;
     if (dismissed.includes(id)) continue;
-    out.push({ id, kind: "slot", title: p.task.title, detail: "Encaixa das " + p.start + " às " + p.end, cta: "Marcar", do: { type: "slot", p } });
+    out.push({ id, kind: "slot", title: p.task.title, detail: "Encaixa das " + p.start + " às " + p.end, cta: "Pôr às " + p.start, do: { type: "slot", p } });
   }
   return out;
 }
@@ -250,6 +256,16 @@ export function Today({ onQuick, account }) {
       detail: "Cerca de " + Math.max(1, Math.round(due * 8 / 60)) + " min." + (sk.days && !sk.today ? " Mantém os " + sk.days + " dias seguidos." : ""),
       cta: "Rever", do: { type: "lang", id: lg.id } });
   }
+  // A new money cycle: what the last one left, to the reserve or covered from it.
+  const closing = closeLastCycle(d.config, d.tx, tk);
+  if (closing && !dismissed.includes("carry-" + closing.cycle.start)) {
+    const plus = closing.result > 0;
+    agActions.push({ id: "carry-" + closing.cycle.start, kind: plus ? "review" : "alert",
+      title: plus ? "O mês passado sobrou " + money(closing.result) : "O mês passado ficou " + money(-closing.result) + " abaixo",
+      detail: plus ? "Passa para a reserva (" + closing.asset + ") ou fica na conta para este mês." : closing.cover > 0 ? "Podes tapar com a reserva, que tem " + money(closing.reserve) + "." : "A reserva está vazia: o défice fica na conta.",
+      cta: plus ? "Passar para a reserva" : closing.cover > 0 ? "Tirar " + money(closing.cover) + " da reserva" : "Ver",
+      do: plus ? { type: "carry", amount: closing.result, asset: closing.asset, date: closing.cycle.end } : closing.cover > 0 ? { type: "carry", amount: closing.cover, asset: closing.asset, withdraw: true, date: closing.cycle.end } : { type: "nav", to: "financas" } });
+  }
   // A new money cycle: last month's report is ready (first five days).
   const cyc = moneyCycle(d.config, tk);
   if (cyc.day <= 5 && !dismissed.includes("report-" + cyc.start) && (d.tx.length || d.workouts.length)) {
@@ -286,6 +302,12 @@ export function Today({ onQuick, account }) {
     if (x.type === "agenda") { navigate("agenda"); return }
     if (x.type === "close") { navigate("fechar"); return }
     if (x.type === "nav") { navigate(x.to); return }
+    if (x.type === "carry") {
+      // dated on the last day of that cycle, so the month closes at zero and the card goes away
+      const ok = await d.add("transactions", { type: "invest", date: x.date, month: x.date.slice(0, 7), category: x.asset, amount: x.amount, note: x.withdraw ? "a tapar o mês passado" : "sobra do mês passado", ...(x.withdraw ? { withdraw: true } : {}), createdAt: new Date().toISOString() });
+      if (ok) toast(x.withdraw ? money(x.amount) + " tirados da reserva." : money(x.amount) + " passados para a reserva.");
+      return;
+    }
     if (x.type === "lang") { try { localStorage.setItem("goodlife-lang", x.id) } catch {} navigate("idiomas"); return }
     if (x.type === "studyDone") { if (await d.patch("studyItems/" + x.it.id, { status: "done" })) toast("Entregue: " + x.it.title + "."); return }
     if (x.type === "bank") {
@@ -339,6 +361,7 @@ export function Today({ onQuick, account }) {
 
   return (
     <div className="today">
+      <section className="today-hero">
       <div className="today-head">
         <div className="th-date">
           <div>
@@ -348,10 +371,12 @@ export function Today({ onQuick, account }) {
         </div>
         {lastReview && lastReview.focus && <p className="th-focus">Foco da semana: <b>{lastReview.focus}</b></p>}
       </div>
+      <DayRings rings={rings} onPick={pickRing} />
+      </section>
 
       {!cfg.setupVersion && !setupLater && (
         <div className="setup-invite">
-          <h2>{cfg.profile ? "Configura a GoodLife à tua medida" : "Falta o teu perfil"}</h2>
+          <h2>{cfg.profile ? "Configura a Avida à tua medida" : "Falta o teu perfil"}</h2>
           <p>{cfg.profile ? "Umas perguntas rápidas sobre o corpo, o treino, o dinheiro e a rotina. O que já tens fica pré-preenchido." : "Sem ele a app não calcula as calorias nem a proteína de cada dia. São 4 perguntas; o resto pode ficar para depois."}</p>
           <div className="inline-form">
             <a className="btn" href={cfg.profile ? "#configurar" : "#configurar/tu,corpo,comida"}>{cfg.profile ? "Começar" : "Responder agora"}</a>
@@ -363,7 +388,6 @@ export function Today({ onQuick, account }) {
       {resume && <a className="resume" href="#treinar"><span><Ico name="training" size={20} /> Treino a decorrer</span><span>Continuar</span></a>}
 
       <NowCard routine={d.routine} now={now} marks={marks} />
-      <DayRings rings={rings} onPick={pickRing} />
 
       <div className="today-cols">
         <div className="today" style={{ gap: 14 }}>
@@ -376,6 +400,8 @@ export function Today({ onQuick, account }) {
               {allActions.length > 3 && <button type="button" className="btn ghost small more-actions" aria-expanded={showAll} onClick={() => setShowAll(v => !v)}>{showAll ? "Mostrar menos" : "Mais " + (allActions.length - 3)}</button>}
             </div>
           )}
+          <DeadlinesMini />
+          <LifeMini />
           <div className="o2 stack"><AgendaList agenda={agenda} hm={nowHM()} /></div>
           <div className="o3 stack"><WorkoutCard d={d} today={tk} /></div>
           {notes.length > 0 && (
@@ -394,7 +420,7 @@ export function Today({ onQuick, account }) {
         </div>
         <div className="today" style={{ gap: 14 }}>
           <div className="o4 stack"><SpendCard d={d} today={tk} onQuick={onQuick} /></div>
-          <div className="o5 stack"><FoodMini nut={nut} onQuick={onQuick} /></div>
+          <div className="o5 stack"><FoodMini nut={nut} onQuick={onQuick} /><MealShadow date={tk} compact /></div>
         </div>
       </div>
     </div>

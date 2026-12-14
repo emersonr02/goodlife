@@ -1,6 +1,6 @@
 /* ----- Agenda: the week at a glance, one day as a timeline, calendar connections ----- */
-.agenda-view{display:grid;gap:16px;max-width:760px}
-.ag-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.agenda-view{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;max-width:760px}
+.ag-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px}
 .ag-head .wd{font-size:15px;color:var(--muted);font-weight:600}
 .ag-head h1{font-size:clamp(28px,7.4vw,40px);font-stretch:112%;font-weight:800;letter-spacing:-.01em;line-height:1;white-space:nowrap}
 

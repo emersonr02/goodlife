@@ -588,3 +588,5 @@ details.fold .fold-body > .card{box-shadow:none;margin:0}
 .lib-add{margin:0 0 14px}
 .toast-act{margin-left:12px;border:0;background:transparent;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;min-height:44px;cursor:pointer}
 .head-actions{display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:460px){.tabs-bar.four{display:grid;grid-template-columns:1fr 1fr}}
+.meal-empty .inline-form{flex-wrap:nowrap;gap:6px}

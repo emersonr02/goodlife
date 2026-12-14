@@ -477,11 +477,11 @@ export function Finance() {
       <PageHead title="Dinheiro">
         <div className="monthnav">
           <button className="btn icon" onClick={() => setBack(back + 1)} aria-label="Período anterior">‹</button>
-          <strong>{cycleLabel(cycle)}</strong>
+          <strong style={{ textTransform: "none" }}>{cycleLabel(cycle)}</strong>
           <button className="btn icon" onClick={() => setBack(Math.max(0, back - 1))} disabled={current} aria-label="Período seguinte">›</button>
         </div>
       </PageHead>
-      <div className="tabs-bar" role="tablist" aria-label="Partes do dinheiro">
+      <div className="tabs-bar four" role="tablist" aria-label="Partes do dinheiro">
         {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>)}
       </div>
 

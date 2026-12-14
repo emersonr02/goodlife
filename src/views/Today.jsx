@@ -1,5 +1,6 @@
 import { MealShadow } from "../ui/MealShadow.jsx";
 import { DeadlinesMini } from "./Deadlines.jsx";
+import { LifeMini } from "./Life.jsx";
 import { useEffect, useMemo, useState } from "react";
 import { useData } from "../data/DataContext.jsx";
 import { useDayNutrition } from "../data/hooks.js";
@@ -400,6 +401,7 @@ export function Today({ onQuick, account }) {
             </div>
           )}
           <DeadlinesMini />
+          <LifeMini />
           <div className="o2 stack"><AgendaList agenda={agenda} hm={nowHM()} /></div>
           <div className="o3 stack"><WorkoutCard d={d} today={tk} /></div>
           {notes.length > 0 && (

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import BrandMark from "./ui/BrandMark.jsx";
 import { Deadlines } from "./views/Deadlines.jsx";
+import { Life } from "./views/Life.jsx";
 import { DataProvider, useData } from "./data/DataContext.jsx";
 import { QuickAdd } from "./views/QuickAdd.jsx";
 import { Welcome } from "./views/Setup.jsx";
@@ -49,6 +50,7 @@ export const SCREENS = [
   { id: "rotina", label: "Rotina", icon: "routine", group: "Planear", C: RoutineView },
   { id: "metas", label: "Metas", icon: "goals", group: "Planear", C: Goals },
   { id: "prazos", label: "Prazos", icon: "deadline", group: "Planear", C: Deadlines },
+  { id: "vida", label: "Vida", icon: "habits", group: "Planear", C: Life },
   { id: "estudos", label: "Estudos", icon: "study", group: "Aprender", C: Study },
   { id: "idiomas", label: "Idiomas", icon: "language", group: "Aprender", C: Languages },
   { id: "biblioteca", label: "Biblioteca", icon: "library", group: "Aprender", C: Library },

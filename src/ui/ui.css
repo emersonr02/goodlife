@@ -360,3 +360,10 @@
 .ai-answer{display:grid;gap:4px;padding:12px;border-radius:var(--r-md);background:var(--panel-2)}
 .ai-answer.err{background:var(--alert-soft)}
 .ai-answer p{white-space:pre-wrap}
+
+/* ---------- money plan ---------- */
+.fund{display:grid;gap:8px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.cut-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.cut-list li{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.acc-other{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.acc-other input.grams{width:110px}

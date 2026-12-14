@@ -1,4 +1,5 @@
 import { AiPhotoButton } from "./ai.jsx";
+import { CutCard, FundsCard, WorthCard } from "./moneyPlan.jsx";
 import { useMemo, useState } from "react";
 import { useData } from "../data/DataContext.jsx";
 import { useMonthTx } from "../data/hooks.js";
@@ -497,6 +498,8 @@ export function Finance() {
         {current && <ForecastCard month={month} carried={carried} />}
         {current ? <BillsCard /> : <FixedCard month={month} monthTx={tx} />}
         {current && <SubsCard />}
+        {current && <CutCard />}
+        {current && <WorthCard />}
       </>}
 
       {tab === "movimentos" && <>
@@ -525,6 +528,7 @@ export function Finance() {
         </div>
       </>}
 
+      {tab === "orcamento" && <FundsCard />}
       {tab === "orcamento" && (
         <Card title="Orçamento por categoria" aside={<a className="btn small" href="#configurar/dinheiro">Refazer com perguntas</a>}>
           <div className="bars">

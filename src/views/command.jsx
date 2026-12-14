@@ -11,7 +11,8 @@ import { money, numH, round2 } from "../lib/format.js";
 import { todayKey } from "../lib/dates.js";
 import { localEvent } from "../lib/calendarSync.js";
 import { voiceSupported, listenOnce, spokenToDigits } from "../native/voice.js";
-import { AiFromText } from "./ai.jsx";
+import { AiFromText, AskInline, looksLikeQuestion } from "./ai.jsx";
+import { aiConfigured } from "../data/ai.js";
 
 const KIND = {
   expense: ["money", "money"], income: ["money", "cash"], weight: ["ink", "weight"], sleep: ["sleep", "sleep"],
@@ -39,6 +40,7 @@ export function CommandBar({ onDone, onFood, autoFocus = false }) {
   async function run(e) {
     e && e.preventDefault();
     if (!r || busy) return;
+    if (aiConfigured() && looksLikeQuestion(text) && text.trim().split(/\s+/).length >= 2) return;
     if (r.kind === "food") { onFood && onFood({ query: r.query, grams: r.grams, count: r.count }); return }
     setBusy(true);
     let ok = false;
@@ -75,13 +77,16 @@ export function CommandBar({ onDone, onFood, autoFocus = false }) {
         <input type="text" value={text} onChange={e => setText(e.target.value)} autoFocus={autoFocus} enterKeyHint="done" autoComplete="off" placeholder={listening ? "A ouvir…" : "Escreve ou diz: gastei 12 no almoço…"} />
         {voiceSupported() && <button type="button" className={"cmd-mic" + (listening ? " on" : "")} onClick={speak} aria-label="Dizer em voz alta" aria-pressed={listening}><Ico name="mic" size={20} /></button>}
       </label>
-      {r ? (
+      {aiConfigured() && looksLikeQuestion(text) && text.trim().split(/\s+/).length >= 2 ? (
+        <AskInline key={text} text={text} />
+      ) : r ? (<>
         <div className={"cmd-preview tone-" + tone}>
           <span className="act-ico"><Ico name={icon} size={20} /></span>
           <span className="cmd-text">{r.text}</span>
           <button type="submit" className="act-cta" disabled={busy}>{r.kind === "food" ? "Escolher" : "Registar"}</button>
         </div>
-      ) : text.trim().split(/\s+/).length >= 3 ? (
+        {(r.kind === "task" || r.kind === "food") && text.trim().split(/\s+/).length >= 3 && <AiFromText key={text} text={text} onDone={() => { setText(""); onDone && onDone() }} />}
+      </>) : text.trim().split(/\s+/).length >= 3 ? (
         <AiFromText key={text} text={text} onDone={() => { setText(""); onDone && onDone() }} />
       ) : (
         <div className="cmd-examples" aria-label="Exemplos">

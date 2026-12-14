@@ -110,6 +110,28 @@ export function AiPhotoButton({ date, onDone, label = "Foto do prato ou do talã
   );
 }
 
+/** "quanto gastei esta semana?" — a question, not something to log. */
+export const looksLikeQuestion = t => /\?\s*$/.test(t) || /^(quanto|quantos|quantas|quando|qual|quais|como|porque|porquê|por que|em que|o que|onde|será|tenho|estou|dormi|gastei mais|comi mais)\b/i.test(t.trim());
+
+/** A question asked from the command line, answered right there. */
+export function AskInline({ text }) {
+  const d = useData();
+  const [state, setState] = useState({ busy: false, answer: "", err: "" });
+  if (!aiConfigured()) return null;
+  async function go() {
+    setState({ busy: true, answer: "", err: "" });
+    try { const r = await aiAsk(text.trim(), aiContext(d)); setState({ busy: false, answer: r.answer, err: "" }) }
+    catch (e) { setState({ busy: false, answer: "", err: aiErrorText(e) }) }
+  }
+  if (state.answer) return <div className="ai-answer"><b>{text.trim()}</b><p>{state.answer}</p></div>;
+  return (
+    <div className="ai-ask-row">
+      <button type="button" className="btn primary small" disabled={state.busy} onClick={go}><Ico name="sparkles" size={16} /> {state.busy ? "A pensar…" : "Perguntar à IA"}</button>
+      {state.err && <span className="muted small">{state.err}</span>}
+    </div>
+  );
+}
+
 const ASK_EXAMPLES = ["Quanto gastei em restaurantes desde setembro?", "Em que semanas dormi pior?", "Porque é que este mês sobra menos?", "Que dias falhei a proteína?"];
 
 /** Questions about your own numbers. */

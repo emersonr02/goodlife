@@ -199,7 +199,7 @@ export function DayStrip({ blocks, hm, compact = false, marks = [] }) {
       {!compact && (
         <div className="ds-legend">
           {KINDS.filter(([k]) => items.some(({ b }) => (b.kind || "home") === k)).map(([k, l]) => <span key={k} className={"k-" + k}>{l}</span>)}
-          {needle != null && <span className="now">agora</span>}
+          {needle != null && <span className="now">hora atual</span>}
         </div>
       )}
     </div>

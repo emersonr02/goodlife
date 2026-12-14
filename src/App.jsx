@@ -165,7 +165,7 @@ function Shell({ onSignOut, account }) {
   const setup = route.id === "configurar" && <SetupFlow key="setup" first={!!firstRun.current} sections={firstRun.current ? null : sections} onClose={firstRun.current ? () => navigate("hoje") : closeOverlay} />;
 
   if (needsSetup || (firstRun.current && route.id === "configurar")) {
-    return <>{route.id === "configurar" ? null : <Welcome onStart={() => navigate("configurar")} account={account} />}{setup}</>;
+    return <>{route.id === "configurar" ? null : <Welcome onStart={() => navigate("configurar")} account={account} onSignOut={onSignOut} />}{setup}</>;
   }
 
   return (

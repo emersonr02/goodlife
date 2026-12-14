@@ -5,7 +5,7 @@ import { importAll } from "../lib/backup.js";
 import "./setup/setup.css";
 
 /** First screen of a new account: the guided setup, or a backup to restore. */
-export function Welcome({ onStart, account }) {
+export function Welcome({ onStart, account, onSignOut }) {
   const d = useData();
   const toast = useToast();
   const [progress, setProgress] = useState(null);
@@ -32,6 +32,7 @@ export function Welcome({ onStart, account }) {
             Restaurar uma cópia de segurança
             <input type="file" accept="application/json,.json" style={{ display: "none" }} onChange={e => onFile(e.target.files[0])} />
           </label>
+          {!(account && account.testMode) && d.user && <p className="muted small">Entraste como {d.user.email || "esta conta"}, que ainda não tem dados. Se usaste outra conta antes, <button className="linklike" onClick={onSignOut}>sai e entra com essa</button>.</p>}
           {account && account.testMode && <p className="muted small">Estás em modo de teste: os dados ficam só neste aparelho. <button className="linklike" onClick={account.leave}>Sair do modo de teste</button></p>}
         </>
       )}

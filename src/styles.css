@@ -580,3 +580,11 @@ details.fold .fold-body > .card{box-shadow:none;margin:0}
 .nav-group{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:14px 12px 4px}
 .nav-group:empty{height:1px;background:var(--line);margin:10px 12px;padding:0}
 .top-btn.top-more{width:auto;height:44px;display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:14px;text-decoration:none;color:var(--ink);min-height:44px;padding:0 6px}
+.ag-hint{margin:6px 0 0}
+.meal-empty{list-style:none;margin:0;padding:0}
+.meal-empty li{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;border-bottom:1px solid var(--line)}
+.meal-empty li:last-child{border-bottom:0}
+.meal-empty li>span:first-child{font-weight:600}
+.lib-add{margin:0 0 14px}
+.toast-act{margin-left:12px;border:0;background:transparent;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;min-height:44px;cursor:pointer}
+.head-actions{display:flex;gap:8px;flex-wrap:wrap}

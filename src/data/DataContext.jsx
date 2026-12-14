@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, useRef } from "react";
 import { studyEvents } from "../lib/study.js";
 import { useToast } from "../ui/Toast.jsx";
 
@@ -34,6 +34,9 @@ export function DataProvider({ db, user, children }) {
     tasks: [], debts: [], foodLog: [], foods: [], goals: [], water: [], events: [], closures: [], steps: [], subjects: [], studyItems: [], cards: [], langSessions: [],
     loaded: false, offline: false, ready: false, loadError: ""
   });
+
+  const stateRef = useRef(state);
+  stateRef.current = state;
 
   useEffect(() => {
     const unsubs = [];
@@ -108,7 +111,19 @@ export function DataProvider({ db, user, children }) {
       db, user,
       save: (path, data) => fire(() => db.doc(path).set(data)),
       patch: (path, data) => fire(() => db.doc(path).update(data)),
-      remove: path => fire(() => db.doc(path).delete()),
+      // Deleting by hand can be undone for a few seconds (the calendar sync deletes quietly).
+      remove: async path => {
+        const [col, id] = path.split("/");
+        const key = col === "transactions" ? "tx" : col;
+        const list = stateRef.current[key];
+        const found = Array.isArray(list) ? list.find(x => x.id === id) : null;
+        const ok = await fire(() => db.doc(path).delete());
+        if (ok && found && col !== "events") {
+          const { id: _id, ...data } = found;
+          toast("Apagado.", { label: "Desfazer", run: () => fire(() => db.doc(path).set(data)) });
+        }
+        return ok;
+      },
       add: async (col, data) => {
         const id = db.collection(col).doc().id;
         const ok = await fire(() => db.doc(col + "/" + id).set({ ...data, createdAt: data.createdAt || new Date().toISOString() }));

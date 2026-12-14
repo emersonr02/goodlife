@@ -339,29 +339,43 @@ export function Nutrition() {
         <WaterButtons date={date} target={t && t.waterMl} />
       </Card>
 
+      {/* meals with food get their own card; the empty ones share one compact list */}
       {MEALS.map(([k, l]) => {
         const items = nut.entries.filter(e => e.meal === k);
+        if (!items.length) return null;
         const tot = totals(items);
-        const ySame = d.foodLog.some(e => e.date === yesterday && e.meal === k);
         return (
-          <Card key={k} title={l} aside={items.length ? num0(tot.kcal) + " kcal, P " + num0(tot.protein) + " g" : null}>
-            {items.length > 0 && (
-              <div className="list">
-                {items.map(e => (
-                  <div className="li" key={e.id}>
-                    <div className="main"><div>{e.name}{e.brand && <span className="muted small">, {e.brand}</span>}</div><div className="muted small num">{num0(e.grams)} g, P {num1(e.protein)}, H {num1(e.carbs)}, G {num1(e.fat)}</div></div>
-                    <span className="inline-form"><span className="num">{num0(e.kcal)} kcal</span><DeleteButton label={"Apagar " + e.name} onConfirm={() => d.remove("foodLog/" + e.id)} /></span>
-                  </div>
-                ))}
-              </div>
-            )}
-            <div className="inline-form">
-              <button className="btn" onClick={() => setAdding(k)}>Adicionar alimento</button>
-              {!items.length && ySame && <button className="btn" onClick={() => copyMeal(k)}>Repetir o de ontem</button>}
+          <Card key={k} title={l} aside={num0(tot.kcal) + " kcal, P " + num0(tot.protein) + " g"}>
+            <div className="list">
+              {items.map(e => (
+                <div className="li" key={e.id}>
+                  <div className="main"><div>{e.name}{e.brand && <span className="muted small">, {e.brand}</span>}</div><div className="muted small num">{num0(e.grams)} g, P {num1(e.protein)}, H {num1(e.carbs)}, G {num1(e.fat)}</div></div>
+                  <span className="inline-form"><span className="num">{num0(e.kcal)} kcal</span><DeleteButton label={"Apagar " + e.name} onConfirm={() => d.remove("foodLog/" + e.id)} /></span>
+                </div>
+              ))}
             </div>
+            <div className="inline-form"><button className="btn small" onClick={() => setAdding(k)}>Adicionar a {l.toLowerCase()}</button></div>
           </Card>
         );
       })}
+      {MEALS.some(([k]) => !nut.entries.some(e => e.meal === k)) && (
+        <Card title={nut.entries.length ? "Outras refeições" : "Refeições"}>
+          <ul className="meal-empty">
+            {MEALS.filter(([k]) => !nut.entries.some(e => e.meal === k)).map(([k, l]) => {
+              const ySame = d.foodLog.some(e => e.date === yesterday && e.meal === k);
+              return (
+                <li key={k}>
+                  <span>{l}</span>
+                  <span className="inline-form">
+                    {ySame && <button className="btn small" onClick={() => copyMeal(k)}>Como ontem</button>}
+                    <button className="btn small primary" onClick={() => setAdding(k)} aria-label={"Adicionar a " + l.toLowerCase()}><Ico name="plus" size={16} /> Adicionar</button>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      )}
 
       <Card title="Últimos 7 dias" aside={t ? "meta de hoje " + num0(t.kcal) + " kcal" : null}><WeekChart date={date} /></Card>
       <Shopping />

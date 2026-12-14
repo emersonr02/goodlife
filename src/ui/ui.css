@@ -298,3 +298,13 @@
 .cmd-mic{flex:none;width:40px;height:40px;border-radius:12px;border:0;display:grid;place-items:center;background:var(--panel-2);color:var(--ink);cursor:pointer}
 .cmd-mic.on{background:var(--alert);color:#fff;animation:mic 1.2s ease-in-out infinite}
 @keyframes mic{50%{transform:scale(1.08)}}
+/* What each colour of the day strip means */
+.ds-legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:10px;font-size:12px;color:var(--ink-2)}
+.ds-legend span{display:inline-flex;align-items:center;gap:5px}
+.ds-legend span::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--panel-3)}
+.ds-legend .k-work::before{background:var(--k-work)}
+.ds-legend .k-intern::before{background:var(--money)}
+.ds-legend .k-gym::before{background:var(--train)}
+.ds-legend .k-rest::before{background:var(--sleep)}
+.ds-legend .k-free::before{background:var(--food);opacity:.55}
+.ds-legend .now::before{width:3px;height:12px;border-radius:2px;background:var(--alert)}

@@ -165,8 +165,10 @@ export function Study() {
   return (
     <>
       <PageHead title="Estudos" kicker={next.length ? next.length + " por entregar" : "Tudo entregue"}>
-        <button className="btn" onClick={() => setSheet({ type: "subject" })}><Ico name="plus" /> Disciplina</button>
-        <button className="btn primary" onClick={() => setSheet({ type: "item" })}><Ico name="plus" /> Trabalho ou prova</button>
+        <span className="head-actions">
+          <button className="btn primary" onClick={() => setSheet({ type: "item" })}><Ico name="plus" /> Trabalho ou prova</button>
+          <button className="btn" onClick={() => setSheet({ type: "subject" })}>Disciplina</button>
+        </span>
       </PageHead>
 
       <div className="tiles">

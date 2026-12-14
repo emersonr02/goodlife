@@ -44,7 +44,8 @@ function Timeline({ ag, isToday, onMove, onDone }) {
   ].sort((a, b) => a.startMin - b.startMin || (a.row === "free" ? 1 : -1));
   return (
     <ol className="tl">
-      <li className="tl-edge"><span className="t num">{ag.wake}</span><span>Acordar</span></li>
+      {/* the wake-up line only when no block already starts at that time */}
+      {!rows.some(r => r.start === ag.wake) && <li className="tl-edge"><span className="t num">{ag.wake}</span><span>Acordar</span></li>}
       {rows.map((r, i) => {
         const past = nowMin != null && r.endMin <= nowMin;
         const now = nowMin != null && r.startMin <= nowMin && nowMin < r.endMin;
@@ -191,6 +192,7 @@ export function Agenda() {
         <button type="button" className="icon-btn" aria-label="Semana seguinte" onClick={() => goWeek(1)}><Ico name="next" size={20} /></button>
       </div>
       <WeekRow load={load} day={day} today={tk} onPick={setDay} />
+      <p className="muted small ag-hint">A barra de cada dia mostra o tempo ocupado com compromissos.</p>
 
       {ag.allDay.length > 0 && <div className="ag-allday">{ag.allDay.map(e => <span key={e.id} className="pill">{e.title}</span>)}</div>}
       <Timeline ag={ag} isToday={day === tk} onMove={onMove} onDone={onDone} />

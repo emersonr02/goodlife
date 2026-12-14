@@ -22,7 +22,7 @@ export function Week() {
   const varOut = tx.filter(t => t.type === "out" && !fixed.has(t.category));
   const varSum = varOut.reduce((a, t) => a + (Number(t.amount) || 0), 0);
   const fixSum = tx.filter(t => t.type === "out" && fixed.has(t.category)).reduce((a, t) => a + (Number(t.amount) || 0), 0);
-  const invSum = tx.filter(t => t.type === "invest").reduce((a, t) => a + (Number(t.amount) || 0), 0);
+  const invSum = tx.filter(t => t.type === "invest").reduce((a, t) => a + (t.withdraw ? -1 : 1) * (Number(t.amount) || 0), 0);
   const budget = (d.config && d.config.budget) || [];
   const weekBudget = budget.filter(b => !b.fixed).reduce((a, b) => a + budgetAmount(b), 0) * 7 / daysIn(ws.slice(0, 7));
   const byCat = {}; varOut.forEach(t => { byCat[t.category] = (byCat[t.category] || 0) + (Number(t.amount) || 0) });

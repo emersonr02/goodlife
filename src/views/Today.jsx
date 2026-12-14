@@ -17,6 +17,7 @@ import { cycleWeek } from "../lib/training.js";
 import { detectSubscriptions, renewingSoon } from "../lib/subscriptions.js";
 import { upcoming } from "../lib/study.js";
 import { monthlyReport } from "../lib/report.js";
+import { closeLastCycle } from "../lib/accounts.js";
 import { dueCards, languagesOf, ofLang, streak } from "../lib/language.js";
 import { routineEnding } from "../lib/routine.js";
 import { useDetected, settleDetected } from "../native/bankWatch.js";
@@ -129,7 +130,9 @@ function FoodMini({ nut, onQuick }) {
     <button type="button" className="food-mini tone-food" onClick={() => onQuick("meal")} style={{ border: 0, textAlign: "left", color: "inherit", font: "inherit", cursor: "pointer" }}>
       <div className="fm-top">
         <Ring value={nut.eaten.kcal / t.kcal} tone="food" over={left < -100} size={86} stroke={10}>
-          <span style={{ textAlign: "center", lineHeight: 1.1 }}><b className="num" style={{ fontSize: 17, fontWeight: 800 }}>{num0(Math.abs(left))}</b><br /><span className="tiny muted">{left < 0 ? "a mais" : "kcal"}</span></span>
+          <span style={{ textAlign: "center", lineHeight: 1.1 }}>{nut.entries.length
+            ? <><b className="num" style={{ fontSize: 17, fontWeight: 800 }}>{num0(Math.abs(left))}</b><br /><span className="tiny muted">{left < 0 ? "kcal a mais" : "kcal livres"}</span></>
+            : <><b className="num" style={{ fontSize: 17, fontWeight: 800 }}>0</b><br /><span className="tiny muted">de {num0(t.kcal)}</span></>}</span>
         </Ring>
         <div className="fm-nums">
           <div className="fm-row"><div className="bar-top"><span>Proteína</span><span className="num">{num0(nut.eaten.protein)} / {t.protein} g</span></div><div className="track"><div className="fill food" style={{ width: Math.min(100, (nut.eaten.protein / t.protein) * 100) + "%" }} /></div></div>
@@ -250,6 +253,16 @@ export function Today({ onQuick, account }) {
       detail: "Cerca de " + Math.max(1, Math.round(due * 8 / 60)) + " min." + (sk.days && !sk.today ? " Mantém os " + sk.days + " dias seguidos." : ""),
       cta: "Rever", do: { type: "lang", id: lg.id } });
   }
+  // A new money cycle: what the last one left, to the reserve or covered from it.
+  const closing = closeLastCycle(d.config, d.tx, tk);
+  if (closing && !dismissed.includes("carry-" + closing.cycle.start)) {
+    const plus = closing.result > 0;
+    agActions.push({ id: "carry-" + closing.cycle.start, kind: plus ? "review" : "alert",
+      title: plus ? "O mês passado sobrou " + money(closing.result) : "O mês passado ficou " + money(-closing.result) + " abaixo",
+      detail: plus ? "Passa para a reserva (" + closing.asset + ") ou fica na conta para este mês." : closing.cover > 0 ? "Podes tapar com a reserva, que tem " + money(closing.reserve) + "." : "A reserva está vazia: o défice fica na conta.",
+      cta: plus ? "Passar para a reserva" : closing.cover > 0 ? "Tirar " + money(closing.cover) + " da reserva" : "Ver",
+      do: plus ? { type: "carry", amount: closing.result, asset: closing.asset, date: closing.cycle.end } : closing.cover > 0 ? { type: "carry", amount: closing.cover, asset: closing.asset, withdraw: true, date: closing.cycle.end } : { type: "nav", to: "financas" } });
+  }
   // A new money cycle: last month's report is ready (first five days).
   const cyc = moneyCycle(d.config, tk);
   if (cyc.day <= 5 && !dismissed.includes("report-" + cyc.start) && (d.tx.length || d.workouts.length)) {
@@ -286,6 +299,12 @@ export function Today({ onQuick, account }) {
     if (x.type === "agenda") { navigate("agenda"); return }
     if (x.type === "close") { navigate("fechar"); return }
     if (x.type === "nav") { navigate(x.to); return }
+    if (x.type === "carry") {
+      // dated on the last day of that cycle, so the month closes at zero and the card goes away
+      const ok = await d.add("transactions", { type: "invest", date: x.date, month: x.date.slice(0, 7), category: x.asset, amount: x.amount, note: x.withdraw ? "a tapar o mês passado" : "sobra do mês passado", ...(x.withdraw ? { withdraw: true } : {}), createdAt: new Date().toISOString() });
+      if (ok) toast(x.withdraw ? money(x.amount) + " tirados da reserva." : money(x.amount) + " passados para a reserva.");
+      return;
+    }
     if (x.type === "lang") { try { localStorage.setItem("goodlife-lang", x.id) } catch {} navigate("idiomas"); return }
     if (x.type === "studyDone") { if (await d.patch("studyItems/" + x.it.id, { status: "done" })) toast("Entregue: " + x.it.title + "."); return }
     if (x.type === "bank") {

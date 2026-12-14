@@ -12,6 +12,7 @@ import { Study } from "./views/Study.jsx";
 import { Report } from "./views/Report.jsx";
 import { Languages } from "./views/Languages.jsx";
 import { Loading } from "./ui/Loading.jsx";
+import { TestModeBar } from "./ui/TestModeBar.jsx";
 import { Tasks } from "./views/Tasks.jsx";
 import { Library } from "./views/Library.jsx";
 import { Goals } from "./views/Goals.jsx";
@@ -26,6 +27,7 @@ import { Ico } from "./ui/icons.jsx";
 import { Agenda } from "./views/Agenda.jsx";
 import { autoSync } from "./data/calendarSources.js";
 import { dueDirectDebits } from "./lib/bills.js";
+import { dueSalary } from "./lib/accounts.js";
 import { todayKey } from "./lib/dates.js";
 import { billAtRate, foreignOf, rateFor, refreshEstimates } from "./lib/fx.js";
 import { autoHealth } from "./native/health.js";
@@ -98,6 +100,9 @@ function Shell({ onSignOut, account }) {
   // Direct debits whose day has come are recorded once (fixed ids, so never twice).
   useEffect(() => {
     if (!data.loaded || !data.ready || !data.config) return;
+    // the salary, when set to be written on its own on the pay day (a fixed id: written once)
+    const salary = dueSalary(data.config, data.tx);
+    if (salary) data.save("transactions/" + salary[0], { ...salary[1], createdAt: new Date().toISOString() });
     const due = dueDirectDebits(data.config, data.tx, data.debts);
     due.forEach(async ([id, tx]) => {
       // a debit in another currency is recorded at the rate of its day
@@ -174,7 +179,6 @@ function Shell({ onSignOut, account }) {
       <header className="top">
         <div className="top-inner">
           <a className="brand" href="#hoje"><img src={import.meta.env.BASE_URL + "icon-192.png"} alt="" width="28" height="28" />GoodLife</a>
-          {account && account.testMode && <span className="pill warn">Modo de teste</span>}
           {data.offline && data.loaded && <span className="pill warn" title="Os registos ficam guardados e sincronizam quando voltar a rede">Sem rede</span>}
           <a className="top-btn mobile-only" href="#mais" aria-label="Mais secções"><Ico name="menu" /></a>
         </div>
@@ -190,6 +194,7 @@ function Shell({ onSignOut, account }) {
           ))}
         </nav>
         <main>
+          <TestModeBar account={account} />
           {!data.loaded && data.config === undefined ? <Loading />
             : <Screen onQuick={setQuick} onSignOut={onSignOut} account={account} />}
         </main>

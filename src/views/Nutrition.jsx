@@ -330,8 +330,10 @@ export function Nutrition() {
         {t && (
           <div className="tiles">
             <Tile label="Comido" value={num0(nut.eaten.kcal) + " kcal"} />
-            <Tile label="Gasto estimado" value={num0(t.burn) + " kcal"} sub={"base " + num0(t.base) + (nut.trainKcal ? " + treino " + num0(nut.trainKcal) : "")} />
-            <Tile label="Balanço" tone={balance <= -200 ? "good" : balance > 0 ? "bad" : "warn"} value={(balance > 0 ? "+" : "") + num0(balance) + " kcal"} sub={"meta: −" + num0(t.deficit)} />
+            <Tile label="Gasto estimado" value={num0(t.burn) + " kcal"} sub={nut.trainKcal ? "base " + num0(t.base) + " + treino " + num0(nut.trainKcal) : null} />
+            {nut.entries.length
+              ? <Tile label="Balanço" tone={balance <= -200 ? "good" : balance > 0 ? "bad" : "warn"} value={(balance > 0 ? "+" : "") + num0(balance) + " kcal"} sub={"meta: −" + num0(t.deficit)} />
+              : <Tile label="Balanço" value="–" sub="aparece com a primeira refeição" />}
           </div>
         )}
         <WaterButtons date={date} target={t && t.waterMl} />

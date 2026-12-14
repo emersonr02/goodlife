@@ -16,7 +16,7 @@
   --focus:#3d63ff;
   --on-ink:#ffffff;
   --on-train:#ffffff; --on-food:#ffffff; --on-money:#1d1606; --on-sleep:#ffffff;
-  --train-deep:#0e9f6e; --k-work:#17191e;
+  --train-deep:#0a7a54; --k-work:#17191e;
   --shadow-float:0 12px 32px rgba(23,25,30,.18),0 2px 6px rgba(23,25,30,.08);
   --font:"Archivo Variable",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --r-sm:10px; --r-md:14px; --r-lg:20px; --r-xl:26px;
@@ -356,7 +356,7 @@ table.yt tr.dim td{color:var(--muted)}
 .mcard select{border:1.5px solid var(--line);background:var(--panel);border-radius:10px;padding:6px 8px;color:var(--ink)}
 .mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .stars{display:flex}
-.stars button{border:0;background:transparent;font-size:19px;line-height:1;padding:2px;color:var(--line-2)}
+.stars button{border:0;background:transparent;font-size:19px;line-height:1;padding:2px;color:#858c98}
 .stars button.on{color:var(--money)}
 .ed{display:grid;gap:8px}
 .ed-row{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));align-items:end;padding:12px;border-radius:var(--r-md);background:var(--paper)}
@@ -537,3 +537,38 @@ details.fold .fold-body > .card{box-shadow:none;margin:0}
 .lang-sessions{list-style:none;margin:14px 0 0;padding:0}
 .lang-sessions li{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
 @media (max-width:420px){.lang-grades{grid-template-columns:repeat(2,1fr)}}
+
+/* Test mode: a bar on every screen, and moving its data to an account */
+.testbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;background:var(--money-soft);color:var(--money-ink);border-radius:16px;padding:12px 14px;margin:0 0 16px}
+.testbar p{margin:0;font-size:14px;line-height:1.4;flex:1 1 240px}
+.testbar.stale{background:var(--alert-soft);color:var(--alert-ink)}
+.testbar-actions{display:flex;gap:8px;flex-wrap:wrap}
+.move-test{background:var(--sleep-soft);color:var(--sleep-ink);border-radius:16px;padding:14px;display:grid;gap:10px;margin:8px 0}
+.move-test p{margin:0;line-height:1.45}
+
+/* Money screen: tabs, accounts, movements */
+.fin-tabs{display:flex;gap:4px;background:var(--panel-2);border-radius:14px;padding:4px;margin:0 0 16px;overflow-x:auto;scrollbar-width:none}
+.fin-tabs button{flex:1 0 auto;border:0;background:transparent;color:var(--ink-2);font:inherit;font-weight:600;font-size:14px;padding:10px 12px;border-radius:10px;min-height:44px;cursor:pointer;white-space:nowrap}
+.fin-tabs button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.acc-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.acc-row>div{display:grid;gap:2px}
+.acc-big{font-size:26px;font-weight:750;letter-spacing:-.01em}
+.check-line{display:flex;gap:10px;align-items:center;min-height:44px;font-size:14px}
+.check-line input{width:20px;height:20px}
+.tx.t-in .tx-amt{color:var(--train-ink)}
+.tx.t-invest .tx-amt{color:var(--sleep-ink)}
+.txlist .tx{grid-template-columns:1fr auto auto}
+.wish-more{margin-top:6px}
+.wish-more summary,.wish-add summary{cursor:pointer;list-style:none;min-height:44px;display:inline-flex;align-items:center;font-weight:600;font-size:14px}
+.wish-more summary::-webkit-details-marker,.wish-add summary::-webkit-details-marker{display:none}
+.wish-more summary{color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.wish-add{margin-top:8px}
+.wish-add[open] summary{display:none}
+@media (max-width: 899px){.desktop-only{display:none!important}}
+
+/* Touch targets: at least 44 × 44 px to tap, without making the controls look bigger.
+   The invisible area grows around the control (Fitts; WCAG 2.5.8). */
+.del,.taskbox,.act-x,.subtabs button,.seg button,.btn.small,.linklike,.stars button,.wish-more summary{position:relative}
+.del::after,.taskbox::after,.act-x::after,.subtabs button::after,.seg button::after,.btn.small::after,.linklike::after,.stars button::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+.del{min-width:36px;min-height:36px}
+.subtabs{row-gap:10px}

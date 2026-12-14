@@ -82,3 +82,9 @@ export function createLocalDb() {
 export function clearLocalDb() {
   try { localStorage.removeItem(KEY) } catch (_) { /* ignore */ }
 }
+
+/** What test mode saved on this device (path -> data), for moving it to an account. */
+export function localDocs() {
+  const all = load();
+  return Object.fromEntries(Object.entries(all).filter(([p]) => p.split("/").length === 2));
+}

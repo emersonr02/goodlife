@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useData } from "../data/DataContext.jsx";
 import { useToast } from "../ui/Toast.jsx";
-import { importAll } from "../lib/backup.js";
+import { importAll, importDocs } from "../lib/backup.js";
+import { clearLocalDb, localDocs } from "../data/localDb.js";
 import "./setup/setup.css";
 
 /** First screen of a new account: the guided setup, or a backup to restore. */
@@ -27,7 +28,8 @@ export function Welcome({ onStart, account, onSignOut }) {
       <p>Responde a umas perguntas sobre ti, o teu corpo, o treino, o dinheiro e a rotina. A GoodLife calcula o resto: metas de comida, plano de treino, orçamento e o teu dia hora a hora.</p>
       {progress ? <p className="muted">{progress} Não feches a app.</p> : (
         <>
-          <button type="button" className="btn primary lg block" onClick={onStart}>Começar, demora 3 minutos</button>
+          {!(account && account.testMode) && <MoveTestData big />}
+          <button type="button" className={"btn lg block " + (hasLocal() && !(account && account.testMode) ? "soft" : "primary")} onClick={onStart}>Começar, demora 3 minutos</button>
           <label className="btn soft block" style={{ cursor: "pointer" }}>
             Restaurar uma cópia de segurança
             <input type="file" accept="application/json,.json" style={{ display: "none" }} onChange={e => onFile(e.target.files[0])} />
@@ -37,5 +39,39 @@ export function Welcome({ onStart, account, onSignOut }) {
         </>
       )}
     </section>
+  );
+}
+
+const hasLocal = () => { try { return !!localDocs()["config/main"] } catch { return false } };
+
+/**
+ * Data saved in test mode on this device, offered to the account just signed in to: one tap
+ * copies it over, then the test copy is removed from the device.
+ */
+export function MoveTestData({ big }) {
+  const d = useData();
+  const toast = useToast();
+  const [progress, setProgress] = useState(null);
+  const [gone, setGone] = useState(false);
+  if (gone || !d.user || d.user.uid === "local") return null;
+  let docs = {}; try { docs = localDocs() } catch {}
+  const n = Object.keys(docs).length;
+  if (!n || !docs["config/main"]) return null;
+  async function move() {
+    setProgress("A passar 0 de " + n + "…");
+    try {
+      const done = await importDocs(d.db, docs, (k, total) => setProgress("A passar " + k + " de " + total + "…"));
+      if (done === n) clearLocalDb();
+      toast(done + " registos passados para a tua conta.");
+      setGone(true);
+    } catch { toast("A passagem parou a meio. Tenta de novo: o que já passou não se duplica.") }
+    setProgress(null);
+  }
+  return (
+    <div className={big ? "move-test big" : "move-test"}>
+      <p><strong>Tens {n} registos do modo de teste neste aparelho.</strong> Passa-os para esta conta para não os perderes.</p>
+      {progress ? <p className="muted">{progress} Não feches a app.</p>
+        : <button type="button" className={"btn " + (big ? "primary lg block" : "primary")} onClick={move}>Passar para a conta</button>}
+    </div>
   );
 }

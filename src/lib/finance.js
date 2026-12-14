@@ -10,7 +10,8 @@ export function budgetAmount(b) {
 export function sums(tx) {
   const s = { in: 0, out: 0, invest: 0, byCat: {}, byAsset: {} };
   for (const t of tx) {
-    const a = Number(t.amount) || 0;
+    // a withdrawal from an investment counts down
+    const a = (t.type === "invest" && t.withdraw ? -1 : 1) * (Number(t.amount) || 0);
     s[t.type] = (s[t.type] || 0) + a;
     if (t.type === "out") s.byCat[t.category] = (s.byCat[t.category] || 0) + a;
     if (t.type === "invest") s.byAsset[t.category] = (s.byAsset[t.category] || 0) + a;

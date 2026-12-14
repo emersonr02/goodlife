@@ -7,6 +7,8 @@ import { WEEKDAYS_SHORT } from "../lib/dates.js";
 import { clone, money, num0, round2, toNum } from "../lib/format.js";
 import { ACTIVITY, dailyTargets } from "../lib/nutrition.js";
 import { downloadJson, exportAll, importAll } from "../lib/backup.js";
+import { markExported } from "../ui/TestModeBar.jsx";
+import { MoveTestData } from "./Setup.jsx";
 import { NOTIFICATION_KINDS, notificationPrefs } from "../native/notifications.js";
 import { isNative } from "../native/bridge.js";
 import { SECTIONS } from "./setup/SetupFlow.jsx";
@@ -402,15 +404,16 @@ export function Settings({ onSignOut, account }) {
         <p className="muted small" style={{ margin: 0 }}>Sessão iniciada como <strong>{d.user && (d.user.email || d.user.name)}</strong>.</p>
         {busy ? <p className="muted">{busy}</p> : (
           <>
-            <Field label="Restaurar de uma cópia (.json)"><input type="file" accept="application/json,.json" onChange={async e => {
+            <MoveTestData />
+            <label className="btn" style={{ cursor: "pointer", alignSelf: "flex-start" }}>Restaurar uma cópia (.json)<input type="file" accept="application/json,.json" style={{ display: "none" }} onChange={async e => {
               const f = e.target.files[0]; if (!f) return;
               setBusy("A importar…");
               try { const n = await importAll(d.db, f, (k, t) => setBusy("A importar " + k + " de " + t + "…")); toast(n + " registos importados.") }
               catch (err) { toast(err && err.message === "invalid" ? "Esse ficheiro não é uma cópia da GoodLife." : "A importação parou a meio.") }
-              setBusy("");
-            }} /></Field>
+              setBusy(""); e.target.value = "";
+            }} /></label>
             <div className="inline-form">
-              <button className="btn" onClick={async () => { setBusy("A preparar a cópia…"); try { const data = await exportAll(d.db); await downloadJson("goodlife-backup-" + new Date().toISOString().slice(0, 10) + ".json", data); toast("Cópia criada (" + Object.keys(data.docs).length + " registos).") } catch (_) { toast("Não foi possível criar a cópia.") } setBusy("") }}>Exportar cópia de segurança</button>
+              <button className="btn" onClick={async () => { setBusy("A preparar a cópia…"); try { const data = await exportAll(d.db); await downloadJson("goodlife-backup-" + new Date().toISOString().slice(0, 10) + ".json", data); markExported(); toast("Cópia criada (" + Object.keys(data.docs).length + " registos).") } catch (_) { toast("Não foi possível criar a cópia.") } setBusy("") }}>Exportar cópia de segurança</button>
               {onSignOut && <button className="btn" onClick={onSignOut}>Terminar sessão</button>}
             </div>
           </>

@@ -1,3 +1,4 @@
+import { MealShadow } from "../ui/MealShadow.jsx";
 import { useEffect, useMemo, useState } from "react";
 import { useData } from "../data/DataContext.jsx";
 import { useDayNutrition } from "../data/hooks.js";
@@ -415,7 +416,7 @@ export function Today({ onQuick, account }) {
         </div>
         <div className="today" style={{ gap: 14 }}>
           <div className="o4 stack"><SpendCard d={d} today={tk} onQuick={onQuick} /></div>
-          <div className="o5 stack"><FoodMini nut={nut} onQuick={onQuick} /></div>
+          <div className="o5 stack"><FoodMini nut={nut} onQuick={onQuick} /><MealShadow date={tk} compact /></div>
         </div>
       </div>
     </div>

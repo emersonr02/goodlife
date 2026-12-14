@@ -170,11 +170,11 @@ main{max-width:1120px;margin:0 auto;padding:8px 16px 140px;display:grid;gap:18px
 /* the tone is a small mark in the corner, not a stripe: the number is what matters */
 .tile::before{content:"";position:absolute;right:14px;top:16px;width:8px;height:8px;border-radius:50%;background:transparent}
 .tile > .muted.small:first-child{padding-right:16px}
-.tile.good::before{background:var(--train)}
-.tile.bad::before{background:var(--alert)}
-.tile.warn::before{background:var(--money)}
-.tile.calm::before{background:var(--sleep)}
-.tile.accent::before{background:var(--ink)}
+/* No decorative dots: colour only marks a state, on the number itself, with words beside it */
+.tile.good .v{color:var(--train-ink)}
+.tile.bad .v{color:var(--alert-ink)}
+.tile.warn .v{color:var(--money-ink)}
+@media (max-width:560px){.tiles > .tile:last-child:nth-child(odd){grid-column:1/-1}}
 
 /* bars */
 .bars{display:grid;gap:12px}
@@ -546,10 +546,7 @@ details.fold .fold-body > .card{box-shadow:none;margin:0}
 .move-test{background:var(--sleep-soft);color:var(--sleep-ink);border-radius:16px;padding:14px;display:grid;gap:10px;margin:8px 0}
 .move-test p{margin:0;line-height:1.45}
 
-/* Money screen: tabs, accounts, movements */
-.fin-tabs{display:flex;gap:4px;background:var(--panel-2);border-radius:14px;padding:4px;margin:0 0 16px;overflow-x:auto;scrollbar-width:none}
-.fin-tabs button{flex:1 0 auto;border:0;background:transparent;color:var(--ink-2);font:inherit;font-weight:600;font-size:14px;padding:10px 12px;border-radius:10px;min-height:44px;cursor:pointer;white-space:nowrap}
-.fin-tabs button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+/* Money screen: accounts, movements */
 .acc-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .acc-row>div{display:grid;gap:2px}
 .acc-big{font-size:26px;font-weight:750;letter-spacing:-.01em}
@@ -572,3 +569,14 @@ details.fold .fold-body > .card{box-shadow:none;margin:0}
 .del::after,.taskbox::after,.act-x::after,.subtabs button::after,.seg button::after,.btn.small::after,.linklike::after,.stars button::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
 .del{min-width:36px;min-height:36px}
 .subtabs{row-gap:10px}
+
+/* Tabs inside a screen (Dinheiro, Rever) */
+.tabs-bar{display:flex;gap:4px;background:var(--panel-2);border-radius:14px;padding:4px;margin:0 0 16px;overflow-x:auto;scrollbar-width:none}
+.tabs-bar button{flex:1 0 auto;border:0;background:transparent;color:var(--ink-2);font:inherit;font-weight:600;font-size:14px;padding:10px 12px;border-radius:10px;min-height:44px;cursor:pointer;white-space:nowrap}
+.tabs-bar button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+/* Mais: grouped */
+.more-group{margin-bottom:18px}
+.more-head{font-size:15px;font-weight:700;color:var(--ink-2);margin:0 0 10px}
+.nav-group{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:14px 12px 4px}
+.nav-group:empty{height:1px;background:var(--line);margin:10px 12px;padding:0}
+.top-btn.top-more{width:auto;height:44px;display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:14px;text-decoration:none;color:var(--ink);min-height:44px;padding:0 6px}

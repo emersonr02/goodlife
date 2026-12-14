@@ -12,7 +12,8 @@ import { weekLoad } from "../lib/agenda.js";
 
 export function Week() {
   const d = useData();
-  const [ws, setWs] = useState(mondayOf(new Date()));
+  // Monday to Wednesday the week to look back on is the one that just ended.
+  const [ws, setWs] = useState(() => { const m = mondayOf(new Date()); return [1, 2, 3].includes(new Date().getDay()) ? shiftDay(m, -7) : m });
   const we = shiftDay(ws, 6);
   const tk = todayKey();
   const inWeek = k => k >= ws && k <= we;
@@ -68,8 +69,8 @@ export function Week() {
         <Tile label="Treinos" tone={due ? (wos.length >= due ? "good" : "bad") : ""} value={wos.length + " / " + due} />
         <Tile label="Sono médio" tone={avg == null ? "" : avg >= 7 ? "good" : "bad"} value={avg == null ? "–" : num1(avg) + " h"} sub={sl.length ? shortN + " noites abaixo de 7 h" : "sem registos"} />
         <Tile label="Peso" tone={wDelta == null ? "" : wDelta <= 0 ? "good" : "bad"} value={endW ? num1(endW.kg) + " kg" : "–"} sub={wDelta != null ? (wDelta > 0 ? "+" : "") + num1(wDelta) + " kg na semana" : null} />
-        <Tile label="Calorias por dia" tone="accent" value={avgKcal == null ? "–" : num0(avgKcal)} sub={foodDays.length ? foodDays.length + (foodDays.length === 1 ? " dia registado" : " dias registados") : "sem registos"} />
-        <Tile label="Tarefas feitas" tone="calm" value={tasksDone} />
+        <Tile label="Calorias por dia" value={avgKcal == null ? "–" : num0(avgKcal)} sub={foodDays.length ? foodDays.length + (foodDays.length === 1 ? " dia registado" : " dias registados") : "sem registos"} />
+        <Tile label="Tarefas feitas" value={tasksDone} />
       </div>
       <div className="grid">
         <Card title="Dinheiro">

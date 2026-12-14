@@ -42,15 +42,23 @@ export function goalProgress(g, d) {
   }
 }
 
-/** Where you should be by today if progress were spread evenly through the year. */
+/**
+ * Pace from the day the goal was set (not from 1 January, which made a goal set in November
+ * look hopelessly late), and what it takes per week from here to the end of the year.
+ */
 function pace(g, p) {
   if (["weight", "wish", "debt", "sleep"].includes(g.kind) || !p.target) return null;
   const y = Number(g.year || new Date().getFullYear());
   const t = todayKey();
   if (t.slice(0, 4) !== String(y)) return null;
-  const frac = (daysBetween(y + "-01-01", t) + 1) / 365;
-  const expected = p.target * frac;
-  return { expected, ahead: p.value >= expected };
+  const set = String(g.createdAt || "").slice(0, 10);
+  const start = set && set.slice(0, 4) === String(y) ? set : y + "-01-01";
+  const total = daysBetween(start, y + "-12-31") + 1;
+  const gone = Math.min(total, daysBetween(start, t) + 1);
+  const expected = p.target * (gone / total);
+  const weeksLeft = Math.max(1, (total - gone) / 7);
+  const perWeek = Math.max(0, (p.target - p.value) / weeksLeft);
+  return { expected, ahead: p.value >= expected, perWeek };
 }
 
 function GoalForm({ onDone }) {
@@ -113,7 +121,7 @@ export function Goals() {
             <Card key={g.id} title={g.title} aside={<DeleteButton label={"Apagar meta " + g.title} onConfirm={() => d.remove("goals/" + g.id)} />} className={done ? "good-border" : ""}>
               <Bar label={p.label} right={pct(p.value, p.target) + "%"} value={p.value} max={p.target} tone={done ? "" : "accent"} />
               {done ? <p className="good-text small" style={{ margin: 0 }}><strong>Meta atingida.</strong></p>
-                : pc && <p className="muted small" style={{ margin: 0 }}>{pc.ahead ? "À frente do ritmo" : "Atrás do ritmo"}: por esta altura devias ter {p.money ? money(pc.expected) : num0(pc.expected)}.</p>}
+                : pc && <p className="muted small" style={{ margin: 0 }}>{pc.ahead ? "No ritmo. " : ""}Para lá chegar até ao fim do ano: {p.money ? money(pc.perWeek) : num1(pc.perWeek).replace(/,0$/, "")} por semana.</p>}
               {g.kind === "manual" && (
                 <div className="inline-form small">
                   <button className="btn icon" onClick={() => d.patch("goals/" + g.id, { current: Math.max(0, (Number(g.current) || 0) - 1) })}>−1</button>

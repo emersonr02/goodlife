@@ -190,7 +190,7 @@ function agendaActions(agenda, dismissed) {
   for (const p of agenda.proposals.slice(0, 2)) {
     const id = "slot-" + p.task.id;
     if (dismissed.includes(id)) continue;
-    out.push({ id, kind: "slot", title: p.task.title, detail: "Encaixa das " + p.start + " às " + p.end, cta: "Marcar", do: { type: "slot", p } });
+    out.push({ id, kind: "slot", title: p.task.title, detail: "Encaixa das " + p.start + " às " + p.end, cta: "Pôr às " + p.start, do: { type: "slot", p } });
   }
   return out;
 }

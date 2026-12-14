@@ -261,7 +261,7 @@ export function Languages() {
       {all.length > 1 && <Chips label="Língua" value={lang.id} onChange={choose} options={all.map(l => [l.id, l.name])} />}
 
       <div className="tiles">
-        <Tile label="Para rever" value={st.due} sub={st.due ? "cerca de " + Math.max(1, Math.round(st.due * 8 / 60)) + " min" : st.tomorrow ? st.tomorrow + " amanhã" : "nada hoje"} tone={st.due ? "accent" : ""} />
+        <Tile label="Para rever" value={st.due} sub={st.due ? "cerca de " + Math.max(1, Math.round(st.due * 8 / 60)) + " min" : st.tomorrow ? st.tomorrow + " amanhã" : "nada hoje"} />
         <Tile label="Dias seguidos" value={sk.days} sub={sk.today ? "hoje já está" : sk.days ? "estuda hoje para manter" : "começa hoje"} tone={sk.days >= 7 ? "good" : ""} />
         <Tile label="Esta semana" value={fmtMin(pc.week)} sub={pc.goal ? (pc.ahead >= 0 ? "no ritmo, meta " + fmtMin(pc.weekGoal) : "faltam " + fmtMin(-pc.ahead) + " para o ritmo") : null} tone={pc.goal && pc.ahead < 0 ? "warn" : ""} />
         <Tile label="Palavras" value={st.total} sub={st.known ? st.known + " já sabes bem" : st.fresh ? st.fresh + (st.fresh === 1 ? " nova" : " novas") : null} />

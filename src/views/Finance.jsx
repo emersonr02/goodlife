@@ -481,7 +481,7 @@ export function Finance() {
           <button className="btn icon" onClick={() => setBack(Math.max(0, back - 1))} disabled={current} aria-label="Período seguinte">›</button>
         </div>
       </PageHead>
-      <div className="fin-tabs" role="tablist" aria-label="Partes do dinheiro">
+      <div className="tabs-bar" role="tablist" aria-label="Partes do dinheiro">
         {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>)}
       </div>
 

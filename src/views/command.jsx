@@ -42,7 +42,7 @@ export function CommandBar({ onDone, onFood, autoFocus = false }) {
     setBusy(true);
     let ok = false;
     if (r.kind === "expense" || r.kind === "income") {
-      if (!r.category) { setBusy(false); return toast("Cria primeiro as categorias do orçamento em Finanças.") }
+      if (!r.category) { setBusy(false); return toast("Cria primeiro as categorias do orçamento no Dinheiro.") }
       const data = { type: r.kind === "income" ? "in" : "out", date: r.date, month: r.date.slice(0, 7), category: r.category, amount: round2(r.amount), note: r.note || "" };
       const debt = (d.debts || []).find(x => !x.closed && x.category === r.category);
       if (debt && data.type === "out") data.debtId = debt.id;

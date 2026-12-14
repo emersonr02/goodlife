@@ -77,7 +77,7 @@ function Notifications({ c, set }) {
 
 function GuidedSetup() {
   return (
-    <Card title="Configuração guiada" aside="pré-preenchida com o que já tens">
+    <Card title="Refazer com perguntas" aside="pré-preenchida com o que já tens">
       <p className="muted small">Responde de novo só à parte que mudou. A app recalcula metas, plano, orçamento ou rotina.</p>
       <div className="more-grid">
         {SECTIONS.map(([id, label, icon]) => <a key={id} className="more-item" href={"#configurar/" + id}><Ico name={icon} />{label}</a>)}

@@ -29,7 +29,7 @@ export function ExpensePad({ onDone }) {
 
   async function save() {
     if (!(value > 0)) return toast("Escreve o valor.");
-    if (!category) return toast("Cria primeiro as categorias do orçamento em Finanças.");
+    if (!category) return toast("Cria primeiro as categorias do orçamento no Dinheiro.");
     const data = { type: "out", date, month: date.slice(0, 7), category, amount: round2(value), note: parsedNote.note.trim() };
     if (shared && split > 1) { data.totalAmount = data.amount; data.splitBy = split; data.amount = round2(data.amount / split) }
     const debt = (d.debts || []).find(x => !x.closed && x.category === category);

@@ -21,7 +21,10 @@ const firebaseApp = initializeApp(firebaseConfig);
 // Empty optional fields (undefined) are dropped instead of failing the whole write.
 const firestore = initializeFirestore(firebaseApp, {
   localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
-  ignoreUndefinedProperties: true
+  ignoreUndefinedProperties: true,
+  // The Android WebView can hold Firestore's streaming connection open without data ever
+  // arriving; long polling is slower to start but always gets through.
+  ...(isNative() ? { experimentalForceLongPolling: true } : {})
 });
 // In the Android app the web sign-in popup is blocked by Google, so the session is kept in
 // IndexedDB and Google sign-in goes through the phone's own account picker (see googleSignIn).

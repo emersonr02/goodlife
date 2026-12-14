@@ -1,3 +1,4 @@
+import { Loading } from "../../ui/Loading.jsx";
 // Guided setup: one question per screen, grouped in sections, ending with a summary that
 // saves everything at once. Runs whole (first time) or by section (from Ajustes or Hoje).
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -58,7 +59,7 @@ const clean = o => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => 
 export function SetupFlow(props) {
   const d = useData();
   if (!d.loaded || d.config === undefined || d.ready === false) {
-    return <div className="flow"><div /><div className="flow-scroll"><div className="flow-body"><p className="muted" style={{ paddingTop: 40, textAlign: "center" }}>A carregar os teus dados…</p></div></div><div /></div>;
+    return <div className="flow"><div /><div className="flow-scroll"><div className="flow-body"><Loading className="muted" style={{ paddingTop: 40, textAlign: "center" }} /></div></div><div /></div>;
   }
   return <Flow {...props} />;
 }

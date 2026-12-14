@@ -32,7 +32,7 @@ export function DataProvider({ db, user, children }) {
     config: undefined, routine: undefined,
     tx: [], weights: [], sleep: [], workouts: [], media: [], wishlist: [], reviews: [],
     tasks: [], debts: [], foodLog: [], foods: [], goals: [], water: [], events: [], closures: [], steps: [], subjects: [], studyItems: [], cards: [], langSessions: [],
-    loaded: false, offline: false, ready: false
+    loaded: false, offline: false, ready: false, loadError: ""
   });
 
   useEffect(() => {
@@ -44,6 +44,7 @@ export function DataProvider({ db, user, children }) {
     const hear = key => { heard.add(key); return heard.size >= KEYS.length };
     const put = (key, value) => { const all = hear(key); setState(s => ({ ...s, [key]: value, ready: s.ready || all })) };
     const failed = key => e => {
+      setState(s => ({ ...s, loadError: (e && (e.code || e.message)) || "erro" }));
       if (e && e.code === "revoked") toast("A sessão terminou. Entra de novo.");
       const all = hear(key);
       if (all) setState(s => (s.ready ? s : { ...s, ready: true }));
@@ -102,6 +103,8 @@ export function DataProvider({ db, user, children }) {
       return Promise.race([done, new Promise(r => setTimeout(() => r(true), 900))]);
     }
     return {
+      // Opens the app with what is already saved on this device when the server is slow to answer.
+      useSaved: () => setState(st => ({ ...st, loaded: true, ready: true, config: st.config === undefined ? null : st.config })),
       db, user,
       save: (path, data) => fire(() => db.doc(path).set(data)),
       patch: (path, data) => fire(() => db.doc(path).update(data)),

@@ -11,6 +11,7 @@ import { Nutrition } from "./views/Nutrition.jsx";
 import { Study } from "./views/Study.jsx";
 import { Report } from "./views/Report.jsx";
 import { Languages } from "./views/Languages.jsx";
+import { Loading } from "./ui/Loading.jsx";
 import { Tasks } from "./views/Tasks.jsx";
 import { Library } from "./views/Library.jsx";
 import { Goals } from "./views/Goals.jsx";
@@ -189,7 +190,7 @@ function Shell({ onSignOut, account }) {
           ))}
         </nav>
         <main>
-          {!data.loaded && data.config === undefined ? <p className="empty">A carregar os teus dados…</p>
+          {!data.loaded && data.config === undefined ? <Loading />
             : <Screen onQuick={setQuick} onSignOut={onSignOut} account={account} />}
         </main>
       </div>

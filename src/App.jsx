@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import BrandMark from "./ui/BrandMark.jsx";
 import { DataProvider, useData } from "./data/DataContext.jsx";
 import { QuickAdd } from "./views/QuickAdd.jsx";
 import { Welcome } from "./views/Setup.jsx";
@@ -178,7 +179,7 @@ function Shell({ onSignOut, account }) {
     <div className="shell">
       <header className="top">
         <div className="top-inner">
-          <a className="brand" href="#hoje"><img src={import.meta.env.BASE_URL + "icon-192.png"} alt="" width="28" height="28" />GoodLife</a>
+          <a className="brand" href="#hoje"><BrandMark />avida</a>
           {data.offline && data.loaded && <span className="pill warn" title="Os registos ficam guardados e sincronizam quando voltar a rede">Sem rede</span>}
           <a className="top-btn mobile-only top-more" href="#mais"><Ico name="menu" /><span>Mais</span></a>
         </div>

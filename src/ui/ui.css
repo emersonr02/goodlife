@@ -26,8 +26,8 @@
 .step-val{display:flex;align-items:baseline;justify-content:center;gap:8px;min-width:0}
 .step-val input{border:0;background:transparent;text-align:center;color:var(--ink);font-size:48px;padding:0;min-width:1ch;max-width:100%;outline:none}
 .step-val input:focus{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:8px;text-decoration-color:var(--line-2)}
-.stepper.small .step-val input{font-size:22px;font-stretch:112%;font-weight:750}
-.step-val .unit{font-size:18px;font-weight:650;color:var(--muted);font-stretch:110%}
+.stepper.small .step-val input{font-size:22px;font-family:var(--font-display);font-weight:750}
+.step-val .unit{font-size:18px;font-weight:650;color:var(--muted);font-family:var(--font-display)}
 .stepper.small .step-val .unit{font-size:14px}
 
 /* ----- choice cards ----- */
@@ -129,7 +129,7 @@
 
 /* ----- numpad ----- */
 .numpad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.np-key{height:58px;border:0;border-radius:16px;background:var(--panel-2);font-size:24px;font-weight:700;font-stretch:112%;color:var(--ink);display:grid;place-items:center;touch-action:manipulation}
+.np-key{height:58px;border:0;border-radius:16px;background:var(--panel-2);font-size:24px;font-weight:700;font-family:var(--font-display);color:var(--ink);display:grid;place-items:center;touch-action:manipulation}
 .np-key:hover{background:var(--panel-3)}
 .np-key:active{transform:scale(.96)}
 
@@ -150,7 +150,7 @@
 .today{display:grid;gap:18px}
 .today-head{display:grid;gap:14px;padding-top:6px}
 .th-date{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.th-date h1{font-size:40px;font-stretch:122%;font-weight:820;letter-spacing:-.025em;line-height:.95}
+.th-date h1{font-size:34px;font-family:var(--font-display);font-weight:820;letter-spacing:-.025em;line-height:.95}
 .th-date .wd{font-size:16px;color:var(--muted);font-weight:600;display:block;margin-bottom:6px}
 .th-focus{font-size:15px;color:var(--ink-2);max-width:60ch}
 .th-focus b{color:var(--ink)}
@@ -158,16 +158,16 @@
 .now-line{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}
 .now-what{display:grid;gap:2px;min-width:0}
 .now-what .lbl{font-size:13.5px;color:var(--muted);font-weight:600}
-.now-what .what{font-size:21px;font-weight:760;font-stretch:110%;line-height:1.2;overflow-wrap:anywhere}
+.now-what .what{font-size:21px;font-weight:760;font-family:var(--font-display);line-height:1.2;overflow-wrap:anywhere}
 .now-when{text-align:right;display:grid;gap:2px}
-.now-when .left{font-size:21px;font-weight:800;font-stretch:120%;line-height:1}
+.now-when .left{font-size:21px;font-weight:800;font-family:var(--font-display);line-height:1}
 .now-when .until{font-size:13px;color:var(--muted);font-weight:600}
 .now-next{font-size:14.5px;color:var(--ink-2)}
 .now-next b{font-weight:650;color:var(--ink)}
 .blockbar{height:4px;border-radius:4px;background:var(--panel-2);overflow:hidden}
 .blockbar span{display:block;height:100%;background:var(--ink);border-radius:4px}
 .today-cols{display:grid;gap:18px}
-@media (min-width:900px){.today-cols{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}.th-date h1{font-size:48px}}
+@media (min-width:900px){.today-cols{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}.th-date h1{font-size:42px}}
 .sec-title{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:2px 2px -6px}
 .sec-title h2{font-size:17px}
 .sec-title a,.sec-title button{font-size:14px;font-weight:650;color:var(--ink-2)}
@@ -189,7 +189,7 @@
 .workout-card{background:var(--train-deep);color:#fff;border-radius:var(--r-lg);padding:16px;display:grid;gap:12px;position:relative;overflow:hidden}
 .workout-card::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.07) 0 1px,transparent 1px 5px)}
 .workout-card .wc-top{display:flex;justify-content:space-between;gap:10px;align-items:start}
-.workout-card .wc-name{font-size:24px;font-weight:800;font-stretch:118%;line-height:1.05}
+.workout-card .wc-name{font-size:24px;font-weight:800;font-family:var(--font-display);line-height:1.05}
 .workout-card .wc-sub{font-size:14px;opacity:.9}
 .workout-card .wc-ex{font-size:14px;opacity:.92;line-height:1.45}
 .workout-card .btn{background:#fff;color:#0a3d2b;border-color:#fff;position:relative;z-index:1}
@@ -214,7 +214,7 @@
 .amount-display{display:grid;justify-items:center;gap:4px;padding:6px 0 4px}
 .amount-display .big{font-size:54px}
 .amount-display .big.empty{color:var(--line-2)}
-.amount-display .cur{font-size:26px;font-weight:700;color:var(--muted);font-stretch:110%;margin-left:6px}
+.amount-display .cur{font-size:26px;font-weight:700;color:var(--muted);font-family:var(--font-display);margin-left:6px}
 .cat-chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none;margin:0 -2px}
 .cat-chips::-webkit-scrollbar{display:none}
 .cat-chips button{flex:none;border:0;border-radius:99px;padding:9px 14px;font-weight:650;font-size:14.5px;background:var(--panel-2);color:var(--ink);white-space:nowrap}
@@ -254,7 +254,7 @@
 .agenda{background:var(--panel);border-radius:var(--r-lg);padding:6px 16px}
 .ag-row{display:grid;grid-template-columns:96px 1fr auto;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
 .ag-row:last-child{border-bottom:0}
-.ag-row .t{font-weight:750;font-stretch:108%;font-size:14.5px}
+.ag-row .t{font-weight:750;font-family:var(--font-display);font-size:14.5px}
 .ag-row .t span{display:block;font-weight:550;font-stretch:100%;font-size:12.5px;color:var(--muted)}
 .ag-row .ttl{font-weight:650;min-width:0;overflow-wrap:anywhere}
 .ag-row .ttl span{display:block;font-size:13px;font-weight:500;color:var(--muted)}
@@ -308,3 +308,20 @@
 .ds-legend .k-rest::before{background:var(--sleep)}
 .ds-legend .k-free::before{background:var(--food);opacity:.55}
 .ds-legend .now::before{width:3px;height:12px;border-radius:2px;background:var(--alert)}
+
+/* ---------- Avida: the hero band on Hoje ---------- */
+.today-hero{
+  --ink:#fff1e8; --ink-2:#e6d2dc; --muted:#cbb5d3; --line:#4a2f5e; --line-2:#5e4174;
+  --panel:#36204a; --panel-2:#44295a; --panel-3:#523269;
+  --train:#3dd68f; --food:#ff7a4f; --money:#ffc53d; --sleep:#a68bff;
+  --train-soft:#1f4a3a; --food-soft:#55261c; --money-soft:#4f3b12; --sleep-soft:#3a2a66;
+  --on-ink:#2a1238; --focus:#ffc53d;
+  background:#2a1238;color:var(--ink);border-radius:0 0 var(--r-xl) var(--r-xl);
+  margin:-8px calc(-1 * var(--pad, 16px)) 0;padding:18px var(--pad, 16px) 18px;
+  display:grid;gap:16px;position:relative;overflow:hidden;isolation:isolate
+}
+.today-hero::before{content:"";position:absolute;right:-120px;top:-150px;width:240px;height:240px;border-radius:50%;background:#ff6a3d;opacity:.9;z-index:-1}
+.today-hero::after{content:"";position:absolute;right:-70px;top:-100px;width:140px;height:140px;border-radius:50%;background:#ffc53d;z-index:-1}
+.today-hero .th-date .wd{color:var(--muted)}
+.today-hero .dayrings{background:transparent;padding:0}
+@media (min-width:900px){.today-hero{margin:0;border-radius:var(--r-xl);padding:24px 28px}}

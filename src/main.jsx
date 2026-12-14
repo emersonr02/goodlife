@@ -1,4 +1,5 @@
-import "@fontsource-variable/archivo/wdth.css";
+import "@fontsource-variable/figtree";
+import "@fontsource-variable/unbounded";
 import "./styles.css";
 import "./ui/ui.css";
 import { createRoot } from "react-dom/client";
@@ -71,8 +72,8 @@ function Login() {
     <section className="login">
       <div className="login-card">
         <img src={ICON} alt="" width="64" height="64" />
-        <h1>GoodLife</h1>
-        <p className="muted">Rotina, finanças, saúde e alimentação num só sítio.</p>
+        <h1 className="wordmark">avida</h1>
+        <p className="muted">A vida, com vontade. Rotina, dinheiro, comida e treino num só sítio.</p>
         {mode === "google" ? (
           <>
             <button className="btn primary" type="button" disabled={busy} onClick={() => run(googleSignIn)}>Entrar com Google</button>

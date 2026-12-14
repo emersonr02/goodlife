@@ -199,7 +199,7 @@ export function Agenda() {
 
       <section className="card ag-cals">
         <h2>Calendários</h2>
-        <p className="muted">A GoodLife junta os teus compromissos à rotina para avisar quando um choca com o treino e encontrar espaço para as tarefas.</p>
+        <p className="muted">A Avida junta os teus compromissos à rotina para avisar quando um choca com o treino e encontrar espaço para as tarefas.</p>
         <CalendarLinks onBusy={setBusy} />
         {sources.length > 0 && (
           <ul className="src-list">
@@ -217,7 +217,7 @@ export function Agenda() {
             <Ico name="upload" size={18} /> Importar ficheiro .ics
             <input ref={fileRef} type="file" accept=".ics,text/calendar" className="sr-only" onChange={e => importFile(e.target.files && e.target.files[0])} />
           </label>
-          <button type="button" className="btn soft" onClick={exportIcs}><Ico name="download" size={18} /> Levar a GoodLife para o calendário</button>
+          <button type="button" className="btn soft" onClick={exportIcs}><Ico name="download" size={18} /> Levar a Avida para o calendário</button>
         </div>
         <p className="muted small">O ficheiro exportado tem a rotina, os pagamentos fixos e as tarefas com data. Abre-o no Google Calendar, Outlook ou Calendário do iPhone.</p>
         {busy && <p className="ag-busy" role="status">{busy}</p>}

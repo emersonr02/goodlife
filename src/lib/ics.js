@@ -121,7 +121,7 @@ const DAYSETS = { weekday: [1, 2, 3, 4, 5], saturday: [6], sunday: [0] };
  * repeat monthly on their day, tasks with a date appear on that day (with a time when they have one).
  */
 export function buildICS({ routine, config = {}, tasks = [], events = [] }, { from = todayKey(), stamp = new Date(), include = { routine: true, payments: true, tasks: true, events: true } } = {}) {
-  const out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//GoodLife//PT", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:GoodLife", "X-WR-TIMEZONE:Europe/Lisbon",
+  const out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Avida//PT", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:Avida", "X-WR-TIMEZONE:Europe/Lisbon",
     "BEGIN:VTIMEZONE", "TZID:Europe/Lisbon",
     "BEGIN:DAYLIGHT", "TZOFFSETFROM:+0000", "TZOFFSETTO:+0100", "TZNAME:WEST", "DTSTART:19700329T010000", "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU", "END:DAYLIGHT",
     "BEGIN:STANDARD", "TZOFFSETFROM:+0100", "TZOFFSETTO:+0000", "TZNAME:WET", "DTSTART:19701025T020000", "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU", "END:STANDARD",

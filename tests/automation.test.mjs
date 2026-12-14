@@ -487,7 +487,7 @@ test("report: last cycle against the one before", () => {
   assert.ok(r.highlights.some(x => x.startsWith("2 treinos, mais 1")));
   assert.ok(r.highlights.some(x => x.includes("-0,8 kg")));
   assert.equal(r.now.budget.find(b => b.cat === "Renda"), undefined);
-  assert.match(reportText(r), /^GoodLife, relatório de fevereiro 2027/);
+  assert.match(reportText(r), /^Avida, relatório de fevereiro 2027/);
 });
 
 // ---------------- languages ----------------

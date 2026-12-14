@@ -292,7 +292,7 @@ export function Languages() {
               </li>
             ))}
           </ul>
-        ) : <Empty>{cards.length ? "Nada encontrado." : "Junta palavras e expressões que encontras. A app diz-te quando rever cada uma: as que sabes voltam cada vez mais tarde, as que falhas voltam amanhã. Também podes escrever \"kitchen = cozinha\" no Registar ou partilhar texto de outra app para o GoodLife."}</Empty>}
+        ) : <Empty>{cards.length ? "Nada encontrado." : "Junta palavras e expressões que encontras. A app diz-te quando rever cada uma: as que sabes voltam cada vez mais tarde, as que falhas voltam amanhã. Também podes escrever \"kitchen = cozinha\" no Registar ou partilhar texto de outra app para a Avida."}</Empty>}
       </Card>
 
       <Card title="Tempo de estudo" aside={<button className="btn small" onClick={() => setSheet({ type: "session" })}><Ico name="plus" /> Registar</button>}>

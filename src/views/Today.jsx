@@ -358,6 +358,7 @@ export function Today({ onQuick, account }) {
 
   return (
     <div className="today">
+      <section className="today-hero">
       <div className="today-head">
         <div className="th-date">
           <div>
@@ -367,10 +368,12 @@ export function Today({ onQuick, account }) {
         </div>
         {lastReview && lastReview.focus && <p className="th-focus">Foco da semana: <b>{lastReview.focus}</b></p>}
       </div>
+      <DayRings rings={rings} onPick={pickRing} />
+      </section>
 
       {!cfg.setupVersion && !setupLater && (
         <div className="setup-invite">
-          <h2>{cfg.profile ? "Configura a GoodLife à tua medida" : "Falta o teu perfil"}</h2>
+          <h2>{cfg.profile ? "Configura a Avida à tua medida" : "Falta o teu perfil"}</h2>
           <p>{cfg.profile ? "Umas perguntas rápidas sobre o corpo, o treino, o dinheiro e a rotina. O que já tens fica pré-preenchido." : "Sem ele a app não calcula as calorias nem a proteína de cada dia. São 4 perguntas; o resto pode ficar para depois."}</p>
           <div className="inline-form">
             <a className="btn" href={cfg.profile ? "#configurar" : "#configurar/tu,corpo,comida"}>{cfg.profile ? "Começar" : "Responder agora"}</a>
@@ -382,7 +385,6 @@ export function Today({ onQuick, account }) {
       {resume && <a className="resume" href="#treinar"><span><Ico name="training" size={20} /> Treino a decorrer</span><span>Continuar</span></a>}
 
       <NowCard routine={d.routine} now={now} marks={marks} />
-      <DayRings rings={rings} onPick={pickRing} />
 
       <div className="today-cols">
         <div className="today" style={{ gap: 14 }}>

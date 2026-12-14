@@ -17,7 +17,7 @@ export function Welcome({ onStart, account, onSignOut }) {
       const n = await importAll(d.db, file, (k, total) => setProgress("A importar " + k + " de " + total + "…"));
       toast(n + " registos importados.");
     } catch (e) {
-      toast(e && e.message === "invalid" ? "Esse ficheiro não é uma cópia da GoodLife." : "A importação parou a meio. Tenta de novo.");
+      toast(e && e.message === "invalid" ? "Esse ficheiro não é uma cópia da Avida." : "A importação parou a meio. Tenta de novo.");
     }
     setProgress(null);
   }
@@ -25,7 +25,7 @@ export function Welcome({ onStart, account, onSignOut }) {
     <section className="welcome">
       <div className="layers" aria-hidden="true"><span /><span /><span /><span /></div>
       <h1>A tua vida, um dia de cada vez.</h1>
-      <p>Responde a umas perguntas sobre ti, o teu corpo, o treino, o dinheiro e a rotina. A GoodLife calcula o resto: metas de comida, plano de treino, orçamento e o teu dia hora a hora.</p>
+      <p>Responde a umas perguntas sobre ti, o teu corpo, o treino, o dinheiro e a rotina. A Avida calcula o resto: metas de comida, plano de treino, orçamento e o teu dia hora a hora.</p>
       {progress ? <p className="muted">{progress} Não feches a app.</p> : (
         <>
           {!(account && account.testMode) && <MoveTestData big />}

@@ -53,7 +53,7 @@ function FeedRow() {
   const toast = useToast();
   const token = d.config && d.config.feedToken;
   const can = !!(d.db && d.db.feed);
-  const status = !can ? "Disponível quando usas a GoodLife com conta (não no modo de teste)" : !feedConfigured() ? "Precisa de uma configuração única (vê o guia em Ajustes)" : token ? "Ativo: o calendário atualiza-o sozinho, de poucas em poucas horas" : "Para o Google Calendar, Outlook ou iPhone verem a GoodLife sempre atualizada";
+  const status = !can ? "Disponível quando usas a Avida com conta (não no modo de teste)" : !feedConfigured() ? "Precisa de uma configuração única (vê o guia em Ajustes)" : token ? "Ativo: o calendário atualiza-o sozinho, de poucas em poucas horas" : "Para o Google Calendar, Outlook ou iPhone verem a Avida sempre atualizada";
   async function on() {
     const t = newToken();
     if (!(await d.patch("config/main", { feedToken: t }))) return;
@@ -105,7 +105,7 @@ export function CalendarLinks({ onBusy }) {
     const r = await publishPlan(d);
     setDevicePrefs({ publish: true });
     setPrefs(devicePrefs());
-    toast((r.calendar.created ? "Criei o calendário GoodLife no telemóvel. " : "") + r.created + " eventos novos, " + r.removed + " removidos.");
+    toast((r.calendar.created ? "Criei o calendário Avida no telemóvel. " : "") + r.created + " eventos novos, " + r.removed + " removidos.");
   });
   const google = () => run("A ler o Google Calendar…", async () => toast(result("Google", await syncGoogle(d, true))));
   const outlook = () => run("A ler o Outlook…", async () => toast(result("Outlook", await syncOutlook(d, true))));
@@ -134,9 +134,9 @@ export function CalendarLinks({ onBusy }) {
         </Row>
       )}
       {native && (
-        <Row icon="addEvent" name="Pôr a GoodLife no calendário" status={prefs.publish ? "Treinos, pagamentos e compromissos dos próximos 14 dias, atualizados sozinhos" : "Os treinos e os pagamentos aparecem no teu calendário, num calendário GoodLife"}>
+        <Row icon="addEvent" name="Pôr a Avida no calendário" status={prefs.publish ? "Treinos, pagamentos e compromissos dos próximos 14 dias, atualizados sozinhos" : "Os treinos e os pagamentos aparecem no teu calendário, num calendário Avida"}>
           <button type="button" className="btn small" onClick={publish}>{prefs.publish ? "Atualizar" : "Ativar"}</button>
-          {prefs.publish && <button type="button" className="btn ghost small" onClick={() => { setDevicePrefs({ publish: false }); setPrefs(devicePrefs()); toast("Deixa de atualizar. Os eventos já criados ficam no calendário GoodLife.") }}>Parar</button>}
+          {prefs.publish && <button type="button" className="btn ghost small" onClick={() => { setDevicePrefs({ publish: false }); setPrefs(devicePrefs()); toast("Deixa de atualizar. Os eventos já criados ficam no calendário Avida.") }}>Parar</button>}
         </Row>
       )}
       <FeedRow />

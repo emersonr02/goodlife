@@ -19,7 +19,7 @@ export const NOTIFICATION_KINDS = [
   ["tasks", "Tarefas com data, às 9h do dia (ou 15 min antes da hora marcada)"],
   ["brief", "Resumo do dia ao acordar (treino, compromissos, pagamentos)"],
   ["closeDay", "Fechar o dia, à noite (confirmar treino, gastos e comida)"],
-  ["events", "Compromissos marcados na GoodLife, 15 min antes"],
+  ["events", "Compromissos marcados na Avida, 15 min antes"],
   ["meals", "Às 14h e às 20h30 se ainda não registaste a refeição"],
   ["bedtime", "Meia hora antes da hora de deitar"],
   ["workout", "Nos dias de treino, 15 minutos antes do ginásio"],

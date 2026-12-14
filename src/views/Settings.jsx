@@ -104,7 +104,7 @@ function Watch() {
   const [busy, setBusy] = useState("");
   if (!healthSupported()) return (
     <Card title="Relógio">
-      <p className="muted small" style={{ margin: 0 }}>Na app Android, a GoodLife lê do Health Connect o sono, os passos e o peso que o relógio já mede (Zepp, Samsung Health, Google Fit).</p>
+      <p className="muted small" style={{ margin: 0 }}>Na app Android, a Avida lê do Health Connect o sono, os passos e o peso que o relógio já mede (Zepp, Samsung Health, Google Fit).</p>
     </Card>
   );
   async function connect() {
@@ -112,7 +112,7 @@ function Watch() {
     try {
       const av = await healthAvailability();
       if (av !== "Available") { toast(av === "NotInstalled" ? "Instala ou atualiza o Health Connect na Play Store e volta a tentar." : "Este telemóvel não suporta o Health Connect."); setBusy(""); return }
-      if (!p.on && !(await askHealthAccess())) { toast("Sem permissão. Podes dá-la em Health Connect, Permissões de apps, GoodLife."); setBusy(""); return }
+      if (!p.on && !(await askHealthAccess())) { toast("Sem permissão. Podes dá-la em Health Connect, Permissões de apps, Avida."); setBusy(""); return }
       setHealthPrefs({ on: true });
       setBusy("A ler o relógio…");
       const r = await syncHealth(d);
@@ -151,11 +151,11 @@ function BankNotifications() {
   if (!st.supported) return null;
   return (
     <Card title="Gastos das notificações do banco" aside={st.enabled ? "ligado" : "desligado"}>
-      <p className="muted small" style={{ margin: 0 }}>Quando o banco, o MB WAY ou o Revolut avisam de um pagamento, a GoodLife propõe o gasto no Hoje, já com a categoria. Só ficam guardadas neste telemóvel as notificações com um valor em euros, e nada é registado sem o teu toque.</p>
+      <p className="muted small" style={{ margin: 0 }}>Quando o banco, o MB WAY ou o Revolut avisam de um pagamento, a Avida propõe o gasto no Hoje, já com a categoria. Só ficam guardadas neste telemóvel as notificações com um valor em euros, e nada é registado sem o teu toque.</p>
       <div className="inline-form">
         <button className="btn primary" onClick={openBankSettings}>{st.enabled ? "Gerir acesso" : "Dar acesso às notificações"}</button>
       </div>
-      {!st.enabled && <p className="muted small" style={{ margin: 0 }}>No ecrã que abre, ativa a GoodLife e confirma. Volta aqui depois.</p>}
+      {!st.enabled && <p className="muted small" style={{ margin: 0 }}>No ecrã que abre, ativa a Avida e confirma. Volta aqui depois.</p>}
     </Card>
   );
 }
@@ -206,17 +206,17 @@ function Calendars() {
       <div><a className="btn" href="#agenda">Abrir a Agenda</a></div>
       <details className="guide">
         <summary>No telemóvel Android</summary>
-        <p>Para a GoodLife pôr os treinos e os pagamentos no teu Google Calendar (e não só no telemóvel), cria primeiro em calendar.google.com um calendário chamado GoodLife; depois, na Agenda, toca em Ativar em "Pôr a GoodLife no calendário". Sem ele, a app cria um calendário só no telemóvel.</p>
+        <p>Para a Avida pôr os treinos e os pagamentos no teu Google Calendar (e não só no telemóvel), cria primeiro em calendar.google.com um calendário chamado Avida; depois, na Agenda, toca em Ativar em "Pôr a Avida no calendário". Sem ele, a app cria um calendário só no telemóvel.</p>
         <p>Na Agenda, toca em Ligar no Calendário do telemóvel e aceita a permissão. Entram todos os calendários que já vês no telemóvel: Google, Samsung e Outlook. Para o Outlook aparecer, na app Outlook abre Definições, toca na tua conta e ativa Sincronizar calendários.</p>
       </details>
       <details className="guide">
         <summary>Google Calendar no computador (configuração única)</summary>
         <ol>
-          <li>Abre console.cloud.google.com com a mesma conta do Firebase e escolhe o projeto da GoodLife.</li>
+          <li>Abre console.cloud.google.com com a mesma conta do Firebase e escolhe o projeto da Avida.</li>
           <li>Em APIs e serviços, Biblioteca, procura Google Calendar API e toca em Ativar.</li>
           <li>Em Google Auth Platform, Público-alvo, confirma Externo e Em produção (em teste, o acesso caduca ao fim de 7 dias).</li>
           <li>Em Acesso a dados, adiciona os âmbitos calendar.calendarlist.readonly e calendar.events.readonly. Ignora o pedido de verificação.</li>
-          <li>Entra na GoodLife com a conta Google e, na Agenda, toca em Ligar no Google Calendar. Se aparecer "A Google não validou esta app", toca em Avançadas e continua.</li>
+          <li>Entra na Avida com a conta Google e, na Agenda, toca em Ligar no Google Calendar. Se aparecer "A Google não validou esta app", toca em Avançadas e continua.</li>
         </ol>
       </details>
       <details className="guide">
@@ -409,7 +409,7 @@ export function Settings({ onSignOut, account }) {
               const f = e.target.files[0]; if (!f) return;
               setBusy("A importar…");
               try { const n = await importAll(d.db, f, (k, t) => setBusy("A importar " + k + " de " + t + "…")); toast(n + " registos importados.") }
-              catch (err) { toast(err && err.message === "invalid" ? "Esse ficheiro não é uma cópia da GoodLife." : "A importação parou a meio.") }
+              catch (err) { toast(err && err.message === "invalid" ? "Esse ficheiro não é uma cópia da Avida." : "A importação parou a meio.") }
               setBusy(""); e.target.value = "";
             }} /></label>
             <div className="inline-form">

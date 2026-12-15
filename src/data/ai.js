@@ -2,7 +2,7 @@
 // the app only sends the signed-in user's Firebase ID token. Set VITE_AI_URL at build time.
 import { getAuth } from "firebase/auth";
 
-const BASE = (import.meta.env.VITE_AI_URL || "").replace(/\/$/, "");
+const BASE = ((import.meta.env && import.meta.env.VITE_AI_URL) || "").replace(/\/$/, "");
 export const aiConfigured = () => !!BASE;
 
 export class AiError extends Error {
@@ -24,7 +24,7 @@ export const aiErrorText = e => (({
   "old-bridge": "A ponte tem uma versão antiga do código. Cola de novo o worker/ai.js na Cloudflare."
 })[e && e.code] || "A IA não respondeu. Tenta de novo.") + (e && e.info && e.info.detail ? " (" + e.info.detail + ")" : e && e.code === "not-allowed" && e.info && e.info.uid ? " O id que chegou foi " + e.info.uid + "." : "");
 
-async function call(body) {
+export async function call(body, path = "/ai") {
   if (!BASE) throw new AiError("not-configured");
   let user = null;
   try { user = getAuth().currentUser } catch (_) { user = null }
@@ -32,7 +32,7 @@ async function call(body) {
   const token = await user.getIdToken();
   let r;
   try {
-    r = await fetch(BASE + "/ai", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify(body) });
+    r = await fetch(BASE + path, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify(body) });
   } catch (_) { throw new AiError(navigator.onLine === false ? "offline" : "cors") }
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !j.ok) throw new AiError(j.error || (r.status === 404 ? "old-bridge" : "gemini"), { detail: j.detail ? "Gemini " + (j.status || "") + ": " + j.detail : r.ok ? "" : "erro " + r.status, uid: j.uid });

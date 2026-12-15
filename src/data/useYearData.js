@@ -7,7 +7,7 @@ import { shiftDay, todayKey } from "../lib/dates.js";
 
 const daysAgoKey = n => shiftDay(todayKey(), -n);
 
-const WINDOWED = [["tx", "transactions", 330], ["sleep", "sleep", 400], ["foodLog", "foodLog", 120], ["langSessions", "langSessions", 400], ["habitLogs", "habitLogs", 400], ["journal", "journal", 400], ["screen", "screen", 400]];
+const WINDOWED = [["tx", "transactions", 330], ["sleep", "sleep", 400], ["foodLog", "foodLog", 120], ["langSessions", "langSessions", 400], ["habitLogs", "habitLogs", 400], ["journal", "journal", 400], ["screen", "screen", 400], ["games", "games", 400]];
 
 export function useYearData(year) {
   const d = useData();
@@ -27,7 +27,7 @@ export function useYearData(year) {
   }, [year, d.db]);
   const pick = key => (extra[key] || d[key] || []);
   return {
-    tx: pick("tx"), sleep: pick("sleep"), foodLog: pick("foodLog"), langSessions: pick("langSessions"), habitLogs: pick("habitLogs"), journal: pick("journal"), screen: pick("screen"),
+    tx: pick("tx"), sleep: pick("sleep"), foodLog: pick("foodLog"), langSessions: pick("langSessions"), habitLogs: pick("habitLogs"), journal: pick("journal"), screen: pick("screen"), games: pick("games"),
     workouts: d.workouts, weights: d.weights, media: d.media, deadlines: d.deadlines, habits: d.habits, projects: d.projects, studyItems: d.studyItems, people: d.people,
     loading: WINDOWED.some(([key, , days]) => from < daysAgoKey(days) && !extra[key])
   };

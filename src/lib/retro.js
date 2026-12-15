@@ -2,6 +2,7 @@
 import { MONTHS } from "./dates.js";
 import { sums } from "./finance.js";
 import { screenSummary } from "./screenSync.js";
+import { playedBetween } from "./games.js";
 
 const inYear = (y, k) => String(k || "").slice(0, 4) === String(y);
 const avg = xs => (xs.length ? xs.reduce((a, x) => a + x, 0) / xs.length : null);
@@ -94,6 +95,11 @@ export function yearRetro(data, year) {
 
   // screen time
   out.screen = screenSummary((data.screen || []).filter(x => inYear(y, x.date)));
+
+  // games (Steam needs a snapshot before the year starts to count January)
+  const played = playedBetween(data.games || [], y + "-01-01", y + "-12-31");
+  const lolY = (data.games || []).filter(g => g.kind === "lol" && inYear(y, g.date));
+  out.games = played.length ? { minutes: played.reduce((a, g) => a + g.minutes, 0), per: played.slice(0, 5), lol: lolY.length ? { matches: lolY.length, wins: lolY.filter(m => m.win).length } : null } : null;
 
   out.empty = !Object.values(out).some(Boolean);
   return out;

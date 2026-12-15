@@ -5,7 +5,7 @@
 // previous one. A new APK is only needed for native changes (permissions, plugins).
 import { Capacitor } from "@capacitor/core";
 
-export const APP_VERSION = import.meta.env.VITE_APP_VERSION || "dev";
+export const APP_VERSION = (import.meta.env && import.meta.env.VITE_APP_VERSION) || "dev";
 const BASE = "https://goodlife-49327.web.app/update/";
 
 // Await the module, never the plugin proxy (it answers "then" and the promise never settles).

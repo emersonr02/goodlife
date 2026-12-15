@@ -3,6 +3,7 @@ import BrandMark from "./ui/BrandMark.jsx";
 import { Deadlines } from "./views/Deadlines.jsx";
 import { Life } from "./views/Life.jsx";
 import { ScreenTime } from "./views/ScreenTime.jsx";
+import { Games } from "./views/Games.jsx";
 import { guardAvailable, guardStatus, pushRules, usageDays } from "./native/screenGuard.js";
 import { saveScreenDays } from "./lib/screenSync.js";
 import { DataProvider, useData } from "./data/DataContext.jsx";
@@ -56,6 +57,7 @@ export const SCREENS = [
   { id: "prazos", label: "Prazos", icon: "deadline", group: "Planear", C: Deadlines },
   { id: "vida", label: "Vida", icon: "habits", group: "Planear", C: Life },
   { id: "tela", label: "Tempo de tela", icon: "phone", group: "Planear", C: ScreenTime },
+  { id: "jogos", label: "Jogos", icon: "games", group: "Planear", C: Games },
   { id: "estudos", label: "Estudos", icon: "study", group: "Aprender", C: Study },
   { id: "idiomas", label: "Idiomas", icon: "language", group: "Aprender", C: Languages },
   { id: "biblioteca", label: "Biblioteca", icon: "library", group: "Aprender", C: Library },

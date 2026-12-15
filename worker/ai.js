@@ -1,4 +1,5 @@
-// Cloudflare Worker (free plan): the bridge between Avida and the Gemini API.
+// Cloudflare Worker (free plan): the bridge between Avida and the Gemini API, and the game stats
+// (Steam and League of Legends), so their keys never reach the app.
 // The Gemini key lives only here, as a secret (never in the app, never in the repository).
 // Every request must carry the Firebase ID token of an allowed account; anything else is refused.
 //
@@ -11,7 +12,7 @@
 //   MODEL           optional, tried before the list below
 //   APP_ORIGINS     optional, comma-separated origins for CORS (default: the app's sites)
 const PROJECT = "goodlife-49327";
-const VERSION = "2026-12-15b";
+const VERSION = "2026-12-15c";
 // Tried in order until one answers: the MODEL variable first, then aliases that Google keeps
 // pointing at a current model (so a retired model name never breaks the app).
 const MODELS = ["gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-2.5-flash"];
@@ -93,6 +94,52 @@ function prompt(body) {
   ].join("\n");
 }
 
+/* ---------- games: Steam playtime and League of Legends matches ---------- */
+// Secrets: STEAM_API_KEY, STEAM_ID; RIOT_API_KEY, RIOT_ID ("Name#TAG"), RIOT_REGION (europe, americas, asia, sea)
+async function steam(env) {
+  if (!env.STEAM_API_KEY || !env.STEAM_ID) return { configured: false };
+  const u = "https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?include_appinfo=1&include_played_free_games=1&format=json&key=" + encodeURIComponent(env.STEAM_API_KEY) + "&steamid=" + encodeURIComponent(env.STEAM_ID);
+  const r = await fetch(u);
+  if (!r.ok) return { configured: true, error: r.status === 403 || r.status === 401 ? "steam-key" : "steam-" + r.status };
+  const j = await r.json();
+  const games = ((j.response && j.response.games) || []).filter(g => g.playtime_forever > 0)
+    .map(g => ({ appid: g.appid, name: g.name, forever: g.playtime_forever, twoWeeks: g.playtime_2weeks || 0 }));
+  if (!games.length && !(j.response && j.response.game_count)) return { configured: true, error: "steam-private", games: [] };
+  return { configured: true, games };
+}
+
+async function lol(env, body) {
+  if (!env.RIOT_API_KEY || !env.RIOT_ID) return { configured: false };
+  const region = env.RIOT_REGION || "europe";
+  const H = { "X-Riot-Token": env.RIOT_API_KEY };
+  const [name, tag] = String(env.RIOT_ID).split("#");
+  const acc = await fetch("https://" + region + ".api.riotgames.com/riot/account/v1/accounts/by-riot-id/" + encodeURIComponent(name) + "/" + encodeURIComponent(tag || ""), { headers: H });
+  if (!acc.ok) return { configured: true, error: acc.status === 401 || acc.status === 403 ? "riot-key" : acc.status === 404 ? "riot-id" : "riot-" + acc.status };
+  const { puuid } = await acc.json();
+  const since = Math.max(0, Math.floor(Number(body.since) || 0));
+  const ids = await fetch("https://" + region + ".api.riotgames.com/lol/match/v5/matches/by-puuid/" + puuid + "/ids?count=50" + (since ? "&startTime=" + since : ""), { headers: H });
+  if (!ids.ok) return { configured: true, error: ids.status === 429 ? "riot-limit" : "riot-" + ids.status };
+  const known = new Set(Array.isArray(body.known) ? body.known : []);
+  const todo = (await ids.json()).filter(id => !known.has(id)).slice(0, 15);
+  const matches = [];
+  for (const id of todo) {
+    const m = await fetch("https://" + region + ".api.riotgames.com/lol/match/v5/matches/" + id, { headers: H });
+    if (m.status === 429) break;
+    if (!m.ok) continue;
+    const x = await m.json();
+    const info = x.info || {}, me = (info.participants || []).find(p => p.puuid === puuid) || {};
+    matches.push({ id, start: info.gameStartTimestamp || info.gameCreation, seconds: info.gameDuration || 0, queue: info.queueId, mode: info.gameMode, champion: me.championName || "", win: !!me.win, kills: me.kills || 0, deaths: me.deaths || 0, assists: me.assists || 0 });
+  }
+  return { configured: true, matches, more: todo.length > matches.length };
+}
+
+async function games(env, body) {
+  const out = {};
+  try { out.steam = await steam(env) } catch (_) { out.steam = { configured: true, error: "steam-offline" } }
+  try { out.lol = await lol(env, body || {}) } catch (_) { out.lol = { configured: true, error: "riot-offline" } }
+  return out;
+}
+
 function cors(origin, env) {
   const allowed = (env.APP_ORIGINS ? env.APP_ORIGINS.split(",") : ORIGINS).map(s => s.trim());
   const ok = origin && allowed.includes(origin);
@@ -105,14 +152,15 @@ export default {
     const headers = cors(request.headers.get("Origin"), env);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
     const url = new URL(request.url);
-    if (request.method === "GET" && url.pathname === "/version") return json({ ok: true, version: VERSION, key: !!env.GEMINI_API_KEY, uids: String(env.ALLOWED_UIDS || "").split(",").filter(Boolean).length }, 200, headers);
-    if (request.method !== "POST" || url.pathname !== "/ai") return json({ ok: false, error: "not-found" }, 404, headers);
+    if (request.method === "GET" && url.pathname === "/version") return json({ ok: true, version: VERSION, key: !!env.GEMINI_API_KEY, uids: String(env.ALLOWED_UIDS || "").split(",").filter(Boolean).length, steam: !!(env.STEAM_API_KEY && env.STEAM_ID), lol: !!(env.RIOT_API_KEY && env.RIOT_ID) }, 200, headers);
+    if (request.method !== "POST" || (url.pathname !== "/ai" && url.pathname !== "/games")) return json({ ok: false, error: "not-found" }, 404, headers);
     let uid;
     try { uid = await verifyIdToken((request.headers.get("Authorization") || "").replace(/^Bearer /, "")) } catch (_) { return json({ ok: false, error: "auth" }, 401, headers) }
     const allowed = String(env.ALLOWED_UIDS || "").split(",").map(s => s.trim()).filter(Boolean);
     if (!allowed.includes(uid)) return json({ ok: false, error: "not-allowed", uid }, 403, headers);
     let body;
     try { body = await request.json() } catch (_) { return json({ ok: false, error: "bad-request" }, 400, headers) }
+    if (url.pathname === "/games") return json({ ok: true, ...(await games(env, body)) }, 200, headers);
     if (!SCHEMAS[body.kind]) return json({ ok: false, error: "bad-request" }, 400, headers);
     const parts = [{ text: prompt(body) }];
     if (body.kind === "photo") {

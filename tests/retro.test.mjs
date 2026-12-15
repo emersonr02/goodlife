@@ -24,3 +24,16 @@ test("a year in review counts only that year's records", () => {
   assert.deepEqual(r.people.given, [{ person: "Mãe", gift: "Kindle" }]);
   assert.equal(yearRetro(data, 2020).empty, true);
 });
+
+import { playedBetween } from "../src/lib/games.js";
+test("game time comes from the difference between Steam snapshots, plus LoL matches", () => {
+  const list = [
+    { kind: "steam", date: "2026-11-08", games: { 1: { name: "Elden Ring", forever: 600 } } },
+    { kind: "steam", date: "2026-11-15", games: { 1: { name: "Elden Ring", forever: 780 }, 2: { name: "Hades", forever: 30 } } },
+    { kind: "lol", date: "2026-11-12", minutes: 32, win: true },
+    { kind: "lol", date: "2026-11-14", minutes: 28, win: false }
+  ];
+  const r = playedBetween(list, "2026-11-09", "2026-11-15");
+  assert.deepEqual(r.map(g => [g.name, g.minutes]), [["Elden Ring", 180], ["League of Legends", 60], ["Hades", 30]]);
+  assert.equal(r[1].wins, 1);
+});

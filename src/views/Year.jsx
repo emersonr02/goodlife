@@ -123,6 +123,12 @@ function Retro({ year }) {
             <p className="small" style={{ margin: 0 }}>Onde foi mais: {r.screen.top.map(a => a.label + " " + Math.round(a.minutes / 60) + " h").join(", ")}.</p>
           </Card>
         )}
+        {r.games && (
+          <Card title="Jogos">
+            <p style={{ margin: 0 }}><b>{Math.round(r.games.minutes / 60)} h</b> a jogar{r.games.lol ? ", " + r.games.lol.matches + " partidas de LoL (" + Math.round((r.games.lol.wins / r.games.lol.matches) * 100) + "% vitórias)" : ""}.</p>
+            <p className="small" style={{ margin: 0 }}>{r.games.per.map(g => g.name + " " + Math.round(g.minutes / 60) + " h").join(", ")}.</p>
+          </Card>
+        )}
         {r.people && (
           <Card title="Pessoas">
             <p className="small" style={{ margin: 0 }}>Presentes dados: {r.people.given.map(g => g.gift + " a " + g.person).join(", ")}.</p>

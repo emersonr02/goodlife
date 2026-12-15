@@ -12,7 +12,7 @@
 //   MODEL           optional, tried before the list below
 //   APP_ORIGINS     optional, comma-separated origins for CORS (default: the app's sites)
 const PROJECT = "goodlife-49327";
-const VERSION = "2026-12-15c";
+const VERSION = "2026-12-15d";
 // Tried in order until one answers: the MODEL variable first, then aliases that Google keeps
 // pointing at a current model (so a retired model name never breaks the app).
 const MODELS = ["gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-2.5-flash"];
@@ -54,9 +54,11 @@ const SCHEMAS = {
       food: { type: "array", items: FOOD_ITEM },
       meal: { type: "string", enum: ["breakfast", "lunch", "snack", "dinner", "extra", "none"] },
       expenses: { type: "array", items: { type: "object", properties: { amount: { type: "number" }, category: { type: "string" }, note: { type: "string" } }, required: ["amount", "category", "note"] } },
-      sets: { type: "array", items: { type: "object", properties: { exercise: { type: "string" }, sets: { type: "number" }, reps: { type: "number" }, kg: { type: "number" } }, required: ["exercise", "sets", "reps", "kg"] } }
+      sets: { type: "array", items: { type: "object", properties: { exercise: { type: "string" }, sets: { type: "number" }, reps: { type: "number" }, kg: { type: "number" } }, required: ["exercise", "sets", "reps", "kg"] } },
+      events: { type: "array", items: { type: "object", properties: { title: { type: "string" }, date: { type: "string" }, start: { type: "string" }, end: { type: "string" } }, required: ["title", "date", "start", "end"] } },
+      activities: { type: "array", items: { type: "object", properties: { what: { type: "string", enum: ["treino", "outro"] }, title: { type: "string" }, date: { type: "string" }, start: { type: "string" }, end: { type: "string" } }, required: ["what", "title", "date", "start", "end"] } }
     },
-    required: ["food", "meal", "expenses", "sets"]
+    required: ["food", "meal", "expenses", "sets", "events", "activities"]
   },
   photo: {
     type: "object",
@@ -78,6 +80,9 @@ function prompt(body) {
     "Comida: cada alimento com gramas estimadas pela porção caseira portuguesa (1 pão = 50 g, 1 ovo = 55 g, 1 prato de arroz = 180 g) e valores totais dessa quantidade.",
     "Gastos: valor em euros e uma categoria desta lista: " + cats + ". Treino: exercício, séries, repetições e kg.",
     "Refeição: a indicada ou deduzida (pequeno-almoço = breakfast, almoço = lunch, lanche = snack, jantar = dinner), senão none.",
+    "Hoje é " + String(body.today || "") + " (" + String(body.weekday || "") + "). Datas sempre em AAAA-MM-DD e horas em HH:MM (24 h).",
+    "Compromissos futuros ou marcados (jantar, consulta, reunião) vão em events, com data, início e fim (sem fim dito: início + 1 h).",
+    "Coisas que a pessoa já fez com hora (treinei às 7:30, corri das 18 às 19) vão em activities; what = treino para treino, ginásio, corrida ou desporto, senão outro. Sem fim dito: end vazio.",
     "Não inventes o que a frase não diz; listas vazias quando não houver.",
     "Frase: " + String(body.text || "").slice(0, 600)
   ].join("\n");

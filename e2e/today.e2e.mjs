@@ -97,3 +97,20 @@ test("salary card: Recebi records the month's income", async () => {
   assert.deepEqual(takeErrors(page), []);
   await page.context().close();
 });
+
+test("A commitment on top of the gym opens Resolver and moves the gym only today", async () => {
+  const seed = { ...configuredSeed(), "events/e-xmas": { sourceId: "goodlife", sourceName: "Avida", sourceKind: "goodlife", title: "Jantar de Natal", start: TODAY + "T17:30", end: TODAY + "T21:00", allDay: false, location: "", busy: true, ext: "" } };
+  const page = await openHoje(app, { seed });
+  const btn = page.locator(".action").filter({ hasText: "Jantar de Natal" }).getByRole("button", { name: "Resolver" });
+  await btn.click();
+  const sheet = page.getByRole("dialog", { name: "Resolver o choque" });
+  await sheet.waitFor();
+  await page.waitForTimeout(800); await page.screenshot({ path: "/tmp/resolver.png" });
+  const first = sheet.locator(".slot-chips").first().getByRole("button").first();
+  const label = await first.textContent();
+  await first.click();
+  const routine = await waitForDb(page, db => { const r = db["config/routine"]; return r && r.overrides && r.overrides[TODAY] }, { what: "the gym move" });
+  assert.equal(routine.length, 1);
+  assert.equal(routine[0].to.start, label.split("–")[0]);
+  assert.deepEqual(takeErrors(page), []);
+});

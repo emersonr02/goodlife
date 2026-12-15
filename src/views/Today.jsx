@@ -1,4 +1,5 @@
 import { MealShadow } from "../ui/MealShadow.jsx";
+import { ClashResolver } from "../ui/ClashResolver.jsx";
 import { DeadlinesMini } from "./Deadlines.jsx";
 import { LifeMini } from "./Life.jsx";
 import { useEffect, useMemo, useState } from "react";
@@ -183,8 +184,8 @@ function agendaActions(agenda, dismissed) {
     if (dismissed.includes(id)) continue;
     out.push(c.kind === "gym" ? {
       id, kind: "clash", title: c.item.title + " calha com o treino",
-      detail: c.move ? "Treinar das " + c.move.start + " às " + c.move.end + "?" : "Hoje não há outro espaço livre.",
-      cta: c.move ? "Mudar" : "Saltar treino", do: { type: "move", clash: c }
+      detail: c.move ? "Escolhe onde fica cada um, ou salta o treino hoje." : "Hoje não há outro espaço livre para o treino.",
+      cta: "Resolver", do: { type: "resolve", clash: c }
     } : {
       id, kind: "clash", title: c.item.title + " acaba depois da hora de deitar",
       detail: "Deitas-te às " + c.block.start + ". Amanhã acordas à hora de sempre?", cta: "Agenda", do: { type: "agenda" }
@@ -295,10 +296,12 @@ export function Today({ onQuick, account }) {
       toast(c.move ? c.block.label + " passa para as " + c.move.start + " só hoje." : c.block.label + " fica para outro dia.");
   }
 
+  const [resolve, setResolve] = useState(null);
   const allActions = [...agActions, ...actions];
   async function act(a) {
     const x = a.do || {};
     if (x.type === "move") { setBusy(a.id); await moveBlock(x.clash); setBusy(null); return }
+    if (x.type === "resolve") { setResolve(x.clash); return }
     if (x.type === "agenda") { navigate("agenda"); return }
     if (x.type === "close") { navigate("fechar"); return }
     if (x.type === "nav") { navigate(x.to); return }
@@ -423,6 +426,7 @@ export function Today({ onQuick, account }) {
           <div className="o5 stack"><FoodMini nut={nut} onQuick={onQuick} /><MealShadow date={tk} compact /></div>
         </div>
       </div>
+      <ClashResolver open={!!resolve} clash={resolve} day={tk} onClose={() => setResolve(null)} />
     </div>
   );
 }

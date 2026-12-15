@@ -40,7 +40,12 @@ export async function call(body, path = "/ai") {
 }
 
 /** "almocei 2 fatias de pizza e gastei 12 €" -> { food, meal, expenses, sets } */
-export const aiParse = (text, categories = []) => call({ kind: "parse", text, categories });
+export const aiParse = (text, categories = []) => {
+  const now = new Date(), p = n => String(n).padStart(2, "0");
+  const today = now.getFullYear() + "-" + p(now.getMonth() + 1) + "-" + p(now.getDate());
+  const weekday = now.toLocaleDateString("pt-PT", { weekday: "long" });
+  return call({ kind: "parse", text, categories, today, weekday });
+};
 
 /** A photo of a plate or a receipt -> { kind, food, expenses, store } */
 export const aiPhoto = (image, categories = []) => call({ kind: "photo", image, categories });

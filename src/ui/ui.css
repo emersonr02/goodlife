@@ -397,3 +397,6 @@
 .retro-h{margin:8px 0 0;font-family:var(--font-display);font-size:20px}
 .sheet-body .inline-form{flex-wrap:wrap}.sheet-body .inline-form .input{flex:1 1 140px;min-width:0}
 .src-tag{margin-left:6px;font-size:10.5px;font-weight:750;padding:1px 6px;border-radius:6px;background:var(--money-soft);color:var(--money-ink);vertical-align:1px}
+.slot-chips{display:flex;flex-wrap:wrap;gap:8px}
+.slot-chips button{border:1.5px solid var(--line-2);background:var(--panel);color:var(--ink);border-radius:999px;padding:10px 14px;font-weight:650;min-height:44px;font-variant-numeric:tabular-nums}
+.slot-chips button:hover{border-color:var(--train);background:var(--train-soft)}

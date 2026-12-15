@@ -87,6 +87,25 @@ export function freeSlots(items, dayStart, dayEnd, minLen = 15) {
  * The whole day: items in time order, clashes between commitments and the plan with a
  * proposal for each, the free gaps, and where untimed tasks could go.
  */
+/**
+ * Where an item (a routine block or a commitment) of `len` minutes could go on that day:
+ * free spaces between wake and bed with everything else in place, earliest first.
+ * Each space gives up to two options (its start, and its end minus the length). Past times are
+ * left out when `nowMin` is given. Returns [{ start, end }].
+ */
+export function placeOptions(agenda, item, len, nowMin = null, max = 8) {
+  const wake = toMin(agenda.wake), bed = toMin(agenda.bed);
+  const others = agenda.items.filter(x => x !== item && !(x.kind === item.kind && x.id && x.id === item.id));
+  const out = [];
+  for (const g of freeSlots(others, wake, bed, len)) {
+    const from = nowMin != null ? Math.max(g.startMin, Math.ceil((nowMin + 5) / 5) * 5) : g.startMin;
+    if (g.endMin - from < len) continue;
+    out.push({ startMin: from, endMin: from + len });
+    if (g.endMin - len > from + 30) out.push({ startMin: g.endMin - len, endMin: g.endMin });
+  }
+  return out.filter(o => o.startMin !== item.startMin).slice(0, max).map(o => ({ start: toHM(o.startMin), end: toHM(o.endMin) }));
+}
+
 export function dayAgenda({ routine, events = [], tasks = [], config = {} }, day, now = null) {
   const blocks = routineItems(routine, day);
   const { timed, allDay } = eventsOnDay(events, day);

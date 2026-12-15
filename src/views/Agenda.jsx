@@ -1,4 +1,5 @@
 import { EditSheet } from "../ui/RecordEditor.jsx";
+import { ClashResolver, gymClashes } from "../ui/ClashResolver.jsx";
 import { TASK_FIELDS } from "./Tasks.jsx";
 import { useMemo, useRef, useState } from "react";
 import { useData } from "../data/DataContext.jsx";
@@ -72,7 +73,7 @@ function Timeline({ ag, isToday, onMove, onDone, onEdit }) {
               <span>{[r.location, r.kind === "task" ? "Tarefa" : r.sourceId === "goodlife" ? "" : r.calendar || r.sourceName].filter(Boolean).join(", ")}</span>
               {c && <span className="clash-text">{c.kind === "gym" ? (c.move ? "Calha com o treino" : "Calha com o treino e hoje não há outro espaço") : "Acaba depois da hora de deitar (" + c.block.start + ")"}</span>}
             </span>
-            {c && c.kind === "gym" && c.move && <button type="button" className="btn small" onClick={() => onMove(c)}>Treinar às {c.move.start}</button>}
+            {c && c.kind === "gym" && <button type="button" className="btn small" onClick={() => onMove(c)}>Resolver</button>}
             {!c && r.kind === "task" && <button type="button" className="tl-check" aria-label={"Feita: " + r.title} onClick={() => onDone(r.task)}><Ico name="check" size={18} /></button>}
           </li>
         );
@@ -82,7 +83,7 @@ function Timeline({ ag, isToday, onMove, onDone, onEdit }) {
   );
 }
 
-function NewEvent({ open, onClose, day }) {
+function NewEvent({ open, onClose, day, onClash }) {
   const d = useData();
   const toast = useToast();
   const [f, setF] = useState({ title: "", day, time: "18:00", minutes: 60, location: "" });
@@ -90,7 +91,13 @@ function NewEvent({ open, onClose, day }) {
   async function save(e) {
     e.preventDefault();
     if (!f.title.trim()) return;
-    if (await d.save("events/" + d.newId("events"), localEvent({ ...f, title: f.title.trim() }))) { toast("Compromisso marcado: " + f.title.trim() + ", " + fmtShort(f.day) + " às " + f.time + "."); onClose() }
+    const id = d.newId("events"), ev = localEvent({ ...f, title: f.title.trim() });
+    if (await d.save("events/" + id, ev)) {
+      toast("Compromisso marcado: " + f.title.trim() + ", " + fmtShort(f.day) + " às " + f.time + ".");
+      const { clashes } = gymClashes(d, f.day, id, [{ id, ...ev }]);
+      onClose();
+      if (clashes[0] && onClash) onClash(clashes[0], f.day);
+    }
   }
   return (
     <Sheet open={open} onClose={onClose} title="Novo compromisso" focusFirst>
@@ -136,14 +143,8 @@ export function Agenda() {
     setDay(w <= tk && tk <= shiftDay(w, 6) ? tk : w);
   }
 
-  async function onMove(c) {
-    const doc = d.routine || {};
-    const keep = Object.fromEntries(Object.entries(doc.overrides || {}).filter(([k]) => k >= shiftDay(tk, -1)));
-    const prev = (keep[day] || []).find(m => m.label === c.block.label);
-    const moves = (keep[day] || []).filter(m => m !== prev);
-    const move = { label: c.block.label, start: prev ? prev.start : c.block.start, to: { start: c.move.start, end: c.move.end } };
-    if (await d.patch("config/routine", { overrides: { ...keep, [day]: [...moves, move] } })) toast(c.block.label + " passa para as " + c.move.start + " nesse dia.");
-  }
+  const [resolve, setResolve] = useState(null);
+  function onMove(c) { setResolve(c) }
 
   async function onDone(t) {
     const { completion } = await import("../lib/tasks.js");
@@ -235,7 +236,8 @@ export function Agenda() {
         {busy && <p className="ag-busy" role="status">{busy}</p>}
       </section>
 
-      <NewEvent key={day + adding} open={adding} onClose={() => setAdding(false)} day={day} />
+      <NewEvent key={day + adding} open={adding} onClose={() => setAdding(false)} day={day} onClash={(c, dd) => setResolve({ ...c, day: dd })} />
+      <ClashResolver open={!!resolve} clash={resolve} day={(resolve && resolve.day) || day} onClose={() => setResolve(null)} />
     </div>
   );
 }

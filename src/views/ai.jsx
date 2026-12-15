@@ -9,11 +9,16 @@ import { aiAsk, aiConfigured, aiErrorText, aiParse, aiPhoto, imageForAi } from "
 import { aiContext } from "../lib/aiContext.js";
 import { MEALS, mealForHour } from "../lib/nutrition.js";
 import { money, num0, round2 } from "../lib/format.js";
-import { todayKey } from "../lib/dates.js";
+import { fmtShort, parseDay, todayKey } from "../lib/dates.js";
+import { localEvent } from "../lib/calendarSync.js";
+import { toHM, toMin } from "../lib/agenda.js";
+import { blocksFor } from "../lib/routine.js";
+import { routineMovePatch } from "../lib/routineMoves.js";
+import { ClashResolver, gymClashes } from "../ui/ClashResolver.jsx";
 
 export const categoriesOf = config => ((config && config.budget) || []).map(b => b.cat).filter(Boolean);
 
-/** Food and expenses proposed by the AI, each with a tick; "Guardar" saves the ticked ones. */
+/** Food, expenses, commitments and things done, proposed by the AI; "Guardar" saves the ticked ones. */
 export function AiProposal({ result, date = todayKey(), onDone }) {
   const d = useData();
   const toast = useToast();
@@ -24,7 +29,14 @@ export function AiProposal({ result, date = todayKey(), onDone }) {
   const [skip, setSkip] = useState([]);
   const toggle = k => setSkip(s => (s.includes(k) ? s.filter(x => x !== k) : [...s, k]));
   const [busy, setBusy] = useState(false);
-  if (!food.length && !exp.length) return <p className="muted small">A IA não encontrou comida nem gastos nisto. Escreve de outra forma ou regista à mão.</p>;
+  const [resolve, setResolve] = useState(null);
+  const hm = /^\d{1,2}:\d{2}$/;
+  const fixTime = t => (hm.test(String(t || "")) ? String(t).padStart(5, "0") : "");
+  const evs = (result.events || []).filter(x => x && x.title && /^\d{4}-\d{2}-\d{2}$/.test(x.date) && fixTime(x.start));
+  const acts = (result.activities || []).filter(x => x && /^\d{4}-\d{2}-\d{2}$/.test(x.date) && fixTime(x.start));
+  const mins = (a, b) => { const s = toMin(fixTime(a)), e = fixTime(b) ? toMin(fixTime(b)) : null; return e && e > s ? e - s : 60 };
+  if (!food.length && !exp.length && !evs.length && !acts.length) return <p className="muted small">A IA não encontrou comida, gastos nem compromissos nisto. Escreve de outra forma ou regista à mão.</p>;
+  if (resolve) return <ClashResolver open clash={resolve.clash} day={resolve.day} onClose={() => { setResolve(null); onDone && onDone() }} />;
   async function save() {
     setBusy(true);
     let n = 0;
@@ -38,8 +50,30 @@ export function AiProposal({ result, date = todayKey(), onDone }) {
       if (!category) continue;
       if (await d.add("transactions", { type: "out", date, month: date.slice(0, 7), category, amount: round2(x.amount), note: x.note || result.store || "" })) n++;
     }
+    const created = [];
+    for (const [i, x] of evs.entries()) {
+      if (skip.includes("v" + i)) continue;
+      const id = d.newId("events"), ev = localEvent({ title: x.title, day: x.date, time: fixTime(x.start), minutes: mins(x.start, x.end) });
+      if (await d.save("events/" + id, ev)) { n++; created.push({ id, ...ev, day: x.date }) }
+    }
+    for (const [i, x] of acts.entries()) {
+      if (skip.includes("a" + i)) continue;
+      const start = fixTime(x.start);
+      const gym = x.what === "treino" ? blocksFor(d.routine, parseDay(x.date)).find(b => b.kind === "gym") : null;
+      if (gym) {
+        const len = Math.max(15, toMin(gym.end) - toMin(gym.start)) || 60, end = toHM(toMin(start) + (fixTime(x.end) ? mins(x.start, x.end) : len));
+        if (await d.patch("config/routine", routineMovePatch(d.routine, x.date, gym, { start, end }))) n++;
+      } else {
+        const id = d.newId("events");
+        if (await d.save("events/" + id, localEvent({ title: x.title || "Atividade", day: x.date, time: start, minutes: mins(x.start, x.end) }))) n++;
+      }
+    }
     setBusy(false);
     toast(n === 1 ? "1 registo guardado." : n + " registos guardados.");
+    for (const ev of created) {
+      const { clashes } = gymClashes(d, ev.day, ev.id, [ev]);
+      if (clashes[0]) { setResolve({ clash: clashes[0], day: ev.day }); return }
+    }
     onDone && onDone();
   }
   return (
@@ -58,6 +92,16 @@ export function AiProposal({ result, date = todayKey(), onDone }) {
         <ul className="ai-list">
           {exp.map((x, i) => (
             <li key={"e" + i}><label className="check"><input type="checkbox" checked={!skip.includes("e" + i)} onChange={() => toggle("e" + i)} /> <span>{cats.includes(x.category) ? x.category : cats[0] || x.category}{x.note ? ", " + x.note : ""}</span></label><span className="num">{money(x.amount)}</span></li>
+          ))}
+        </ul>
+      )}
+      {(evs.length > 0 || acts.length > 0) && (
+        <ul className="ai-list">
+          {evs.map((x, i) => (
+            <li key={"v" + i}><label className="check"><input type="checkbox" checked={!skip.includes("v" + i)} onChange={() => toggle("v" + i)} /> <span>{x.title}</span></label><span className="muted small num">{x.date === todayKey() ? "hoje" : fmtShort(x.date)}, {fixTime(x.start)}{fixTime(x.end) ? "–" + fixTime(x.end) : ""}</span></li>
+          ))}
+          {acts.map((x, i) => (
+            <li key={"a" + i}><label className="check"><input type="checkbox" checked={!skip.includes("a" + i)} onChange={() => toggle("a" + i)} /> <span>{x.what === "treino" ? "Treino feito" : x.title}</span></label><span className="muted small num">{x.date === todayKey() ? "hoje" : fmtShort(x.date)}, {fixTime(x.start)}</span></li>
           ))}
         </ul>
       )}

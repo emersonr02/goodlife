@@ -11,6 +11,7 @@
 //   MODEL           optional, tried before the list below
 //   APP_ORIGINS     optional, comma-separated origins for CORS (default: the app's sites)
 const PROJECT = "goodlife-49327";
+const VERSION = "2026-12-15";
 // Tried in order until one answers: the MODEL variable first, then aliases that Google keeps
 // pointing at a current model (so a retired model name never breaks the app).
 const MODELS = ["gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-2.5-flash"];
@@ -104,6 +105,7 @@ export default {
     const headers = cors(request.headers.get("Origin"), env);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
     const url = new URL(request.url);
+    if (request.method === "GET" && url.pathname === "/version") return json({ ok: true, version: VERSION, key: !!env.GEMINI_API_KEY, uids: String(env.ALLOWED_UIDS || "").split(",").filter(Boolean).length }, 200, headers);
     if (request.method !== "POST" || url.pathname !== "/ai") return json({ ok: false, error: "not-found" }, 404, headers);
     let uid;
     try { uid = await verifyIdToken((request.headers.get("Authorization") || "").replace(/^Bearer /, "")) } catch (_) { return json({ ok: false, error: "auth" }, 401, headers) }
@@ -124,7 +126,7 @@ export default {
       r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY || "" },
-        body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMAS[body.kind], temperature: 0.2, maxOutputTokens: 2048 } })
+        body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMAS[body.kind], temperature: 0.2, maxOutputTokens: 4096 } })
       });
       if (r.ok) { used = model; break }
       const err = await r.json().catch(() => ({}));
@@ -138,6 +140,9 @@ export default {
     }
     const out = await r.json();
     const text = out && out.candidates && out.candidates[0] && out.candidates[0].content && out.candidates[0].content.parts && out.candidates[0].content.parts.map(p => p.text || "").join("");
-    try { return json({ ok: true, result: JSON.parse(text || "{}"), model: used }, 200, headers) } catch (_) { return json({ ok: false, error: "format" }, 502, headers) }
+    try { return json({ ok: true, result: JSON.parse(text || "{}"), model: used }, 200, headers) } catch (_) {
+      const why = out && out.candidates && out.candidates[0] && out.candidates[0].finishReason;
+      return json({ ok: false, error: "format", status: 200, detail: "resposta incompleta do modelo " + used + (why ? " (" + why + ")" : "") + ": " + String(text || "").slice(0, 120) }, 502, headers);
+    }
   }
 };

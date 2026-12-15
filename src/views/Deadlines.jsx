@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useData } from "../data/DataContext.jsx";
 import { useToast } from "../ui/Toast.jsx";
-import { Card, DeleteButton, Empty, Field, NumInput, PageHead, Sheet } from "../ui/kit.jsx";
+import { Card, DeleteBlock, DeleteButton, Empty, Field, NumInput, PageHead, Sheet } from "../ui/kit.jsx";
 import { ChipSelect } from "../ui/controls.jsx";
 import { Ico } from "../ui/icons.jsx";
 import { KINDS, PRESETS, activeDeadlines, afterDone, dueSoon, kindLabel, statusOf, whenText } from "../lib/deadlines.js";
@@ -42,6 +42,7 @@ function DeadlineForm({ item, onDone }) {
       {x.kind === "car" && <Field label="Ou aos quilómetros" hint="Opcional, para a revisão ou os pneus."><NumInput min="0" step="1000" value={x.km || ""} onChange={v => set("km", v)} /></Field>}
       <Field label="Nota" wide><input type="text" maxLength={140} value={x.note || ""} onChange={e => set("note", e.target.value)} placeholder="ex.: marcar no portal das Finanças" /></Field>
       <button type="button" className="btn primary lg block" onClick={save}>Guardar</button>
+      {item && item.id && <DeleteBlock text="Apagar prazo" onConfirm={async () => { await d.remove("deadlines/" + item.id); onDone() }} />}
     </div>
   );
 }

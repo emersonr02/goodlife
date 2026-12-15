@@ -1,3 +1,4 @@
+import { EditSheet } from "../ui/RecordEditor.jsx";
 import { AiPhotoButton } from "./ai.jsx";
 import { CutCard, FundsCard, WorthCard } from "./moneyPlan.jsx";
 import { useMemo, useState } from "react";
@@ -221,6 +222,7 @@ function Wishlist() {
   const cur = currentMonthKey();
   const [f, setF] = useState({ name: "", price: "", monthly: "", by: "" });
   const [custom, setCustom] = useState({});
+  const [editW, setEditW] = useState(null);
   const open = d.wishlist.filter(w => !w.bought).sort((a, b) => (a.order || 0) - (b.order || 0));
   const bought = d.wishlist.filter(w => w.bought);
   const totalSaved = open.reduce((a, w) => a + wishSaved(w), 0);
@@ -242,7 +244,7 @@ function Wishlist() {
           const plan = wishPlan(w, todayKey());
           return (
             <div className="mcard wish" key={w.id}>
-              <div className="mrow"><span className="title">{w.name}</span><DeleteButton label={"Apagar " + w.name} onConfirm={() => d.remove("wishlist/" + w.id)} /></div>
+              <div className="mrow"><button type="button" className="title linkrow" onClick={() => setEditW(w)}>{w.name} <Ico name="edit" size={15} /></button><DeleteButton label={"Apagar " + w.name} onConfirm={() => d.remove("wishlist/" + w.id)} /></div>
               <Bar label={money(saved) + " / " + money(price)} right={pct(saved, price) + "%"} value={saved} max={price} tone="accent" />
               {plan && remain > 0 && <div className={"small wish-plan" + (plan.onTrack ? "" : " behind")}>Para o teres até {monthLabel(String(w.by).slice(0, 7))}: {money(plan.perWeek)} por semana ({money(plan.perMonth)} por mês).{m > 0 && !plan.onTrack ? " Com " + money(m) + "/mês não chegas a tempo." : ""}</div>}
               <div className="muted small">{remain <= 0 ? <strong className="good-text">Já tens o dinheiro todo.</strong> : months ? <>Faltam {money(remain)}, com {money(m)}/mês chegas lá em <strong>{monthLabel(shiftMonth(cur, months))}</strong></> : <>Faltam {money(remain)}, define quanto reservas por mês</>}</div>
@@ -287,7 +289,14 @@ function Wishlist() {
         <div><button className="btn primary" type="submit">Adicionar</button></div>
       </form>
       </details>
-      {bought.length > 0 && <div className="muted small">Já comprado: {bought.map(w => w.name + " (" + money(w.price) + ")").join(", ")}</div>}
+      {bought.length > 0 && <div className="muted small">Já comprado: {bought.map((w, i) => <span key={w.id}>{i ? ", " : ""}<button type="button" className="linklike small" onClick={() => setEditW(w)}>{w.name} ({money(w.price)})</button></span>)}</div>}
+      <EditSheet item={editW} title="Editar desejo" onClose={() => setEditW(null)} path={w => "wishlist/" + w.id} deleteText="Apagar desejo" fields={[
+        { k: "name", label: "Nome", required: true },
+        { k: "price", label: "Preço", type: "number", step: "0.01" },
+        { k: "monthly", label: "Por mês", type: "number", step: "1" },
+        { k: "by", label: "Até quando (opcional)", type: "date" },
+        { k: "bought", label: "Já comprei", type: "check" }
+      ]} />
     </Card>
   );
 }
@@ -297,6 +306,7 @@ function Debts() {
   const toast = useToast();
   const [adding, setAdding] = useState(false);
   const [f, setF] = useState({ name: "", installments: "", paidBefore: "0", amount: "", currency: "EUR", category: "" });
+  const [editD, setEditD] = useState(null);
   const cats = ((d.config && d.config.budget) || []).map(b => b.cat);
   const cur = currentMonthKey();
   const fmtCur = (v, c) => c === "BRL" ? "R$ " + new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v) : money(v);
@@ -309,7 +319,7 @@ function Debts() {
         const end = st.left ? shiftMonth(cur, st.left - (paidThisMonth ? 0 : 1)) : null;
         return (
           <div className="debt" key={x.id}>
-            <div className="mrow"><strong>{x.name}</strong><span className="inline-form">{st.done ? <Pill tone="in">Paga</Pill> : <span className="muted small">fim previsto: <strong>{end && monthLabel(end)}</strong></span>}<DeleteButton label={"Apagar " + x.name} onConfirm={() => d.remove("debts/" + x.id)} /></span></div>
+            <div className="mrow"><button type="button" className="linkrow" onClick={() => setEditD(x)}><strong>{x.name}</strong> <Ico name="edit" size={15} /></button><span className="inline-form">{st.done ? <Pill tone="in">Paga</Pill> : <span className="muted small">fim previsto: <strong>{end && monthLabel(end)}</strong></span>}<DeleteButton label={"Apagar " + x.name} onConfirm={() => d.remove("debts/" + x.id)} /></span></div>
             <Bar label={st.paidCount + " de " + st.total + " prestações"} right={"faltam " + st.left + ", " + fmtCur(st.left * (Number(x.amount) || 0), x.currency)} value={st.paidCount} max={st.total} tone="accent" />
             <div className="muted small">{fmtCur(Number(x.amount) || 0, x.currency)} por mês{x.category ? ", categoria «" + x.category + "»" : ""}</div>
             <details className="wish-more">
@@ -341,6 +351,15 @@ function Debts() {
           <div><button className="btn primary" type="submit">Adicionar dívida</button></div>
         </form>
       )}
+      <EditSheet item={editD} title="Editar dívida" onClose={() => setEditD(null)} path={x => "debts/" + x.id} deleteText="Apagar dívida" fields={[
+        { k: "name", label: "Nome", required: true },
+        { k: "amount", label: "Prestação", type: "number", step: "0.01" },
+        { k: "installments", label: "Número de prestações", type: "number", step: "1" },
+        { k: "paidBefore", label: "Pagas antes da app", type: "number", step: "1" },
+        { k: "currency", label: "Moeda", type: "select", options: [["EUR", "Euro"], ["BRL", "Real"]] },
+        { k: "category", label: "Categoria", type: "select", options: [["", "Sem categoria"], ...cats.map(c => [c, c])] },
+        { k: "closed", label: "Já está fechada", type: "check" }
+      ]} />
     </Card>
   );
 }

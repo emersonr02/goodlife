@@ -3,6 +3,8 @@ import { useData } from "../data/DataContext.jsx";
 import { useToast } from "../ui/Toast.jsx";
 import { Card, Chips, DeleteButton, Empty, Field, PageHead, Pill, Stars, Tile } from "../ui/kit.jsx";
 import { fmtDate, todayKey } from "../lib/dates.js";
+import { EditSheet } from "../ui/RecordEditor.jsx";
+import { Ico } from "../ui/icons.jsx";
 
 export const MEDIA_TYPES = [["livro", "Livro"], ["jogo", "Jogo"], ["filme", "Filme"], ["serie", "Série"]];
 export const MEDIA_STATUS = [["doing", "A decorrer"], ["want", "Quero"], ["done", "Terminado"], ["dropped", "Abandonado"]];
@@ -44,6 +46,7 @@ function AddMedia() {
 
 function MediaCard({ m }) {
   const d = useData();
+  const [edit, setEdit] = useState(null);
   const setStatus = status => {
     const upd = { status };
     if (status === "doing" && !m.startedAt) upd.startedAt = todayKey();
@@ -53,13 +56,24 @@ function MediaCard({ m }) {
   return (
     <div className={"mcard " + m.type}>
       <div className="mrow"><Pill tone="invest">{mediaTypeLabel(m.type)}</Pill><DeleteButton label={"Apagar " + m.title} onConfirm={() => d.remove("media/" + m.id)} /></div>
-      <div className="title">{m.title}</div>
+      <button type="button" className="title linkrow" onClick={() => setEdit(m)}>{m.title} <Ico name="edit" size={15} /></button>
       {m.detail && <div className="muted small">{m.detail}</div>}
       <div className="mrow">
         <select aria-label={"Estado de " + m.title} value={m.status} onChange={e => setStatus(e.target.value)}>{MEDIA_STATUS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
         <Stars value={m.rating || 0} onChange={r => d.patch("media/" + m.id, { rating: r })} />
       </div>
       {(m.startedAt || m.finishedAt) && <div className="muted small num">{m.startedAt && "começado " + fmtDate(m.startedAt)}{m.startedAt && m.finishedAt && ", "}{m.finishedAt && "terminado " + fmtDate(m.finishedAt)}</div>}
+      {m.notes && <div className="small">{m.notes}</div>}
+      <EditSheet item={edit} title="Editar" onClose={() => setEdit(null)} path={x => "media/" + x.id} deleteText="Apagar" fields={[
+        { k: "title", label: "Título", required: true },
+        { k: "detail", label: "Autor, plataforma ou detalhe" },
+        { k: "type", label: "Tipo", type: "select", options: MEDIA_TYPES },
+        { k: "status", label: "Estado", type: "select", options: MEDIA_STATUS },
+        { k: "rating", label: "Nota (0 a 5)", type: "number", step: "1", min: "0" },
+        { k: "startedAt", label: "Começado a", type: "date" },
+        { k: "finishedAt", label: "Terminado a", type: "date" },
+        { k: "notes", label: "Notas", type: "textarea" }
+      ]} transform={p => ({ ...p, rating: Math.max(0, Math.min(5, Math.round(p.rating || 0))) })} />
     </div>
   );
 }

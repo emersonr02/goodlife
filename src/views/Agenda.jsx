@@ -1,3 +1,5 @@
+import { EditSheet } from "../ui/RecordEditor.jsx";
+import { TASK_FIELDS } from "./Tasks.jsx";
 import { useMemo, useRef, useState } from "react";
 import { useData } from "../data/DataContext.jsx";
 import { useToast } from "../ui/Toast.jsx";
@@ -35,7 +37,7 @@ function WeekRow({ load, day, today, onPick }) {
   );
 }
 
-function Timeline({ ag, isToday, onMove, onDone }) {
+function Timeline({ ag, isToday, onMove, onDone, onEdit }) {
   const nowMin = isToday ? new Date().getHours() * 60 + new Date().getMinutes() : null;
   const clashOf = new Map(ag.clashes.filter(c => c.kind === "gym" || c.kind === "sleep").map(c => [c.item.kind + c.item.id, c]));
   const rows = [
@@ -66,7 +68,7 @@ function Timeline({ ag, isToday, onMove, onDone }) {
           <li key={r.kind + r.id} className={"tl-row hard " + r.kind + (past ? " past" : "") + (now ? " now" : "") + (c ? " clash" : "")}>
             <span className="t num">{r.start}<span>{r.end}</span></span>
             <span className="what">
-              {r.title}
+              {(r.kind === "task" || r.sourceId === "goodlife") ? <button type="button" className="linkrow tl-title" onClick={() => onEdit(r)}>{r.title}</button> : r.title}
               <span>{[r.location, r.kind === "task" ? "Tarefa" : r.sourceId === "goodlife" ? "" : r.calendar || r.sourceName].filter(Boolean).join(", ")}</span>
               {c && <span className="clash-text">{c.kind === "gym" ? (c.move ? "Calha com o treino" : "Calha com o treino e hoje não há outro espaço") : "Acaba depois da hora de deitar (" + c.block.start + ")"}</span>}
             </span>
@@ -111,6 +113,8 @@ function NewEvent({ open, onClose, day }) {
 }
 
 export function Agenda() {
+  const [editTask, setEditTask] = useState(null);
+  const [editEv, setEditEv] = useState(null);
   const d = useData();
   const toast = useToast();
   const tk = todayKey();
@@ -195,7 +199,15 @@ export function Agenda() {
       <p className="muted small ag-hint">A barra de cada dia mostra o tempo ocupado com compromissos.</p>
 
       {ag.allDay.length > 0 && <div className="ag-allday">{ag.allDay.map(e => <span key={e.id} className="pill">{e.title}</span>)}</div>}
-      <Timeline ag={ag} isToday={day === tk} onMove={onMove} onDone={onDone} />
+      <Timeline ag={ag} isToday={day === tk} onMove={onMove} onDone={onDone} onEdit={r => r.kind === "task" ? setEditTask(r.task) : setEditEv(d.events.find(e => e.id === r.id) || null)} />
+      <EditSheet item={editTask} title="Editar tarefa" onClose={() => setEditTask(null)} path={t => "tasks/" + t.id} fields={TASK_FIELDS} deleteText="Apagar tarefa" />
+      <EditSheet item={editEv && { ...editEv, day: editEv.start.slice(0, 10), time: editEv.start.slice(11, 16), minutes: Math.max(5, Math.round((new Date(editEv.end) - new Date(editEv.start)) / 60000)) || 60 }} title="Editar compromisso" onClose={() => setEditEv(null)} path={e => "events/" + e.id} deleteText="Apagar compromisso" fields={[
+        { k: "title", label: "O quê", required: true },
+        { k: "day", label: "Dia", type: "date", required: true },
+        { k: "time", label: "Hora", type: "time", required: true },
+        { k: "minutes", label: "Duração (min)", type: "number", step: "5" },
+        { k: "location", label: "Onde" }
+      ]} transform={p => { const { day, time, minutes, ...rest } = p; const ev = localEvent({ title: rest.title, day, time, minutes, location: rest.location || "" }); return { title: ev.title, start: ev.start, end: ev.end, location: ev.location } }} />
 
       <section className="card ag-cals">
         <h2>Calendários</h2>

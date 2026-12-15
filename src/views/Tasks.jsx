@@ -1,3 +1,4 @@
+import { EditSheet } from "../ui/RecordEditor.jsx";
 import { useMemo, useState } from "react";
 import { useData } from "../data/DataContext.jsx";
 import { useToast } from "../ui/Toast.jsx";
@@ -18,8 +19,19 @@ export function useProjects() {
   }, [d.config, d.tasks]);
 }
 
+export const TASK_FIELDS = [
+  { k: "title", label: "Tarefa", required: true },
+  { k: "due", label: "Dia", type: "date" },
+  { k: "time", label: "Hora", type: "time" },
+  { k: "minutes", label: "Duração (min)", type: "number", step: "5" },
+  { k: "repeat", label: "Repete", type: "select", options: REPEATS },
+  { k: "project", label: "Projeto" },
+  { k: "notes", label: "Notas", type: "textarea" }
+];
+
 export function TaskRow({ task }) {
   const d = useData();
+  const [edit, setEdit] = useState(null);
   const toast = useToast();
   const b = bucket(task);
   const recurring = task.repeat && task.repeat !== "none";
@@ -31,7 +43,7 @@ export function TaskRow({ task }) {
   return (
     <div className={"task" + (task.done ? " done" : "")}>
       <button className="taskbox" aria-pressed={!!task.done} aria-label={task.done ? "Marcar como por fazer" : "Concluir " + task.title} onClick={toggle} />
-      <div className="main">
+      <button type="button" className="main linkrow" onClick={() => setEdit(task)}>
         <div className="task-title">{task.title}</div>
         <div className="muted small">
           {task.due && <span className={b === "overdue" ? "overdue" : ""}>{task.due === todayKey() ? "hoje" : fmtShort(task.due)}{task.time ? " às " + task.time : ""}</span>}
@@ -39,9 +51,10 @@ export function TaskRow({ task }) {
           {task.project && <span>, {task.project}</span>}
           {task.notes && <span>, {task.notes}</span>}
         </div>
-        {!task.done && billForTask(task, d.config) && <div className="muted small bill-note">Esta conta já está em <a href="#financas">Contas do mês</a>, que te lembra dela. Podes apagar esta tarefa.</div>}
-      </div>
+        {!task.done && billForTask(task, d.config) && <div className="muted small bill-note">Esta conta já está em Contas do mês, que te lembra dela. Podes apagar esta tarefa.</div>}
+      </button>
       <DeleteButton label={"Apagar " + task.title} onConfirm={() => d.remove("tasks/" + task.id)} />
+      <EditSheet item={edit} title="Editar tarefa" onClose={() => setEdit(null)} path={t => "tasks/" + t.id} fields={TASK_FIELDS} deleteText="Apagar tarefa" />
     </div>
   );
 }

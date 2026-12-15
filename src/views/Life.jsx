@@ -1,9 +1,10 @@
+import { EditSheet } from "../ui/RecordEditor.jsx";
 import { useState } from "react";
 import { useData } from "../data/DataContext.jsx";
 import { useToast } from "../ui/Toast.jsx";
-import { Bar, Card, DeleteButton, Empty, Field, NumInput, PageHead } from "../ui/kit.jsx";
+import { Bar, Card, DeleteBlock, DeleteButton, Empty, Field, NumInput, PageHead, Sheet } from "../ui/kit.jsx";
 import { Ico } from "../ui/icons.jsx";
-import { dueContacts, energyBySleep, habitLogId, habitOn, habitRate, habitStreak, nextBirthday, projectHoursWeek, upcomingBirthdays } from "../lib/life.js";
+import { energyBySleep, habitLogId, habitOn, habitRate, habitStreak, nextBirthday, projectHoursWeek, upcomingBirthdays } from "../lib/life.js";
 import { WEEKDAYS_SHORT, parseDay, todayKey } from "../lib/dates.js";
 import { num1, toNum } from "../lib/format.js";
 
@@ -22,6 +23,7 @@ export function useHabitToggle() {
 
 function Habits() {
   const d = useData();
+  const [edit, setEdit] = useState(null);
   const toast = useToast();
   const toggle = useHabitToggle();
   const tk = todayKey();
@@ -38,13 +40,17 @@ function Habits() {
             return (
               <li key={h.id}>
                 <button type="button" className={"hb-tick" + (done ? " on" : "")} aria-pressed={done} disabled={!on} onClick={() => toggle(h)} aria-label={(done ? "Desmarcar " : "Marcar ") + h.name}><Ico name="check" size={18} /></button>
-                <span className="main"><b>{h.name}</b><span className="muted small">{habitStreak(h, d.habitLogs, tk)} seguidos, {Math.round(habitRate(h, d.habitLogs, tk) * 100)}% nas últimas 4 semanas{h.days && h.days.length ? ", " + h.days.slice().sort().map(i => WEEKDAYS_SHORT[i]).join(" ") : ""}</span></span>
-                <DeleteButton label={"Apagar " + h.name} onConfirm={() => d.remove("habits/" + h.id)} />
+                <button type="button" className="main linkrow" onClick={() => setEdit(h)}><b>{h.name}</b><span className="muted small">{habitStreak(h, d.habitLogs, tk)} seguidos, {Math.round(habitRate(h, d.habitLogs, tk) * 100)}% nas últimas 4 semanas{h.days && h.days.length ? ", " + h.days.slice().sort().map(i => WEEKDAYS_SHORT[i]).join(" ") : ""}</span></button>
+                <span className="edit-chev"><Ico name="next" size={18} /></span>
               </li>
             );
           })}
         </ul>
       </Card>
+      <EditSheet item={edit} title="Editar hábito" onClose={() => setEdit(null)} path={h => "habits/" + h.id} deleteText="Apagar hábito" fields={[
+        { k: "name", label: "Nome", required: true },
+        { k: "days", label: "Dias", type: "days", hint: "Sem dias marcados, conta todos os dias." }
+      ]} />
       <Card title="Novo hábito">
         <form className="f" onSubmit={async e => { e.preventDefault(); if (!name.trim()) return; await d.add("habits", { name: name.trim(), days }); setName(""); setDays([]); toast("Hábito criado.") }}>
           <Field label="Nome" wide><input type="text" maxLength={50} value={name} onChange={e => setName(e.target.value)} placeholder="ex.: Ler 20 minutos" /></Field>
@@ -58,54 +64,99 @@ function Habits() {
 }
 
 /* ---------- people ---------- */
-function People() {
+const GIFT_STATUS = [["idea", "Ideia"], ["bought", "Comprado"], ["given", "Dado"]];
+/** Gifts were a line of text before; now a list. */
+export const giftsOf = p => (Array.isArray(p.gifts) ? p.gifts : p.gifts ? [{ id: "g0", name: String(p.gifts), status: "idea", occasion: "" }] : []);
+const ageOn = (birthday, day) => /^\d{4}-/.test(birthday || "") ? Number(day.slice(0, 4)) - Number(birthday.slice(0, 4)) : null;
+
+function PersonSheet({ person, onDone }) {
   const d = useData();
   const toast = useToast();
-  const tk = todayKey();
-  const [f, setF] = useState({ name: "", relation: "", birthday: "", everyDays: "", gifts: "" });
+  const [f, setF] = useState(() => ({ name: "", relation: "", birthday: "", notes: "", ...(person || {}), gifts: person ? giftsOf(person) : [] }));
+  const [g, setG] = useState({ name: "", occasion: "" });
   const set = (k, v) => setF(s => ({ ...s, [k]: v }));
+  const setGift = (id, k, v) => setF(s => ({ ...s, gifts: s.gifts.map(x => (x.id === id ? { ...x, [k]: v } : x)) }));
+  const addGift = () => { if (!g.name.trim()) return; setF(s => ({ ...s, gifts: [...s.gifts, { id: Date.now().toString(36), name: g.name.trim(), occasion: g.occasion.trim(), status: "idea" }] })); setG({ name: "", occasion: "" }) };
+  async function save() {
+    if (!f.name.trim()) return toast("Escreve o nome.");
+    const { id, bd, since, everyDays, lastContact, ...rest } = f;
+    const doc = { ...rest, name: f.name.trim(), relation: (f.relation || "").trim(), notes: (f.notes || "").trim() };
+    if (person && person.id) await d.save("people/" + person.id, doc);
+    else await d.add("people", doc);
+    toast("Guardado.");
+    onDone();
+  }
+  return (
+    <div className="sheet-body">
+      <div className="row">
+        <Field label="Nome"><input type="text" maxLength={50} value={f.name} onChange={e => set("name", e.target.value)} /></Field>
+        <Field label="Quem é"><input type="text" maxLength={40} value={f.relation} onChange={e => set("relation", e.target.value)} placeholder="mãe, amigo, colega…" /></Field>
+      </div>
+      <Field label="Data de nascimento" hint="Se não souberes o ano, põe um qualquer: só o dia e o mês contam para o aniversário."><input type="date" value={/^\d{4}-/.test(f.birthday || "") ? f.birthday : f.birthday ? "2000-" + f.birthday : ""} onChange={e => set("birthday", e.target.value)} /></Field>
+      <Field label="Sobre a pessoa" wide><textarea rows={4} maxLength={2000} value={f.notes} onChange={e => set("notes", e.target.value)} placeholder="Do que gosta, o que está a viver, coisas a lembrar…" /></Field>
+      <p className="food-sec">Presentes</p>
+      {f.gifts.length > 0 && (
+        <ul className="hb-list">
+          {f.gifts.map(x => (
+            <li key={x.id} className="gift-row">
+              <span className="main"><input type="text" className="input" maxLength={80} value={x.name} onChange={e => setGift(x.id, "name", e.target.value)} aria-label="Presente" /><input type="text" className="input small" maxLength={40} value={x.occasion || ""} onChange={e => setGift(x.id, "occasion", e.target.value)} placeholder="Ocasião (Natal 2026, anos…)" aria-label="Ocasião" /></span>
+              <select value={x.status || "idea"} onChange={e => setGift(x.id, "status", e.target.value)} aria-label="Estado">{GIFT_STATUS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+              <DeleteButton label={"Tirar " + x.name} onConfirm={() => setF(s => ({ ...s, gifts: s.gifts.filter(y => y.id !== x.id) }))} />
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="inline-form">
+        <input type="text" className="input" maxLength={80} value={g.name} onChange={e => setG(s => ({ ...s, name: e.target.value }))} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); addGift() } }} placeholder="Ideia de presente" aria-label="Novo presente" />
+        <input type="text" className="input" maxLength={40} value={g.occasion} onChange={e => setG(s => ({ ...s, occasion: e.target.value }))} placeholder="Ocasião" aria-label="Ocasião do novo presente" />
+        <button type="button" className="btn small" onClick={addGift}>Juntar</button>
+      </div>
+      <button type="button" className="btn primary lg block" onClick={save}>Guardar</button>
+      {person && person.id && <DeleteBlock text="Apagar pessoa" onConfirm={async () => { await d.remove("people/" + person.id); onDone() }} />}
+    </div>
+  );
+}
+
+function People() {
+  const d = useData();
+  const tk = todayKey();
+  const [edit, setEdit] = useState(null);
   const soon = upcomingBirthdays(d.people, tk, 30);
-  const due = dueContacts(d.people, tk);
   const list = d.people.slice().sort((a, b) => a.name.localeCompare(b.name));
   return (
     <>
-      {(soon.length > 0 || due.length > 0) && (
-        <Card title="Agora">
+      {soon.length > 0 && (
+        <Card title="Aniversários a chegar">
           <ul className="hb-list">
-            {soon.map(p => <li key={"b" + p.id}><span className="dl-ico" aria-hidden="true"><Ico name="cake" size={20} /></span><span className="main"><b>Aniversário de {p.name}</b><span className="muted small">{p.bd.days === 0 ? "hoje" : p.bd.days === 1 ? "amanhã" : "daqui a " + p.bd.days + " dias"}{p.gifts ? ". Ideias: " + p.gifts : ""}</span></span></li>)}
-            {due.map(p => <li key={"c" + p.id}><span className="dl-ico" aria-hidden="true"><Ico name="people" size={20} /></span><span className="main"><b>Falar com {p.name}</b><span className="muted small">{p.since === Infinity ? "ainda sem registo" : "há " + p.since + " dias"}</span></span><button type="button" className="btn small" onClick={() => d.patch("people/" + p.id, { lastContact: tk })}>Falei hoje</button></li>)}
+            {soon.map(p => {
+              const ideas = giftsOf(p).filter(x => x.status !== "given");
+              const age = ageOn(p.birthday, p.bd.day);
+              return <li key={"b" + p.id}><span className="dl-ico" aria-hidden="true"><Ico name="cake" size={20} /></span><button type="button" className="main linkrow" onClick={() => setEdit(p)}><b>{p.name}{age ? ", faz " + age : ""}</b><span className="muted small">{p.bd.days === 0 ? "hoje" : p.bd.days === 1 ? "amanhã" : "daqui a " + p.bd.days + " dias"}{ideas.length ? ". Ideias: " + ideas.map(x => x.name).join(", ") : ""}</span></button></li>;
+            })}
           </ul>
         </Card>
       )}
-      <Card title="Pessoas">
-        {!list.length && <Empty>Família e amigos: aniversários, ideias de presentes e de quanto em quanto tempo queres falar com cada um, sobretudo com quem está longe.</Empty>}
+      <Card title="Pessoas" aside={<button type="button" className="linklike small" onClick={() => setEdit({})}>Juntar pessoa</button>}>
+        {!list.length && <Empty>Família e amigos: aniversários, o que queres lembrar sobre cada um e as ideias de presentes, com o que já deste.</Empty>}
         <ul className="hb-list">
           {list.map(p => {
             const bd = nextBirthday(p.birthday, tk);
+            const gifts = giftsOf(p);
             return (
               <li key={p.id}>
-                <span className="main"><b>{p.name}</b><span className="muted small">{[p.relation, bd ? "faz anos a " + fmt(bd.day) : "", Number(p.everyDays) ? "falar a cada " + p.everyDays + " dias" : "", p.lastContact ? "última vez a " + fmt(p.lastContact) : "", p.gifts ? "presentes: " + p.gifts : ""].filter(Boolean).join(", ")}</span></span>
-                <button type="button" className="btn small ghost" onClick={async () => { await d.patch("people/" + p.id, { lastContact: tk }); toast("Registado.") }}>Falei hoje</button>
-                <DeleteButton label={"Apagar " + p.name} onConfirm={() => d.remove("people/" + p.id)} />
+                <button type="button" className="main linkrow" onClick={() => setEdit(p)}>
+                  <b>{p.name}</b>
+                  <span className="muted small">{[p.relation, bd ? "faz anos a " + fmt(bd.day) : "", gifts.length ? gifts.length + (gifts.length === 1 ? " presente" : " presentes") : "", p.notes ? p.notes.slice(0, 60) + (p.notes.length > 60 ? "…" : "") : ""].filter(Boolean).join(", ")}</span>
+                </button>
+                <span className="edit-chev"><Ico name="next" size={18} /></span>
               </li>
             );
           })}
         </ul>
       </Card>
-      <Card title="Juntar pessoa">
-        <form className="f" onSubmit={async e => { e.preventDefault(); if (!f.name.trim()) return; await d.add("people", { name: f.name.trim(), relation: f.relation.trim(), birthday: f.birthday ? f.birthday.slice(5) : "", everyDays: Number(f.everyDays) || 0, gifts: f.gifts.trim(), lastContact: "" }); setF({ name: "", relation: "", birthday: "", everyDays: "", gifts: "" }); toast("Pessoa juntada.") }}>
-          <div className="row">
-            <Field label="Nome"><input type="text" maxLength={50} value={f.name} onChange={e => set("name", e.target.value)} /></Field>
-            <Field label="Quem é"><input type="text" maxLength={40} value={f.relation} onChange={e => set("relation", e.target.value)} placeholder="mãe, amigo…" /></Field>
-          </div>
-          <div className="row">
-            <Field label="Aniversário"><input type="date" value={f.birthday} onChange={e => set("birthday", e.target.value)} /></Field>
-            <Field label="Falar a cada (dias)"><NumInput min="0" step="1" value={f.everyDays} onChange={v => set("everyDays", v)} /></Field>
-          </div>
-          <Field label="Ideias de presentes" wide><input type="text" maxLength={140} value={f.gifts} onChange={e => set("gifts", e.target.value)} /></Field>
-          <div><button className="btn primary" type="submit">Juntar</button></div>
-        </form>
-      </Card>
+      <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit && edit.id ? edit.name : "Nova pessoa"}>
+        {edit && <PersonSheet person={edit.id ? edit : null} onDone={() => setEdit(null)} />}
+      </Sheet>
     </>
   );
 }
@@ -113,6 +164,7 @@ function People() {
 /* ---------- projects ---------- */
 function Projects() {
   const d = useData();
+  const [edit, setEdit] = useState(null);
   const toast = useToast();
   const tk = todayKey();
   const [f, setF] = useState({ name: "", goal: "", nextStep: "", hoursWeek: "" });
@@ -125,7 +177,7 @@ function Projects() {
       {list.map(p => {
         const h = projectHoursWeek(p, tk), target = Number(p.hoursWeek) || 0;
         return (
-          <Card key={p.id} title={p.name} aside={<DeleteButton label={"Apagar " + p.name} onConfirm={() => d.remove("projects/" + p.id)} />} className={p.status === "done" ? "muted-card" : ""}>
+          <Card key={p.id} title={p.name} aside={<button type="button" className="linklike small" onClick={() => setEdit(p)}>Editar</button>} className={p.status === "done" ? "muted-card" : ""}>
             {p.goal && <p className="small" style={{ margin: 0 }}>{p.goal}</p>}
             <Field label="Próximo passo" wide><input type="text" maxLength={140} defaultValue={p.nextStep || ""} onBlur={e => e.target.value !== (p.nextStep || "") && d.patch("projects/" + p.id, { nextStep: e.target.value })} /></Field>
             {target > 0 && <Bar label="Esta semana" right={num1(h) + " de " + target + " h"} value={h} max={target} tone={h >= target ? "good" : "accent"} />}
@@ -136,6 +188,14 @@ function Projects() {
           </Card>
         );
       })}
+      <EditSheet item={edit} title="Editar projeto" onClose={() => setEdit(null)} path={p => "projects/" + p.id} deleteText="Apagar projeto" fields={[
+        { k: "name", label: "Nome", required: true },
+        { k: "goal", label: "Objetivo" },
+        { k: "nextStep", label: "Próximo passo" },
+        { k: "hoursWeek", label: "Horas por semana", type: "number", step: "0.5" },
+        { k: "status", label: "Estado", type: "select", options: [["active", "Ativo"], ["paused", "Em pausa"], ["done", "Acabado"]] }
+      ]} />
+      {edit && edit.log && edit.log.length > 0 && <Card title={"Horas registadas em " + edit.name}><ul className="hb-list">{edit.log.slice().reverse().slice(0, 30).map((l, i) => { const idx = edit.log.length - 1 - i; return <li key={idx}><span className="main">{fmt(l.date)}: {num1(l.hours)} h</span><DeleteButton label="Tirar estas horas" onConfirm={async () => { const log = edit.log.filter((_, k) => k !== idx); await d.patch("projects/" + edit.id, { log }); setEdit({ ...edit, log }) }} /></li> })}</ul></Card>}
       <Card title="Novo projeto">
         <form className="f" onSubmit={async e => { e.preventDefault(); if (!f.name.trim()) return; await d.add("projects", { name: f.name.trim(), goal: f.goal.trim(), nextStep: f.nextStep.trim(), hoursWeek: toNum(f.hoursWeek) || 0, status: "active", log: [] }); setF({ name: "", goal: "", nextStep: "", hoursWeek: "" }); toast("Projeto criado.") }}>
           <div className="row">
@@ -179,6 +239,7 @@ export function JournalLine({ day = todayKey(), compact = false }) {
 
 function Journal() {
   const d = useData();
+  const [edit, setEdit] = useState(null);
   const list = d.journal.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 60);
   const pat = energyBySleep(d.journal, d.sleep);
   return (
@@ -188,10 +249,14 @@ function Journal() {
       <Card title="Dias anteriores">
         {!list.length ? <Empty>Uma linha por dia e a energia de 1 a 5. Com o tempo, a app mostra como o sono e o treino mexem com ela.</Empty> : (
           <ul className="hb-list">
-            {list.map(j => <li key={j.id}><span className="jr-dot" data-e={j.energy || 0}>{j.energy || "–"}</span><span className="main"><b>{fmt(j.date)}</b><span className="small">{j.text}</span></span></li>)}
+            {list.map(j => <li key={j.id}><span className="jr-dot" data-e={j.energy || 0}>{j.energy || "–"}</span><button type="button" className="main linkrow" onClick={() => setEdit(j)}><b>{fmt(j.date)}</b><span className="small">{j.text}</span></button></li>)}
           </ul>
         )}
       </Card>
+      <EditSheet item={edit} title={j => "Diário de " + fmt(j.date)} onClose={() => setEdit(null)} path={j => "journal/" + j.id} deleteText="Apagar este dia" fields={[
+        { k: "energy", label: "Energia", type: "select", options: [["", "Sem nota"], [1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5"]] },
+        { k: "text", label: "Como correu", type: "textarea" }
+      ]} transform={p => ({ ...p, energy: Number(p.energy) || null })} />
     </>
   );
 }

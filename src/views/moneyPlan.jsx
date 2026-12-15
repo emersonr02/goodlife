@@ -1,3 +1,4 @@
+import { EditSheet } from "../ui/RecordEditor.jsx";
 import { useMemo, useState } from "react";
 import { useData } from "../data/DataContext.jsx";
 import { useToast } from "../ui/Toast.jsx";
@@ -13,6 +14,7 @@ export function FundsCard() {
   const d = useData();
   const toast = useToast();
   const [adding, setAdding] = useState(false);
+  const [edit, setEdit] = useState(null);
   const [f, setF] = useState({ name: "", amount: "", due: "", months: 12, saved: "" });
   const set = (k, v) => setF(s => ({ ...s, [k]: v }));
   const funds = d.funds.slice().sort((a, b) => String(a.due).localeCompare(String(b.due)));
@@ -29,7 +31,7 @@ export function FundsCard() {
         const st = fundStatus(x);
         return (
           <div key={x.id} className="fund">
-            <Bar label={x.name} sub={"a " + fmt(x.due)} right={money(st.saved) + " de " + money(st.amount)} value={st.saved} max={st.amount || 1} tone={st.ready ? "good" : "accent"} />
+            <button type="button" className="linkrow fund-open" onClick={() => setEdit(x)} aria-label={"Editar " + x.name}><Bar label={x.name} sub={"a " + fmt(x.due)} right={money(st.saved) + " de " + money(st.amount)} value={st.saved} max={st.amount || 1} tone={st.ready ? "good" : "accent"} /></button>
             <div className="btn-row">
               {!st.ready && <button type="button" className="btn small" onClick={async () => { await d.patch("funds/" + x.id, { saved: round2(st.saved + st.perMonth) }); toast(money(st.perMonth) + " postos de parte para " + x.name.toLowerCase() + ".") }}>Pus de parte {money(st.perMonth)}</button>}
               <button type="button" className="btn small ghost" onClick={async () => { const n = fundPaid(x); await d.patch("funds/" + x.id, n); toast(x.name + " pago. Próximo a " + fmt(n.due) + ".") }}>Paguei</button>
@@ -50,6 +52,13 @@ export function FundsCard() {
           <div className="btn-row"><button className="btn primary" type="submit">Guardar</button><button className="btn ghost" type="button" onClick={() => setAdding(false)}>Cancelar</button></div>
         </form>
       ) : <div><button type="button" className="btn small" onClick={() => setAdding(true)}>Juntar despesa anual</button></div>}
+      <EditSheet item={edit} title="Editar despesa anual" onClose={() => setEdit(null)} path={x => "funds/" + x.id} deleteText="Apagar despesa anual" fields={[
+        { k: "name", label: "Nome", required: true },
+        { k: "amount", label: "Valor (€)", type: "number", step: "0.01" },
+        { k: "due", label: "Próximo pagamento", type: "date", required: true },
+        { k: "saved", label: "Já posto de parte (€)", type: "number", step: "0.01" },
+        { k: "months", label: "Repete", type: "select", options: [[12, "Todos os anos"], [6, "De 6 em 6 meses"], [24, "De 2 em 2 anos"]] }
+      ]} transform={p => ({ ...p, months: Number(p.months) || 12, amount: round2(p.amount || 0), saved: round2(p.saved || 0) })} />
     </Card>
   );
 }

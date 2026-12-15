@@ -1,3 +1,4 @@
+import { EditSheet } from "../ui/RecordEditor.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useData } from "../data/DataContext.jsx";
 import { useDayNutrition } from "../data/hooks.js";
@@ -315,6 +316,8 @@ function Shopping() {
 }
 
 export function Nutrition() {
+  const [editFood, setEditFood] = useState(null);
+  const [editMine, setEditMine] = useState(null);
   const d = useData();
   const toast = useToast();
   const [date, setDate] = useState(todayKey());
@@ -383,7 +386,7 @@ export function Nutrition() {
             <div className="list">
               {items.map(e => (
                 <div className="li" key={e.id}>
-                  <div className="main"><div>{e.name}{e.brand && <span className="muted small">, {e.brand}</span>}</div><div className="muted small num">{num0(e.grams)} g, P {num1(e.protein)}, H {num1(e.carbs)}, G {num1(e.fat)}</div></div>
+                  <button type="button" className="main linkrow" onClick={() => setEditFood(e)}><div>{e.name}{e.brand && <span className="muted small">, {e.brand}</span>}</div><div className="muted small num">{num0(e.grams)} g, P {num1(e.protein)}, H {num1(e.carbs)}, G {num1(e.fat)}</div></button>
                   <span className="inline-form"><span className="num">{num0(e.kcal)} kcal</span><DeleteButton label={"Apagar " + e.name} onConfirm={() => d.remove("foodLog/" + e.id)} /></span>
                 </div>
               ))}
@@ -412,7 +415,46 @@ export function Nutrition() {
         </Card>
       )}
 
+      <EditSheet item={editFood} title="Editar registo" onClose={() => setEditFood(null)} path={e => "foodLog/" + e.id} deleteText="Apagar registo" fields={[
+        { k: "name", label: "Alimento", required: true },
+        { k: "grams", label: "Quantidade (g)", type: "number", step: "1", hint: "Se só mudares a quantidade, os valores acompanham." },
+        { k: "meal", label: "Refeição", type: "select", options: MEALS.map(([k, l]) => [k, l]) },
+        { k: "date", label: "Dia", type: "date", required: true },
+        { k: "kcal", label: "kcal", type: "number", step: "1" },
+        { k: "protein", label: "Proteína (g)", type: "number", step: "0.1" },
+        { k: "carbs", label: "Hidratos (g)", type: "number", step: "0.1" },
+        { k: "fat", label: "Gordura (g)", type: "number", step: "0.1" }
+      ]} transform={(p, e) => {
+        const same = ["kcal", "protein", "carbs", "fat"].every(k => Number(p[k]) === Number(e[k]));
+        const g0 = Number(e.grams) || 0, g1 = Number(p.grams) || 0;
+        if (same && g0 > 0 && g1 > 0 && g1 !== g0) { const k = g1 / g0; return { ...p, kcal: Math.round(e.kcal * k), protein: round2(e.protein * k), carbs: round2(e.carbs * k), fat: round2(e.fat * k) } }
+        return p;
+      }} />
       <RecipesCard date={date} />
+      {d.foods.length > 0 && (
+        <Card title="Os meus alimentos" aside={d.foods.length}>
+          <details className="wish-more">
+            <summary>Ver e editar</summary>
+            <div className="list">
+              {d.foods.slice().sort((a, b) => a.name.localeCompare(b.name)).map(f => (
+                <div className="li" key={f.id}>
+                  <button type="button" className="main linkrow" onClick={() => setEditMine({ ...f, kcal100: f.per100 && f.per100.kcal, p100: f.per100 && f.per100.protein, c100: f.per100 && f.per100.carbs, f100: f.per100 && f.per100.fat })}><div>{f.name}{f.brand && <span className="muted small">, {f.brand}</span>}</div><div className="muted small num">por 100 g: {f.per100 ? num0(f.per100.kcal) + " kcal, P " + num1(f.per100.protein) : "sem valores"}</div></button>
+                  <DeleteButton label={"Apagar " + f.name} onConfirm={() => d.remove("foods/" + f.id)} />
+                </div>
+              ))}
+            </div>
+          </details>
+        </Card>
+      )}
+      <EditSheet item={editMine} title="Editar alimento" onClose={() => setEditMine(null)} path={f => "foods/" + f.id} deleteText="Apagar alimento" fields={[
+        { k: "name", label: "Nome", required: true },
+        { k: "brand", label: "Marca" },
+        { k: "servingGrams", label: "Porção habitual (g)", type: "number", step: "1" },
+        { k: "kcal100", label: "kcal por 100 g", type: "number", step: "1" },
+        { k: "p100", label: "Proteína por 100 g", type: "number", step: "0.1" },
+        { k: "c100", label: "Hidratos por 100 g", type: "number", step: "0.1" },
+        { k: "f100", label: "Gordura por 100 g", type: "number", step: "0.1" }
+      ]} transform={p => ({ name: p.name, brand: p.brand || "", servingGrams: p.servingGrams || null, per100: { kcal: Math.round(p.kcal100 || 0), protein: round2(p.p100 || 0), carbs: round2(p.c100 || 0), fat: round2(p.f100 || 0) } })} />
       <Card title="Últimos 7 dias" aside={t ? "meta de hoje " + num0(t.kcal) + " kcal" : null}><WeekChart date={date} /></Card>
       <Shopping />
 

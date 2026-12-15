@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { useData } from "../data/DataContext.jsx";
 import { useToast } from "../ui/Toast.jsx";
-import { Card, DeleteButton, Field, NumInput, Sheet } from "../ui/kit.jsx";
+import { Card, DeleteBlock, DeleteButton, Field, NumInput, Sheet } from "../ui/kit.jsx";
+import { EditSheet } from "../ui/RecordEditor.jsx";
 import { ChipSelect } from "../ui/controls.jsx";
 import { FOODS, searchLocalFoods } from "../catalog/foods.js";
 import { MEALS, mealForHour, mealLabel } from "../lib/nutrition.js";
@@ -55,6 +56,7 @@ export function RecipeEditor({ recipe, onDone }) {
       {found.length > 0 && <div className="food-list">{found.map(f => <button key={f.id} type="button" className="food-row" onClick={() => addFood(f)}><span className="main">{f.name}</span><span className="muted small num">{f.per100.kcal} kcal</span></button>)}</div>}
       {clean.items.length > 0 && <p className="macro-line"><span>Por dose: <b className="num">{dose.kcal}</b> kcal</span><span><b className="num">{num0(dose.protein)}</b> g proteína</span><span><b className="num">{num0(dose.carbs)}</b> g hidratos</span><span><b className="num">{num0(dose.grams)}</b> g</span></p>}
       <button type="button" className="btn primary lg block" onClick={save}>Guardar receita</button>
+      {recipe && recipe.id && <DeleteBlock text="Apagar receita" onConfirm={async () => { await d.remove("recipes/" + recipe.id); onDone && onDone() }} />}
     </div>
   );
 }
@@ -85,12 +87,47 @@ function LogRecipe({ recipe, date, onDone }) {
   );
 }
 
+/** Edit a saved meal: name, meal and the grams of each food (values follow the grams). */
+function SavedMealEditor({ saved, onDone }) {
+  const d = useData();
+  const toast = useToast();
+  const [name, setName] = useState(saved.name || "");
+  const [meal, setMeal] = useState(saved.meal || "lunch");
+  const [items, setItems] = useState(() => (saved.items || []).map(i => ({ ...i })));
+  const setG = (i, g) => setItems(xs => xs.map((x, k) => (k === i ? { ...x, grams: g } : x)));
+  async function save() {
+    const clean = items.map(x => {
+      const g = toNum(x.grams) || 0;
+      if (x.per100) return { ...x, grams: g };
+      const old = Number(saved.items.find(y => y.name === x.name)?.grams) || g || 1, k = g / old;
+      return { ...x, grams: g, kcal: Math.round((x.kcal || 0) * k), protein: (x.protein || 0) * k, carbs: (x.carbs || 0) * k, fat: (x.fat || 0) * k };
+    }).filter(x => x.grams > 0);
+    if (!name.trim() || !clean.length) return toast("Dá um nome e deixa pelo menos um alimento.");
+    if (await d.patch("savedMeals/" + saved.id, { name: name.trim(), meal, items: clean })) { toast("Guardado."); onDone() }
+  }
+  return (
+    <div className="sheet-body">
+      <Field label="Nome" wide><input type="text" maxLength={80} value={name} onChange={e => setName(e.target.value)} /></Field>
+      <ChipSelect label="Refeição" small value={meal} onChange={setMeal} options={MEALS.map(([k, l]) => [k, l])} />
+      <ul className="rc-items">
+        {items.map((it, i) => (
+          <li key={i}><span className="main">{it.name}</span><span className="inline-form"><NumInput className="grams" min="0" step="10" value={it.grams} onChange={v => setG(i, v)} aria-label={"Gramas de " + it.name} /> g <DeleteButton label={"Tirar " + it.name} onConfirm={() => setItems(xs => xs.filter((_, k) => k !== i))} /></span></li>
+        ))}
+      </ul>
+      <button type="button" className="btn primary lg block" onClick={save}>Guardar</button>
+      <DeleteBlock text="Apagar refeição guardada" onConfirm={async () => { await d.remove("savedMeals/" + saved.id); onDone() }} />
+    </div>
+  );
+}
+
 /** Recipes, saved meals and leftovers, on the Comida screen. */
 export function RecipesCard({ date = todayKey() }) {
   const d = useData();
   const toast = useToast();
   const [edit, setEdit] = useState(null);
   const [log, setLog] = useState(null);
+  const [editSaved, setEditSaved] = useState(null);
+  const [editLeft, setEditLeft] = useState(null);
   const left = freshLeftovers(d.leftovers, date);
   const recipes = d.recipes.slice().sort((a, b) => a.name.localeCompare(b.name));
   async function logSaved(s) {
@@ -109,7 +146,7 @@ export function RecipesCard({ date = todayKey() }) {
         <ul className="rc-list">
           {left.map(l => (
             <li key={l.id}>
-              <span className="main"><b>Sobras: {l.name}</b><span className="muted small">{l.servingsLeft} {l.servingsLeft === 1 ? "dose" : "doses"}, cozinhado {l.cookedOn === date ? "hoje" : "a " + parseDay(l.cookedOn).getDate()}</span></span>
+              <button type="button" className="main linkrow" onClick={() => setEditLeft(l)}><b>Sobras: {l.name}</b><span className="muted small">{l.servingsLeft} {l.servingsLeft === 1 ? "dose" : "doses"}, cozinhado {l.cookedOn === date ? "hoje" : "a " + parseDay(l.cookedOn).getDate()}</span></button>
               <span className="inline-form"><button type="button" className="btn small food" onClick={() => eatLeft(l)}>Comer 1</button><DeleteButton label={"Deitar fora " + l.name} onConfirm={() => d.remove("leftovers/" + l.id)} /></span>
             </li>
           ))}
@@ -119,7 +156,7 @@ export function RecipesCard({ date = todayKey() }) {
         <ul className="rc-list">
           {d.savedMeals.map(s => (
             <li key={s.id}>
-              <span className="main"><b>{s.name}</b><span className="muted small">{(s.items || []).map(i => i.name).join(" + ")}. {num0(savedMealTotals(s).kcal)} kcal</span></span>
+              <button type="button" className="main linkrow" onClick={() => setEditSaved(s)}><b>{s.name}</b><span className="muted small">{(s.items || []).map(i => i.name).join(" + ")}. {num0(savedMealTotals(s).kcal)} kcal</span></button>
               <span className="inline-form"><button type="button" className="btn small food" onClick={() => logSaved(s)}>Registar</button><DeleteButton label={"Apagar " + s.name} onConfirm={() => d.remove("savedMeals/" + s.id)} /></span>
             </li>
           ))}
@@ -141,6 +178,13 @@ export function RecipesCard({ date = todayKey() }) {
       <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit && edit.id ? "Editar receita" : "Nova receita"}>
         {edit && <RecipeEditor recipe={edit.id ? edit : null} onDone={() => setEdit(null)} />}
       </Sheet>
+      <Sheet open={!!editSaved} onClose={() => setEditSaved(null)} title="Editar refeição guardada">
+        {editSaved && <SavedMealEditor saved={editSaved} onDone={() => setEditSaved(null)} />}
+      </Sheet>
+      <EditSheet item={editLeft} title={l => "Sobras: " + l.name} onClose={() => setEditLeft(null)} path={l => "leftovers/" + l.id} deleteText="Deitar fora" fields={[
+        { k: "servingsLeft", label: "Doses que sobram", type: "number", step: "1" },
+        { k: "cookedOn", label: "Cozinhado a", type: "date" }
+      ]} />
       <Sheet open={!!log} onClose={() => setLog(null)} title={log ? log.name : ""}>
         {log && <LogRecipe recipe={log} date={date} onDone={() => setLog(null)} />}
       </Sheet>

@@ -8,10 +8,12 @@
 // Secrets and variables (wrangler secret put / dashboard):
 //   GEMINI_API_KEY  the key from Google AI Studio (project with the Cloud credits)
 //   ALLOWED_UIDS    comma-separated Firebase user ids allowed to use it (yours)
-//   MODEL           optional, default below
+//   MODEL           optional, tried before the list below
 //   APP_ORIGINS     optional, comma-separated origins for CORS (default: the app's sites)
 const PROJECT = "goodlife-49327";
-const DEFAULT_MODEL = "gemini-3.1-flash-lite";
+// Tried in order until one answers: the MODEL variable first, then aliases that Google keeps
+// pointing at a current model (so a retired model name never breaks the app).
+const MODELS = ["gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-2.5-flash"];
 const JWKS = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
 const ORIGINS = ["https://goodlife-49327.web.app", "https://emersonr02.github.io", "https://localhost", "capacitor://localhost", "http://localhost:5173"];
 const MAX_IMAGE = 4_500_000; // base64 chars, ~3.3 MB
@@ -106,7 +108,7 @@ export default {
     let uid;
     try { uid = await verifyIdToken((request.headers.get("Authorization") || "").replace(/^Bearer /, "")) } catch (_) { return json({ ok: false, error: "auth" }, 401, headers) }
     const allowed = String(env.ALLOWED_UIDS || "").split(",").map(s => s.trim()).filter(Boolean);
-    if (!allowed.includes(uid)) return json({ ok: false, error: "not-allowed" }, 403, headers);
+    if (!allowed.includes(uid)) return json({ ok: false, error: "not-allowed", uid }, 403, headers);
     let body;
     try { body = await request.json() } catch (_) { return json({ ok: false, error: "bad-request" }, 400, headers) }
     if (!SCHEMAS[body.kind]) return json({ ok: false, error: "bad-request" }, 400, headers);
@@ -116,15 +118,26 @@ export default {
       if (!/^image\/(jpeg|png|webp)$/.test(img.mime || "") || !img.data || img.data.length > MAX_IMAGE) return json({ ok: false, error: "image" }, 400, headers);
       parts.push({ inline_data: { mime_type: img.mime, data: img.data } });
     }
-    const model = env.MODEL || DEFAULT_MODEL;
-    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-      body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMAS[body.kind], temperature: 0.2, maxOutputTokens: 2048 } })
-    });
-    if (!r.ok) return json({ ok: false, error: r.status === 429 ? "quota" : "gemini", status: r.status }, 502, headers);
+    const models = [...new Set([env.MODEL, ...MODELS].filter(Boolean))];
+    let r, last = { status: 0, message: "" }, used = "";
+    for (const model of models) {
+      r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY || "" },
+        body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMAS[body.kind], temperature: 0.2, maxOutputTokens: 2048 } })
+      });
+      if (r.ok) { used = model; break }
+      const err = await r.json().catch(() => ({}));
+      last = { status: r.status, message: String((err.error && err.error.message) || "").slice(0, 200) };
+      // a missing or unavailable model: try the next one; anything else (key, quota) stops here
+      if (r.status !== 404 && !(r.status === 400 && /model/i.test(last.message))) break;
+    }
+    if (!used) {
+      const code = !env.GEMINI_API_KEY ? "no-key" : last.status === 429 ? "quota" : last.status === 400 && /api key/i.test(last.message) ? "bad-key" : last.status === 403 ? "key-denied" : "gemini";
+      return json({ ok: false, error: code, status: last.status, detail: last.message }, 502, headers);
+    }
     const out = await r.json();
     const text = out && out.candidates && out.candidates[0] && out.candidates[0].content && out.candidates[0].content.parts && out.candidates[0].content.parts.map(p => p.text || "").join("");
-    try { return json({ ok: true, result: JSON.parse(text || "{}") }, 200, headers) } catch (_) { return json({ ok: false, error: "format" }, 502, headers) }
+    try { return json({ ok: true, result: JSON.parse(text || "{}"), model: used }, 200, headers) } catch (_) { return json({ ok: false, error: "format" }, 502, headers) }
   }
 };

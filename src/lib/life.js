@@ -48,14 +48,6 @@ export function upcomingBirthdays(people, today = todayKey(), within = 14) {
   return (people || []).map(p => ({ ...p, bd: nextBirthday(p.birthday, today) })).filter(p => p.bd && p.bd.days <= within).sort((a, b) => a.bd.days - b.bd.days);
 }
 
-/** People not contacted for longer than the rhythm chosen for them. */
-export function dueContacts(people, today = todayKey()) {
-  return (people || []).filter(p => Number(p.everyDays) > 0).map(p => {
-    const since = p.lastContact ? Math.round((parseDay(today) - parseDay(p.lastContact)) / 86400000) : Infinity;
-    return { ...p, since };
-  }).filter(p => p.since >= Number(p.everyDays)).sort((a, b) => b.since - a.since);
-}
-
 /* ---------- projects ---------- */
 /** Hours given to a project this week (Monday to Sunday). */
 export function projectHoursWeek(p, today = todayKey()) {

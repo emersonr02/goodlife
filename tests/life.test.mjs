@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { habitStreak, habitRate, nextBirthday, upcomingBirthdays, dueContacts, projectHoursWeek, energyBySleep } from "../src/lib/life.js";
+import { habitStreak, habitRate, nextBirthday, upcomingBirthdays, projectHoursWeek, energyBySleep } from "../src/lib/life.js";
 
 test("habit streak counts planned days only", () => {
   // Mon-Wed-Fri habit; done on Fri 13, Wed 11, Mon 9 Nov 2026; today Mon 16 not yet
@@ -11,11 +11,10 @@ test("habit streak counts planned days only", () => {
   assert.ok(habitRate(h, logs, "2026-11-16", 7) > 0.5);
 });
 
-test("birthdays roll over the year and contacts are due by rhythm", () => {
+test("birthdays roll over the year and work with a full date", () => {
   assert.deepEqual(nextBirthday("01-05", "2026-12-20"), { day: "2027-01-05", days: 16 });
   assert.equal(upcomingBirthdays([{ name: "A", birthday: "11-18" }, { name: "B", birthday: "03-01" }], "2026-11-16", 14).length, 1);
-  const due = dueContacts([{ name: "Mãe", everyDays: 7, lastContact: "2026-11-01" }, { name: "X", everyDays: 30, lastContact: "2026-11-10" }], "2026-11-16");
-  assert.deepEqual(due.map(p => p.name), ["Mãe"]);
+  assert.equal(nextBirthday("1990-11-20", "2026-11-16").days, 4);
 });
 
 test("project hours this week and energy against sleep", () => {

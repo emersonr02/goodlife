@@ -6,18 +6,23 @@ const BASE = (import.meta.env.VITE_AI_URL || "").replace(/\/$/, "");
 export const aiConfigured = () => !!BASE;
 
 export class AiError extends Error {
-  constructor(code) { super(code); this.code = code }
+  constructor(code, info = {}) { super(code); this.code = code; this.info = info }
 }
 
-export const aiErrorText = e => ({
+export const aiErrorText = e => (({
   "not-configured": "A IA ainda não está ligada. Vê o guia em Ajustes.",
   "no-account": "A IA só funciona com conta, não no modo de teste.",
   auth: "A sessão expirou. Sai e entra de novo.",
   "not-allowed": "Esta conta não está autorizada na ponte da IA.",
   quota: "Os créditos ou o limite do mês acabaram.",
   offline: "Sem ligação. Tenta daqui a pouco.",
-  image: "Essa imagem é grande demais ou de um tipo que não serve."
-})[e && e.code] || "A IA não respondeu. Tenta de novo.";
+  image: "Essa imagem é grande demais ou de um tipo que não serve.",
+  "no-key": "A ponte não tem a chave: falta o segredo GEMINI_API_KEY na Cloudflare.",
+  "bad-key": "A Google recusou a chave: confirma o segredo GEMINI_API_KEY na Cloudflare.",
+  "key-denied": "A chave não tem acesso à API do Gemini. Cria-a de novo no AI Studio.",
+  cors: "A ponte recusou este endereço da app.",
+  "old-bridge": "A ponte tem uma versão antiga do código. Cola de novo o worker/ai.js na Cloudflare."
+})[e && e.code] || "A IA não respondeu. Tenta de novo.") + (e && e.info && e.info.detail ? " (" + e.info.detail + ")" : e && e.code === "not-allowed" && e.info && e.info.uid ? " O id que chegou foi " + e.info.uid + "." : "");
 
 async function call(body) {
   if (!BASE) throw new AiError("not-configured");
@@ -28,9 +33,9 @@ async function call(body) {
   let r;
   try {
     r = await fetch(BASE + "/ai", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify(body) });
-  } catch (_) { throw new AiError("offline") }
+  } catch (_) { throw new AiError(navigator.onLine === false ? "offline" : "cors") }
   const j = await r.json().catch(() => ({}));
-  if (!r.ok || !j.ok) throw new AiError(j.error || "gemini");
+  if (!r.ok || !j.ok) throw new AiError(j.error || (r.status === 404 ? "old-bridge" : "gemini"), { detail: j.detail ? "Gemini " + (j.status || "") + ": " + j.detail : r.ok ? "" : "erro " + r.status, uid: j.uid });
   return j.result;
 }
 

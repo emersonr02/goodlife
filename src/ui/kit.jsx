@@ -129,3 +129,14 @@ export function Sheet({ open, onClose, title, children, focusFirst = false }) {
 export function NumInput({ value, onChange, ...rest }) {
   return <input type="number" inputMode="decimal" value={value ?? ""} onChange={e => onChange(e.target.value)} {...rest} />;
 }
+
+/** A full-width delete at the bottom of an edit sheet: the first tap arms it, the second deletes. */
+export function DeleteBlock({ onConfirm, text = "Apagar" }) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => { if (!armed) return; const t = setTimeout(() => setArmed(false), 4000); return () => clearTimeout(t) }, [armed]);
+  return (
+    <button type="button" className={"btn block del-block" + (armed ? " armed" : "")} onClick={() => { if (armed) { setArmed(false); onConfirm() } else setArmed(true) }}>
+      {armed ? "Toca outra vez para apagar" : text}
+    </button>
+  );
+}

@@ -1,8 +1,9 @@
+import { EditSheet } from "../ui/RecordEditor.jsx";
 import { useMemo, useState } from "react";
 import { useData } from "../data/DataContext.jsx";
 import { useLatestWeight } from "../data/hooks.js";
 import { useToast } from "../ui/Toast.jsx";
-import { Card, Chips, DeleteButton, Empty, Field, MonthNav, NumInput, PageHead, Tile } from "../ui/kit.jsx";
+import { Card, Chips, DeleteBlock, DeleteButton, Empty, Field, MonthNav, NumInput, PageHead, Sheet, Tile } from "../ui/kit.jsx";
 import { LineChart, MonthBars } from "../ui/charts.jsx";
 import { SleepForm, WeightForm } from "./forms.jsx";
 import { currentMonthKey, dayKey, fmtDate, fmtShort, monthName, shiftDay, todayKey, WEEKDAYS_SHORT, parseDay, mondayOf } from "../lib/dates.js";
@@ -174,7 +175,50 @@ function ExerciseChart() {
   );
 }
 
+/** Edit a logged workout: name, day, duration, calories, note and every exercise. */
+function WorkoutEditor({ w, onDone }) {
+  const d = useData();
+  const toast = useToast();
+  const [f, setF] = useState(() => ({ name: w.name || "", date: w.date, durationMin: w.durationMin || "", kcal: w.kcal || "", note: w.note || "", exercises: (w.exercises || []).map(e => ({ ...e })) }));
+  const set = (k, v) => setF(s => ({ ...s, [k]: v }));
+  const setEx = (i, k, v) => setF(s => ({ ...s, exercises: s.exercises.map((e, j) => (j === i ? { ...e, [k]: v } : e)) }));
+  async function save() {
+    const exercises = f.exercises.filter(e => (e.name || "").trim()).map(e => ({ ...e, name: e.name.trim(), sets: toNum(e.sets) || "", reps: toNum(e.reps) || "", kg: toNum(e.kg) || "" }));
+    const patch = { name: f.name.trim(), date: f.date, month: f.date.slice(0, 7), durationMin: toNum(f.durationMin) || "", kcal: toNum(f.kcal) || "", note: f.note.trim(), exercises };
+    if (await d.patch("workouts/" + w.id, patch)) { toast("Treino guardado."); onDone() }
+  }
+  return (
+    <div className="sheet-body">
+      <div className="row">
+        <Field label="Treino"><input type="text" maxLength={60} value={f.name} onChange={e => set("name", e.target.value)} /></Field>
+        <Field label="Dia"><input type="date" value={f.date} onChange={e => set("date", e.target.value)} /></Field>
+      </div>
+      <div className="row">
+        <Field label="Duração (min)"><NumInput min="0" step="5" value={f.durationMin} onChange={v => set("durationMin", v)} /></Field>
+        <Field label="Calorias (opcional)"><NumInput min="0" step="10" value={f.kcal} onChange={v => set("kcal", v)} /></Field>
+      </div>
+      <p className="food-sec">Exercícios</p>
+      {f.exercises.map((e, i) => (
+        <div key={i} className="ex-edit">
+          <input type="text" className="input" value={e.name} onChange={x => setEx(i, "name", x.target.value)} aria-label="Exercício" />
+          <NumInput min="0" step="1" value={e.sets} onChange={v => setEx(i, "sets", v)} aria-label="Séries" placeholder="séries" />
+          <NumInput min="0" step="1" value={e.reps} onChange={v => setEx(i, "reps", v)} aria-label="Repetições" placeholder="reps" />
+          <NumInput min="0" step="0.5" value={e.kg} onChange={v => setEx(i, "kg", v)} aria-label="Quilos" placeholder="kg" />
+          <DeleteButton label={"Tirar " + (e.name || "exercício")} onConfirm={() => setF(s => ({ ...s, exercises: s.exercises.filter((_, j) => j !== i) }))} />
+        </div>
+      ))}
+      <div><button type="button" className="btn small" onClick={() => setF(s => ({ ...s, exercises: [...s.exercises, { name: "", sets: "", reps: "", kg: "" }] }))}>Juntar exercício</button></div>
+      <Field label="Nota" wide><input type="text" maxLength={200} value={f.note} onChange={e => set("note", e.target.value)} /></Field>
+      <button type="button" className="btn primary lg block" onClick={save}>Guardar</button>
+      <DeleteBlock text="Apagar treino" onConfirm={async () => { await d.remove("workouts/" + w.id); onDone() }} />
+    </div>
+  );
+}
+
 export function Health() {
+  const [editW, setEditW] = useState(null);
+  const [editKg, setEditKg] = useState(null);
+  const [editSleep, setEditSleep] = useState(null);
   const d = useData();
   const tkS = todayKey();
   const lastWeek = (d.steps || []).filter(x => x.date < tkS && x.date >= shiftDay(tkS, -7));
@@ -216,17 +260,18 @@ export function Health() {
               <div className="list">
                 {monthWo.map(w => (
                   <div className="li" key={w.id}>
-                    <div className="main">
+                    <button type="button" className="main linkrow" onClick={() => setEditW(w)}>
                       <div><strong>{w.name || "Treino"}</strong> <span className="muted small num">{WEEKDAYS_SHORT[parseDay(w.date).getDay()]} {fmtShort(w.date)}{w.durationMin ? ", " + w.durationMin + " min" : ""}, ~{workoutKcal(w)} kcal</span></div>
                       <div className="ex-sum">{(w.exercises || []).map(e => e.name + (e.sets || e.reps ? " " + (e.sets || "?") + "×" + (e.reps || "?") : "") + (e.kg ? " @ " + num1(e.kg) + " kg" : "")).join(", ")}</div>
                       {w.note && <div className="ex-sum">{w.note}</div>}
-                    </div>
+                    </button>
                     <DeleteButton label="Apagar treino" onConfirm={() => d.remove("workouts/" + w.id)} />
                   </div>
                 ))}
               </div>
             )}
           </Card>
+          <Sheet open={!!editW} onClose={() => setEditW(null)} title="Editar treino">{editW && <WorkoutEditor w={editW} onDone={() => setEditW(null)} />}</Sheet>
         </>
       )}
       {tab === "peso" && (
@@ -242,13 +287,16 @@ export function Health() {
             </div>
           )}
           <WeightForm />
-          {ws.length > 0 && <div className="list">{ws.slice(0, 8).map(w => <div className="li" key={w.id}><div className="main num">{fmtDate(w.date)}, {num1(w.kg)} kg</div><DeleteButton label="Apagar peso" onConfirm={() => d.remove("weights/" + w.id)} /></div>)}</div>}
+          {ws.length > 0 && <div className="list">{ws.slice(0, 30).map(w => <div className="li" key={w.id}><button type="button" className="main num linkrow" onClick={() => setEditKg(w)}>{fmtDate(w.date)}, {num1(w.kg)} kg</button><DeleteButton label="Apagar peso" onConfirm={() => d.remove("weights/" + w.id)} /></div>)}</div>}
+          <EditSheet item={editKg} title={w => "Peso de " + fmtDate(w.date)} onClose={() => setEditKg(null)} path={w => "weights/" + w.id} deleteText="Apagar peso" fields={[{ k: "kg", label: "Peso (kg)", type: "number", step: "0.1" }]} />
         </Card>
       )}
       {tab === "sono" && (
         <Card title="Sono" aside="linha a tracejado = 7 h">
           <MonthBars monthKey={month} byDay={sleepByDay} max={10} good={7} unit=" h" aria="Horas de sono por dia" />
           <SleepForm />
+          {monthSleep.length > 0 && <div className="list">{monthSleep.slice().sort((a, b) => b.date.localeCompare(a.date)).map(x => <div className="li" key={x.id}><button type="button" className="main num linkrow" onClick={() => setEditSleep(x)}>{fmtDate(x.date)}, {num1(x.hours)} h</button><DeleteButton label="Apagar sono" onConfirm={() => d.remove("sleep/" + x.id)} /></div>)}</div>}
+          <EditSheet item={editSleep} title={x => "Sono de " + fmtDate(x.date)} onClose={() => setEditSleep(null)} path={x => "sleep/" + x.id} deleteText="Apagar este registo" fields={[{ k: "hours", label: "Horas", type: "number", step: "0.25" }]} />
         </Card>
       )}
     </>

@@ -1,3 +1,4 @@
+import { EditSheet } from "../ui/RecordEditor.jsx";
 import { useState } from "react";
 import { useData } from "../data/DataContext.jsx";
 import { useToast } from "../ui/Toast.jsx";
@@ -106,6 +107,7 @@ function GoalForm({ onDone }) {
 }
 
 export function Goals() {
+  const [edit, setEdit] = useState(null);
   const d = useData();
   const [year, setYear] = useState(new Date().getFullYear());
   const [adding, setAdding] = useState(false);
@@ -122,7 +124,7 @@ export function Goals() {
           const pc = pace(g, p);
           const done = p.value >= p.target;
           return (
-            <Card key={g.id} title={g.title} aside={<DeleteButton label={"Apagar meta " + g.title} onConfirm={() => d.remove("goals/" + g.id)} />} className={done ? "good-border" : ""}>
+            <Card key={g.id} title={g.title} aside={<button type="button" className="linklike small" onClick={() => setEdit(g)}>Editar</button>} className={done ? "good-border" : ""}>
               <Bar label={p.label} right={pct(p.value, p.target) + "%"} value={p.value} max={p.target} tone={done ? "" : "accent"} />
               {done ? <p className="good-text small" style={{ margin: 0 }}><strong>Meta atingida.</strong></p>
                 : pc && <p className="muted small" style={{ margin: 0 }}>{pc.ahead ? "No ritmo. " : ""}{g.until ? "Para lá chegar até " + parseDay(g.until).toLocaleDateString("pt-PT", { day: "numeric", month: "long", year: "numeric" }) + ": " : "Para lá chegar até ao fim do ano: "}{p.money && g.until ? money(pc.perMonth) + " por mês" : (p.money ? money(pc.perWeek) : num1(pc.perWeek).replace(/,0$/, "")) + " por semana"}.</p>}
@@ -136,6 +138,13 @@ export function Goals() {
           );
         })}
       </div>
+      <EditSheet item={edit} title="Editar meta" onClose={() => setEdit(null)} path={g => "goals/" + g.id} deleteText="Apagar meta" fields={g => [
+        { k: "title", label: "Nome", required: true },
+        ...(["wish", "debt"].includes(g.kind) ? [] : [{ k: "target", label: "Valor a atingir", type: "number", step: "any" }]),
+        ...(g.kind === "manual" ? [{ k: "current", label: "Já feito", type: "number", step: "any" }] : []),
+        ...(g.kind === "save" ? [{ k: "until", label: "Até (opcional)", type: "date" }] : []),
+        { k: "year", label: "Ano", type: "number", step: "1", min: "2000" }
+      ]} transform={p => ({ ...p, year: p.until ? Number(String(p.until).slice(0, 4)) : Number(p.year) || new Date().getFullYear() })} />
       {adding ? <Card title="Nova meta"><GoalForm onDone={() => setAdding(false)} /></Card> : <button className="btn primary" onClick={() => setAdding(true)}>Nova meta</button>}
     </>
   );

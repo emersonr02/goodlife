@@ -107,7 +107,7 @@ function Shell({ onSignOut, account }) {
   useEffect(() => {
     markAppReady();
     let off = () => {};
-    const check = async () => { const v = await checkForUpdate(); if (v) shellToast("Há uma versão nova da Avida. Entra na próxima vez que abrires.", { label: "Atualizar já", run: applyUpdateNow }) };
+    const check = async () => { autoHealth(dataRef.current); const v = await checkForUpdate(); if (v) shellToast("Há uma versão nova da Avida. Entra na próxima vez que abrires.", { label: "Atualizar já", run: applyUpdateNow }) };
     check();
     import("@capacitor/app").then(m => m.App.addListener("resume", check)).then(h => { off = () => h.remove() }).catch(() => {});
     return () => off();

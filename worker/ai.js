@@ -11,7 +11,7 @@
 //   MODEL           optional, tried before the list below
 //   APP_ORIGINS     optional, comma-separated origins for CORS (default: the app's sites)
 const PROJECT = "goodlife-49327";
-const VERSION = "2026-12-15";
+const VERSION = "2026-12-15b";
 // Tried in order until one answers: the MODEL variable first, then aliases that Google keeps
 // pointing at a current model (so a retired model name never breaks the app).
 const MODELS = ["gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-2.5-flash"];
@@ -51,7 +51,7 @@ const SCHEMAS = {
     type: "object",
     properties: {
       food: { type: "array", items: FOOD_ITEM },
-      meal: { type: "string", enum: ["breakfast", "lunch", "snack", "dinner", "extra", ""] },
+      meal: { type: "string", enum: ["breakfast", "lunch", "snack", "dinner", "extra", "none"] },
       expenses: { type: "array", items: { type: "object", properties: { amount: { type: "number" }, category: { type: "string" }, note: { type: "string" } }, required: ["amount", "category", "note"] } },
       sets: { type: "array", items: { type: "object", properties: { exercise: { type: "string" }, sets: { type: "number" }, reps: { type: "number" }, kg: { type: "number" } }, required: ["exercise", "sets", "reps", "kg"] } }
     },
@@ -76,7 +76,7 @@ function prompt(body) {
     "Lês uma frase em português de Portugal sobre o dia de alguém e devolves só o que ela diz, em JSON.",
     "Comida: cada alimento com gramas estimadas pela porção caseira portuguesa (1 pão = 50 g, 1 ovo = 55 g, 1 prato de arroz = 180 g) e valores totais dessa quantidade.",
     "Gastos: valor em euros e uma categoria desta lista: " + cats + ". Treino: exercício, séries, repetições e kg.",
-    "Refeição: a indicada ou deduzida (pequeno-almoço = breakfast, almoço = lunch, lanche = snack, jantar = dinner), senão vazio.",
+    "Refeição: a indicada ou deduzida (pequeno-almoço = breakfast, almoço = lunch, lanche = snack, jantar = dinner), senão none.",
     "Não inventes o que a frase não diz; listas vazias quando não houver.",
     "Frase: " + String(body.text || "").slice(0, 600)
   ].join("\n");
@@ -140,7 +140,11 @@ export default {
     }
     const out = await r.json();
     const text = out && out.candidates && out.candidates[0] && out.candidates[0].content && out.candidates[0].content.parts && out.candidates[0].content.parts.map(p => p.text || "").join("");
-    try { return json({ ok: true, result: JSON.parse(text || "{}"), model: used }, 200, headers) } catch (_) {
+    try {
+      const result = JSON.parse(text || "{}");
+      if (result.meal === "none") result.meal = ""; // the app picks the meal by the hour
+      return json({ ok: true, result, model: used }, 200, headers);
+    } catch (_) {
       const why = out && out.candidates && out.candidates[0] && out.candidates[0].finishReason;
       return json({ ok: false, error: "format", status: 200, detail: "resposta incompleta do modelo " + used + (why ? " (" + why + ")" : "") + ": " + String(text || "").slice(0, 120) }, 502, headers);
     }

@@ -8,13 +8,25 @@
   "plugins": {
     "LocalNotifications": {
       "smallIcon": "ic_stat_goodlife",
-      "iconColor": "#17191e"
+      "iconColor": "#FF6A3D"
     },
     "FirebaseAuthentication": {
       "skipNativeAuth": true,
       "providers": [
         "google.com"
       ]
+    },
+    "CapacitorUpdater": {
+      "autoUpdate": false,
+      "statsUrl": "",
+      "updateUrl": "",
+      "channelUrl": "",
+      "resetWhenUpdate": true,
+      "autoDeleteFailed": true,
+      "autoDeletePrevious": true,
+      "appReadyTimeout": 15000,
+      "responseTimeout": 30,
+      "autoSplashscreen": false
     }
   }
 }

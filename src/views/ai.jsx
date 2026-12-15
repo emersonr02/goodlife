@@ -20,7 +20,7 @@ export function AiProposal({ result, date = todayKey(), onDone }) {
   const cats = categoriesOf(d.config);
   const food = (result.food || []).filter(f => f && f.name);
   const exp = (result.expenses || []).filter(x => x && x.amount > 0);
-  const [meal, setMeal] = useState(result.meal || mealForHour());
+  const [meal, setMeal] = useState(result.meal && result.meal !== "none" ? result.meal : mealForHour());
   const [skip, setSkip] = useState([]);
   const toggle = k => setSkip(s => (s.includes(k) ? s.filter(x => x !== k) : [...s, k]));
   const [busy, setBusy] = useState(false);

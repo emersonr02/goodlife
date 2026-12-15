@@ -18,12 +18,20 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - name: Version of this build
+        run: echo "VITE_APP_VERSION=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
       - name: Build
         run: npm run build
         env:
           VITE_MS_CLIENT_ID: ${{ vars.MS_CLIENT_ID }}
           VITE_FEED_URL: ${{ vars.FEED_URL }}
           VITE_AI_URL: ${{ vars.AI_URL }}
+      # The same build as a zip for the Android app, which updates itself from here (no new APK).
+      - name: Package the app update
+        run: |
+          mkdir -p dist/update
+          (cd dist && zip -qr "update/bundle-$VITE_APP_VERSION.zip" . -x 'update/*')
+          printf '{"version":"%s","file":"bundle-%s.zip"}\n' "$VITE_APP_VERSION" "$VITE_APP_VERSION" > dist/update/latest.json
       - name: Deploy hosting and Firestore rules
         if: ${{ env.HAS_SA == 'true' }}
         run: |

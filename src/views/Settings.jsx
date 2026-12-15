@@ -1,3 +1,4 @@
+import { APP_VERSION } from "../native/liveUpdate.js";
 import { aiConfigured } from "../data/ai.js";
 import { getAuth } from "firebase/auth";
 import { useEffect, useState } from "react";
@@ -415,6 +416,7 @@ export function Settings({ onSignOut, account }) {
   return (
     <>
       <PageHead title="Ajustes" />
+      <p className="muted small" style={{ margin: 0 }}>Versão {APP_VERSION}</p>
       <GuidedSetup />
       <p className="muted small settings-note">Para mudanças grandes usa a configuração guiada. Aqui em baixo podes afinar cada valor à mão.</p>
       <Fold title="Perfil e metas" hint="peso, altura, objetivo, calorias"><Profile c={draft} set={set} /></Fold>

@@ -5,7 +5,9 @@ import { nightsFrom, stepsFrom, weightsFrom, healthWrites } from "../lib/healthS
 
 const PREF = "goodlife-health";
 const TYPES = ["SleepSession", "Steps", "Weight"];
-const plugin = async () => (await import("@kiwi-health/capacitor-health-connect")).HealthConnect;
+// Not an async function returning the plugin: awaiting a Capacitor plugin proxy calls a native
+// "then" that does not exist, and the promise never settles. Await the module instead.
+const mod = () => import("@kiwi-health/capacitor-health-connect");
 
 export const healthSupported = () => isNative();
 export function healthPrefs() { try { return { on: false, last: "", ...JSON.parse(localStorage.getItem(PREF) || "{}") } } catch (_) { return { on: false, last: "" } } }
@@ -13,16 +15,16 @@ export function setHealthPrefs(p) { try { localStorage.setItem(PREF, JSON.string
 
 /** "Available", "NotInstalled" (Health Connect app missing) or "NotSupported". */
 export async function healthAvailability() {
-  try { return (await (await plugin()).checkAvailability()).availability } catch (_) { return "NotSupported" }
+  try { return (await ((await mod()).HealthConnect).checkAvailability()).availability } catch (_) { return "NotSupported" }
 }
 
 export async function askHealthAccess() {
-  const H = await plugin();
+  const H = (await mod()).HealthConnect;
   const r = await H.requestHealthPermissions({ read: TYPES, write: [] });
   return r && (r.hasAllPermissions || (r.grantedPermissions || []).length > 0);
 }
 
-export async function openHealthSettings() { try { await (await plugin()).openHealthConnectSetting() } catch (_) { /* not installed */ } }
+export async function openHealthSettings() { try { await ((await mod()).HealthConnect).openHealthConnectSetting() } catch (_) { /* not installed */ } }
 
 async function readAll(H, type, startTime, endTime) {
   const out = [];
@@ -38,7 +40,7 @@ async function readAll(H, type, startTime, endTime) {
 
 /** Reads the last `days` days and saves what changed. Returns { nights, steps, weights, written }. */
 export async function syncHealth(d, days = 14) {
-  const H = await plugin();
+  const H = (await mod()).HealthConnect;
   const endTime = new Date();
   const startTime = new Date(endTime.getTime() - days * 864e5);
   const safe = async type => { try { return await readAll(H, type, startTime, endTime) } catch (_) { return [] } };

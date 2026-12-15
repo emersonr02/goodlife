@@ -6,7 +6,8 @@ import { parseDay, shiftDay, todayKey } from "../lib/dates.js";
 import { fromDevice, isGoodLifeCalendar, plannedEvents, reconcile, markFor, keyOf } from "../lib/calendarSync.js";
 
 const PREF = "goodlife-device-calendars";
-const plugin = async () => (await import("@ebarooni/capacitor-calendar")).CapacitorCalendar;
+// Await the module, never a plugin proxy (a proxy answers "then" and the promise never settles).
+const mod = () => import("@ebarooni/capacitor-calendar");
 
 export const deviceCalendarSupported = () => isNative();
 
@@ -19,20 +20,20 @@ export function setDevicePrefs(p) {
 }
 
 export async function askCalendarAccess() {
-  const C = await plugin();
+  const C = (await mod()).CapacitorCalendar;
   const r = await C.requestReadOnlyCalendarAccess();
   return r && r.result === "granted";
 }
 
 export async function deviceCalendars() {
-  const C = await plugin();
+  const C = (await mod()).CapacitorCalendar;
   const { result } = await C.listCalendars();
   return (result || []).map(c => ({ id: String(c.id), name: c.title || c.internalTitle || "Calendário", account: c.accountName || "", color: c.color || null, visible: c.visible !== false }));
 }
 
 /** Events of the chosen calendars from a week ago to `days` ahead, in the shared shape. */
 export async function deviceEvents(ids = null, days = 90) {
-  const C = await plugin();
+  const C = (await mod()).CapacitorCalendar;
   const cals = await deviceCalendars();
   const names = new Map(cals.map(c => [c.id, c.name]));
   // GoodLife's own calendar (where it publishes the plan) is never read back as commitments.
@@ -46,7 +47,7 @@ export async function deviceEvents(ids = null, days = 90) {
 
 /** Puts a GoodLife commitment in the phone's default calendar (asks for write access once). */
 export async function addToDeviceCalendar({ title, start, end, location = "" }) {
-  const C = await plugin();
+  const C = (await mod()).CapacitorCalendar;
   const r = await C.requestFullCalendarAccess();
   if (!r || r.result !== "granted") return false;
   await C.createEvent({ title, location, startDate: new Date(start).getTime(), endDate: new Date(end).getTime(), isAllDay: false });
@@ -58,7 +59,7 @@ export async function addToDeviceCalendar({ title, start, end, location = "" }) 
  * created on calendar.google.com, so it syncs everywhere), otherwise a new one on the phone.
  */
 export async function ownCalendar() {
-  const C = await plugin();
+  const C = (await mod()).CapacitorCalendar;
   const cals = await deviceCalendars();
   const mine = cals.find(c => isGoodLifeCalendar(c.name));
   if (mine) return { id: mine.id, name: mine.name, account: mine.account, created: false };
@@ -68,7 +69,7 @@ export async function ownCalendar() {
 
 /** Puts the plan in the GoodLife calendar for the next `days` days. { created, removed, calendar } */
 export async function publishPlan(d, days = 14) {
-  const C = await plugin();
+  const C = (await mod()).CapacitorCalendar;
   const r0 = await C.requestFullCalendarAccess();
   if (!r0 || r0.result !== "granted") throw new Error("Sem permissão para escrever no calendário.");
   const cal = await ownCalendar();

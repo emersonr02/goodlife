@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No policies: being an administrator only stops Avida from being uninstalled. -->
+<device-admin>
+    <uses-policies />
+</device-admin>

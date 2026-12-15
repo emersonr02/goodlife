@@ -32,7 +32,7 @@ export function DataProvider({ db, user, children }) {
     config: undefined, routine: undefined,
     tx: [], weights: [], sleep: [], workouts: [], media: [], wishlist: [], reviews: [],
     tasks: [], debts: [], foodLog: [], foods: [], goals: [], water: [], events: [], closures: [], steps: [], subjects: [], studyItems: [], cards: [], langSessions: [],
-    recipes: [], savedMeals: [], leftovers: [], deadlines: [], funds: [], habits: [], habitLogs: [], people: [], projects: [], journal: [],
+    recipes: [], savedMeals: [], leftovers: [], deadlines: [], funds: [], habits: [], habitLogs: [], people: [], projects: [], journal: [], screen: [],
     loaded: false, offline: false, ready: false, loadError: ""
   });
 
@@ -43,7 +43,7 @@ export function DataProvider({ db, user, children }) {
     const unsubs = [];
     // `ready` turns true once every listener has answered once (or failed), so screens that
     // read several collections at mount (the guided setup) never start from half the data.
-    const KEYS = ["config", "routine", "tx", "weights", "sleep", "workouts", "media", "wishlist", "reviews", "tasks", "debts", "foodLog", "foods", "goals", "water", "events", "closures", "steps", "subjects", "studyItems", "cards", "langSessions", "recipes", "savedMeals", "leftovers", "deadlines", "funds", "habits", "habitLogs", "people", "projects", "journal"];
+    const KEYS = ["config", "routine", "tx", "weights", "sleep", "workouts", "media", "wishlist", "reviews", "tasks", "debts", "foodLog", "foods", "goals", "water", "events", "closures", "steps", "subjects", "studyItems", "cards", "langSessions", "recipes", "savedMeals", "leftovers", "deadlines", "funds", "habits", "habitLogs", "people", "projects", "journal", "screen"];
     const heard = new Set();
     const hear = key => { heard.add(key); return heard.size >= KEYS.length };
     const put = (key, value) => { const all = hear(key); setState(s => ({ ...s, [key]: value, ready: s.ready || all })) };
@@ -88,6 +88,7 @@ export function DataProvider({ db, user, children }) {
     col("people", db.collection("people"));
     col("projects", db.collection("projects"));
     col("journal", db.collection("journal").where("date", ">=", daysAgoKey(400)));
+    col("screen", db.collection("screen").where("date", ">=", daysAgoKey(400)));
     col("goals", db.collection("goals"));
     col("water", db.collection("water").where("date", ">=", daysAgoKey(120)));
     // Calendar events copied from the person's calendars (device, Google, Outlook, .ics files).

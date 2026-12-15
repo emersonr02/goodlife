@@ -12,6 +12,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(WidgetPlugin.class);
         // Payment notifications from bank apps, when the person allows it.
         registerPlugin(BankPlugin.class);
+        // Screen time: usage per app, limits, focus mode and the device admin.
+        registerPlugin(ScreenGuardPlugin.class);
         setIntent(fromShare(getIntent()));
         super.onCreate(savedInstanceState);
     }

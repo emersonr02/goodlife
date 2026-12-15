@@ -35,7 +35,7 @@ const MAP = {
   personal: IconShirt, bank: IconBuildingBank, shield: IconShield, cash: IconCash, coin: IconCoin, savings: IconPigMoney, receipt: IconReceipt,
   store: IconBuildingStore, card: IconCreditCard, cut: IconTrendingDown,
   // life map
-  deadline: IconCalendarDue, doc: IconId, people: IconUsers, journal: IconNotebook, habits: IconChecklist, projects: IconFolders, cake: IconCake, send: IconSend,
+  deadline: IconCalendarDue, doc: IconId, people: IconUsers, journal: IconNotebook, habits: IconChecklist, projects: IconFolders, cake: IconCake, send: IconSend, games: IconDeviceGamepad2,
   // routine kinds
   work: IconBriefcase, intern: IconSchool, gym: IconDumbbell, rest: IconBed, free: IconMoodSmile, coffee: IconCoffee, sunrise: IconSunrise, zzz: IconZzz,
   walk: IconWalk, run: IconRun, stretch: IconStretching, "home-off": IconHomeOff,

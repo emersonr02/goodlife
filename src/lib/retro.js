@@ -1,6 +1,7 @@
 // The year in review: one summary per area, from that year's records.
 import { MONTHS } from "./dates.js";
 import { sums } from "./finance.js";
+import { screenSummary } from "./screenSync.js";
 
 const inYear = (y, k) => String(k || "").slice(0, 4) === String(y);
 const avg = xs => (xs.length ? xs.reduce((a, x) => a + x, 0) / xs.length : null);
@@ -90,6 +91,9 @@ export function yearRetro(data, year) {
   const given = [];
   for (const p of data.people || []) for (const g of Array.isArray(p.gifts) ? p.gifts : []) if (g.status === "given" && String(g.occasion || "").includes(y)) given.push({ person: p.name, gift: g.name });
   out.people = given.length ? { given } : null;
+
+  // screen time
+  out.screen = screenSummary((data.screen || []).filter(x => inYear(y, x.date)));
 
   out.empty = !Object.values(out).some(Boolean);
   return out;

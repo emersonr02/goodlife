@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import BrandMark from "./ui/BrandMark.jsx";
 import { Deadlines } from "./views/Deadlines.jsx";
 import { Life } from "./views/Life.jsx";
+import { ScreenTime } from "./views/ScreenTime.jsx";
+import { guardAvailable, guardStatus, pushRules, usageDays } from "./native/screenGuard.js";
+import { saveScreenDays } from "./lib/screenSync.js";
 import { DataProvider, useData } from "./data/DataContext.jsx";
 import { QuickAdd } from "./views/QuickAdd.jsx";
 import { Welcome } from "./views/Setup.jsx";
@@ -52,6 +55,7 @@ export const SCREENS = [
   { id: "metas", label: "Metas", icon: "goals", group: "Planear", C: Goals },
   { id: "prazos", label: "Prazos", icon: "deadline", group: "Planear", C: Deadlines },
   { id: "vida", label: "Vida", icon: "habits", group: "Planear", C: Life },
+  { id: "tela", label: "Tempo de tela", icon: "phone", group: "Planear", C: ScreenTime },
   { id: "estudos", label: "Estudos", icon: "study", group: "Aprender", C: Study },
   { id: "idiomas", label: "Idiomas", icon: "language", group: "Aprender", C: Languages },
   { id: "biblioteca", label: "Biblioteca", icon: "library", group: "Aprender", C: Library },
@@ -103,6 +107,12 @@ function Shell({ onSignOut, account }) {
       try { const msg = await handleNotificationAction(dataRef.current, a); if (msg) shellToast(msg) } catch (_) { shellToast("Não foi possível guardar a resposta da notificação.") }
     });
   }, [data.loaded, data.ready]);
+  // Screen time: the guard follows the saved rules, and the last days of use are kept in the account.
+  useEffect(() => {
+    if (!data.loaded || !guardAvailable()) return;
+    pushRules((data.config && data.config.screen) || {});
+    guardStatus().then(s => { if (s.usage) usageDays(7).then(ds => saveScreenDays(dataRef.current, ds)).catch(() => {}) });
+  }, [data.loaded, data.config && data.config.screen]);
   // This version started fine; then look for a newer one (also when the app comes back).
   useEffect(() => {
     markAppReady();

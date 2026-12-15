@@ -114,6 +114,15 @@ function Retro({ year }) {
             {r.journal.best > 0 && <p className="muted small" style={{ margin: 0 }}>{r.journal.best} dias com energia no máximo.</p>}
           </Card>
         )}
+        {r.screen && (
+          <Card title="Tempo de tela">
+            <div className="tiles">
+              <Tile label="Média por dia" value={Math.floor(r.screen.avg / 60) + " h " + String(r.screen.avg % 60).padStart(2, "0")} sub={delta(r.screen.avg, p.screen && p.screen.avg, " min", "down")} />
+              <Tile label="Dias medidos" value={r.screen.days} />
+            </div>
+            <p className="small" style={{ margin: 0 }}>Onde foi mais: {r.screen.top.map(a => a.label + " " + Math.round(a.minutes / 60) + " h").join(", ")}.</p>
+          </Card>
+        )}
         {r.people && (
           <Card title="Pessoas">
             <p className="small" style={{ margin: 0 }}>Presentes dados: {r.people.given.map(g => g.gift + " a " + g.person).join(", ")}.</p>

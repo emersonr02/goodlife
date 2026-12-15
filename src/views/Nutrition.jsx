@@ -7,6 +7,8 @@ import { Bar, Card, Chips, DeleteButton, Empty, Field, NumInput, PageHead, Sheet
 import { ChipSelect, Stepper } from "../ui/controls.jsx";
 import { Ico } from "../ui/icons.jsx";
 import { FOODS, searchLocalFoods, proteinOptions } from "../catalog/foods.js";
+import { FOODS_BR } from "../catalog/foodsBr.js";
+import { baseRecipes } from "../catalog/recipesBase.js";
 import { mealTemplates, lastMeal, shoppingList } from "../lib/meals.js";
 import { Ring } from "../ui/charts.jsx";
 import { WaterButtons } from "./forms.jsx";
@@ -128,7 +130,7 @@ export function FoodPicker({ date = todayKey(), meal: initialMeal = mealForHour(
   const local = useMemo(() => {
     if (q.trim().length < 2) return [];
     const seen = new Set();
-    return searchLocalFoods(q, [...mine, ...FOODS], 14).filter(f => { const k = f.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true });
+    return searchLocalFoods(q, [...mine, ...FOODS, ...FOODS_BR], 16).filter(f => { const k = f.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true });
   }, [q, mine]);
   const templates = useMemo(() => mealTemplates(d.foodLog, { today: date, meal, limit: 3 }), [d.foodLog, date, meal]);
   const yesterday = useMemo(() => lastMeal(d.foodLog, meal, date), [d.foodLog, meal, date]);
@@ -138,7 +140,10 @@ export function FoodPicker({ date = todayKey(), meal: initialMeal = mealForHour(
   const myRecipes = useMemo(() => {
     const words = q.trim().toLowerCase();
     const rs = d.recipes.filter(r => !words || r.name.toLowerCase().includes(words));
-    return words.length >= 2 || !words ? rs.slice(0, words ? 6 : 4) : [];
+    if (!words) return rs.slice(0, 4);
+    if (words.length < 2) return [];
+    const base = searchLocalFoods(words, baseRecipes(), 4);
+    return [...rs.slice(0, 6), ...base];
   }, [d.recipes, q]);
   const left = useMemo(() => freshLeftovers(d.leftovers, date), [d.leftovers, date]);
   const saved = useMemo(() => d.savedMeals.filter(x => !x.meal || x.meal === meal), [d.savedMeals, meal]);
@@ -186,7 +191,7 @@ export function FoodPicker({ date = todayKey(), meal: initialMeal = mealForHour(
   }
   const Row = ({ f }) => (
     <button type="button" className="food-row" onClick={() => setPicked(f)}>
-      <span className="main"><span>{f.favorite ? "★ " : ""}{f.name}</span>{f.brand && <span className="muted small"> {f.brand}</span>}</span>
+      <span className="main"><span>{f.favorite ? "★ " : ""}{f.name}</span>{f.brand && <span className="muted small"> {f.brand}</span>}{f.source === "br" && <span className="src-tag">BR</span>}</span>
       <span className="muted small num">{f.per100.kcal} kcal</span>
     </button>
   );
@@ -242,6 +247,7 @@ export function FoodPicker({ date = todayKey(), meal: initialMeal = mealForHour(
               {myRecipes.length > 0 && <div className="food-list">{myRecipes.map(r => <button key={r.id} type="button" className="food-row" onClick={() => addRecipe(r)}><span className="main">{r.name} <span className="muted small">receita</span></span><span className="muted small num">{recipeEntry(r).kcal} kcal/dose</span></button>)}</div>}
               {local.length > 0 && <div className="food-list">{local.map(f => <Row key={f.id} f={f} />)}</div>}
               {status && <p className="muted small">{status}</p>}
+              {local.some(f => f.source === "br") && <p className="muted small" style={{ margin: 0 }}>BR: Tabela Brasileira de Composição de Alimentos (TACO), NEPA-UNICAMP, 4.ª edição.</p>}
               {results.length > 0 && <><p className="food-sec">Marcas e produtos (Open Food Facts)</p><div className="food-list">{results.map((f, i) => <Row key={(f.barcode || f.name) + i} f={f} />)}</div></>}
             </>
           )}

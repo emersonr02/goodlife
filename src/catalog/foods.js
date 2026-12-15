@@ -218,7 +218,7 @@ export function searchLocalFoods(q, list = FOODS, limit = 12) {
   const words = strip(q).split(/\s+/).filter(Boolean);
   if (!words.length) return [];
   return list
-    .map(x => ({ x, n: strip(x.name + " " + (x.brand || "")) }))
+    .map(x => ({ x, n: strip(x.name + " " + (x.brand || "") + " " + (x.alias || "")) }))
     .filter(({ n }) => words.every(w => n.includes(w)))
     .map(({ x, n }) => ({ x, score: n.indexOf(words[0]) * 0.5 + n.length / 20 - (x.pop || 0) * 3 - (x.uses ? Math.min(10, x.uses) : 0) }))
     .sort((a, b) => a.score - b.score)

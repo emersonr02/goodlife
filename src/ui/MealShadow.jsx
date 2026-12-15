@@ -3,6 +3,7 @@ import { useData } from "../data/DataContext.jsx";
 import { useDayNutrition } from "../data/hooks.js";
 import { useToast } from "./Toast.jsx";
 import { FOODS } from "../catalog/foods.js";
+import { FOODS_BR } from "../catalog/foodsBr.js";
 import { mealTemplates } from "../lib/meals.js";
 import { MEALS, mealForHour, mealLabel } from "../lib/nutrition.js";
 import { suggestMeals } from "../lib/suggest.js";
@@ -41,7 +42,7 @@ export function MealShadow({ date, meal: fixedMeal = null, compact = false }) {
     if (!t || !meal) return null;
     const remaining = { kcal: t.kcal - nut.eaten.kcal, protein: t.protein - nut.eaten.protein, carbs: t.carbs - nut.eaten.carbs, fat: t.fat - nut.eaten.fat };
     return suggestMeals({
-      remaining, meal, today: date, foods: FOODS, leftovers: d.leftovers, saved: d.savedMeals,
+      remaining, meal, today: date, foods: [...FOODS, ...FOODS_BR], leftovers: d.leftovers, saved: d.savedMeals,
       templates: mealTemplates(d.foodLog, { today: date, meal, limit: 4 }), lowCarb: Number(profile.carbShare ?? 0.3) <= 0.25
     });
   }, [t, meal, nut.eaten, d.leftovers, d.savedMeals, d.foodLog, date, profile.carbShare]);

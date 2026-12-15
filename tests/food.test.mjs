@@ -59,3 +59,27 @@ test("leftovers come first in the suggestions", () => {
 test("nothing is suggested when the day is already closed", () => {
   assert.equal(suggestMeals({ remaining: { kcal: 60, protein: 3, carbs: 2, fat: 1 }, meal: "dinner", today: "2026-11-16", foods: FOODS }).options.length, 0);
 });
+
+import { FOODS as PT } from "../src/catalog/foods.js";
+import { FOODS_BR } from "../src/catalog/foodsBr.js";
+import { searchLocalFoods } from "../src/catalog/foods.js";
+import { baseRecipes } from "../src/catalog/recipesBase.js";
+
+test("Brazilian foods are found by their usual names", () => {
+  const all = [...PT, ...FOODS_BR];
+  assert.ok(FOODS_BR.length > 500);
+  assert.ok(FOODS_BR.every(f => f.per100.kcal > 0 || f.per100.protein > 0));
+  assert.match(searchLocalFoods("strogonoff", all)[0].name, /Estrogonofe/);
+  assert.ok(searchLocalFoods("aipim", all).some(f => /Mandioca/.test(f.name)));
+  assert.ok(searchLocalFoods("feijoada", all).length >= 2);
+});
+
+test("every ready-made recipe finds all its ingredients", () => {
+  const rs = baseRecipes();
+  assert.ok(rs.length >= 15);
+  for (const r of rs) {
+    assert.ok(r.items.every(i => i.per100), r.name);
+    assert.ok(recipeDose(r).kcal > 50, r.name);
+  }
+  assert.ok(searchLocalFoods("pure mandioca", rs).length === 1);
+});

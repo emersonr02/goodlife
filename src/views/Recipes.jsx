@@ -5,6 +5,8 @@ import { Card, DeleteBlock, DeleteButton, Field, NumInput, Sheet } from "../ui/k
 import { EditSheet } from "../ui/RecordEditor.jsx";
 import { ChipSelect } from "../ui/controls.jsx";
 import { FOODS, searchLocalFoods } from "../catalog/foods.js";
+import { FOODS_BR } from "../catalog/foodsBr.js";
+import { baseRecipes } from "../catalog/recipesBase.js";
 import { MEALS, mealForHour, mealLabel } from "../lib/nutrition.js";
 import { freshLeftovers, itemsFromEntries, leftoverEntry, recipeDose, recipeEntry, recipePer100, savedMealItems, savedMealTotals } from "../lib/recipes.js";
 import { num0, toNum } from "../lib/format.js";
@@ -18,7 +20,7 @@ export function RecipeEditor({ recipe, onDone }) {
   const [q, setQ] = useState("");
   const set = (k, v) => setR(s => ({ ...s, [k]: v }));
   const mine = useMemo(() => d.foods.filter(f => f.per100), [d.foods]);
-  const found = useMemo(() => (q.trim().length < 2 ? [] : searchLocalFoods(q, [...mine, ...FOODS], 8)), [q, mine]);
+  const found = useMemo(() => (q.trim().length < 2 ? [] : searchLocalFoods(q, [...mine, ...FOODS, ...FOODS_BR], 10)), [q, mine]);
   const addFood = f => { setR(s => ({ ...s, items: [...s.items, { name: f.name, foodId: f.id || "", grams: (f.portions && f.portions[0] && f.portions[0].grams) || 100, per100: f.per100 }] })); setQ("") };
   const setItem = (i, grams) => setR(s => ({ ...s, items: s.items.map((it, k) => (k === i ? { ...it, grams } : it)) }));
   const dropItem = i => setR(s => ({ ...s, items: s.items.filter((_, k) => k !== i) }));
@@ -175,6 +177,23 @@ export function RecipesCard({ date = todayKey() }) {
           })}
         </ul>
       ) : !d.savedMeals.length && !left.length && <p className="muted small">Guarda os pratos que fazes (a bolonhesa, a sopa da semana) e regista uma dose com um toque. Também podes guardar uma refeição já registada: toca em Guardar no cartão dela.</p>}
+      <details className="wish-more">
+        <summary>Receitas prontas ({baseRecipes().length}): strogonoff, purê de mandioca, caldo verde…</summary>
+        <ul className="rc-list">
+          {baseRecipes().map(r => {
+            const dose = recipeDose(r);
+            return (
+              <li key={r.id}>
+                <span className="main"><b>{r.name}</b><span className="muted small">{r.items.map(i => i.name.split(",")[0]).join(", ")}. Por dose {dose.kcal} kcal, P {num0(dose.protein)} g</span></span>
+                <span className="inline-form">
+                  <button type="button" className="btn small food" onClick={() => setLog(r)}>Registar</button>
+                  <button type="button" className="btn small ghost" onClick={async () => { const { id, base, alias, ...rest } = r; await d.add("recipes", { ...rest, createdAt: new Date().toISOString() }); toast(r.name + " copiado para as tuas receitas. Ajusta à tua maneira.") }}>Copiar</button>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </details>
       <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit && edit.id ? "Editar receita" : "Nova receita"}>
         {edit && <RecipeEditor recipe={edit.id ? edit : null} onDone={() => setEdit(null)} />}
       </Sheet>

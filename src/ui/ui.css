@@ -396,3 +396,4 @@
 .ex-edit{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px 72px auto;gap:6px;align-items:center}
 .retro-h{margin:8px 0 0;font-family:var(--font-display);font-size:20px}
 .sheet-body .inline-form{flex-wrap:wrap}.sheet-body .inline-form .input{flex:1 1 140px;min-width:0}
+.src-tag{margin-left:6px;font-size:10.5px;font-weight:750;padding:1px 6px;border-radius:6px;background:var(--money-soft);color:var(--money-ink);vertical-align:1px}

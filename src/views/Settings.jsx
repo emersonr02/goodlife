@@ -403,12 +403,24 @@ function clean(c) {
   return out;
 }
 
+/** The APK's build number (versionName 1.0.<n>), or "" on the website. */
+async function apkBuild() {
+  try {
+    const { Capacitor } = await import("@capacitor/core");
+    if (!Capacitor.isNativePlatform()) return "";
+    const info = await (await import("@capacitor/app")).App.getInfo();
+    return String(info.version || "").split(".").pop() || info.build || "";
+  } catch (_) { return "" }
+}
+
 export function Settings({ onSignOut, account }) {
   const d = useData();
   const toast = useToast();
   const [draft, setDraft] = useState(null);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState("");
+  const [apk, setApk] = useState("");
+  useEffect(() => { apkBuild().then(setApk) }, []);
   useEffect(() => { if (!dirty && d.config) setDraft(clone(d.config)) }, [d.config, dirty]);
   if (!draft) return <p className="empty">A carregar…</p>;
   const set = (k, v) => { setDraft(s => ({ ...s, [k]: v })); setDirty(true) };
@@ -416,7 +428,7 @@ export function Settings({ onSignOut, account }) {
   return (
     <>
       <PageHead title="Ajustes" />
-      <p className="muted small" style={{ margin: 0 }}>Versão {APP_VERSION}</p>
+      <p className="muted small" style={{ margin: 0 }}>Versão {APP_VERSION}{apk ? ", APK " + apk : ""}</p>
       <GuidedSetup />
       <p className="muted small settings-note">Para mudanças grandes usa a configuração guiada. Aqui em baixo podes afinar cada valor à mão.</p>
       <Fold title="Perfil e metas" hint="peso, altura, objetivo, calorias"><Profile c={draft} set={set} /></Fold>

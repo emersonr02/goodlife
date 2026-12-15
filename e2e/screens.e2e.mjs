@@ -23,7 +23,7 @@ async function tour(t, { dark, width, height }) {
     await main.getByRole("heading", { level: 1 }).first().waitFor();
     await page.waitForTimeout(250);
     const text = (await main.innerText()).trim();
-    if (!text || /A carregar os teus dados/.test(text)) problems.push(id + ": empty screen");
+    if (!text || /A carregar os seus dados/.test(text)) problems.push(id + ": empty screen");
     for (const e of takeErrors(page)) problems.push(id + ": " + e);
     if (!dark && (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1))) problems.push(id + ": scrolls sideways");
   }

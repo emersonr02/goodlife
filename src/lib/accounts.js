@@ -102,5 +102,5 @@ export function dueSalary(config, tx, today = todayKey()) {
   const inc = expectedIncome(cfg, cycle.startMonth);
   if (!(inc.total > 0)) return null;
   const category = (cfg.incomeCategories || ["Salário"])[0];
-  return ["salary-" + cycle.start, { type: "in", date: cycle.start, month: cycle.start.slice(0, 7), category, amount: r2(inc.total), note: "registado sozinho no dia do salário", auto: true }];
+  return ["salary-" + cycle.start, { type: "in", date: cycle.start, month: cycle.start.slice(0, 7), category, amount: r2(inc.total), note: "registrado sozinho no dia do salário", auto: true }];
 }

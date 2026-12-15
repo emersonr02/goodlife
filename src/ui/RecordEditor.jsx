@@ -27,7 +27,7 @@ export function RecordEditor({ path, doc, fields, onDone, transform, deleteText 
       patch[x.k] = v;
     }
     const out = transform ? transform(patch, doc) : patch;
-    if (await d.patch(path, out)) { toast("Guardado."); onDone && onDone() }
+    if (await d.patch(path, out)) { toast("Salvo."); onDone && onDone() }
   }
   return (
     <form className="sheet-body" onSubmit={save}>
@@ -47,7 +47,7 @@ export function RecordEditor({ path, doc, fields, onDone, transform, deleteText 
         else input = <input type={x.type || "text"} maxLength={x.type ? undefined : (x.max || 140)} value={v} onChange={e => set(x.k, e.target.value)} placeholder={x.placeholder} />;
         return <Field key={x.k} label={x.label} hint={x.hint} wide={x.wide || x.type === "textarea" || !x.type || x.type === "text"}>{input}</Field>;
       })}
-      <button type="submit" className="btn primary lg block">Guardar</button>
+      <button type="submit" className="btn primary lg block">Salvar</button>
       {canDelete && <DeleteBlock text={deleteText} onConfirm={async () => { if (await d.remove(path)) { onDeleted ? onDeleted() : onDone && onDone() } }} />}
     </form>
   );

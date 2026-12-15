@@ -71,7 +71,7 @@ function Timeline({ ag, isToday, onMove, onDone, onEdit }) {
             <span className="what">
               {(r.kind === "task" || r.sourceId === "goodlife") ? <button type="button" className="linkrow tl-title" onClick={() => onEdit(r)}>{r.title}</button> : r.title}
               <span>{[r.location, r.kind === "task" ? "Tarefa" : r.sourceId === "goodlife" ? "" : r.calendar || r.sourceName].filter(Boolean).join(", ")}</span>
-              {c && <span className="clash-text">{c.kind === "gym" ? (c.move ? "Calha com o treino" : "Calha com o treino e hoje não há outro espaço") : "Acaba depois da hora de deitar (" + c.block.start + ")"}</span>}
+              {c && <span className="clash-text">{c.kind === "gym" ? (c.move ? "Coincide com o treino" : "Coincide com o treino e hoje não há outro espaço") : "Acaba depois da hora de deitar (" + c.block.start + ")"}</span>}
             </span>
             {c && c.kind === "gym" && <button type="button" className="btn small" onClick={() => onMove(c)}>Resolver</button>}
             {!c && r.kind === "task" && <button type="button" className="tl-check" aria-label={"Feita: " + r.title} onClick={() => onDone(r.task)}><Ico name="check" size={18} /></button>}
@@ -158,19 +158,19 @@ export function Agenda() {
       const text = await file.text();
       const { readICS } = await import("../lib/icsRead.js");
       const parsed = await readICS(text, { from: shiftDay(tk, -7), to: shiftDay(tk, 120) });
-      if (!parsed.events.length) { toast("O ficheiro não tem eventos entre a semana passada e os próximos 4 meses."); setBusy(""); return }
+      if (!parsed.events.length) { toast("O arquivo não tem eventos entre a semana passada e os próximos 4 meses."); setBusy(""); return }
       const name = parsed.name || file.name.replace(/\.ics$/i, "");
       const source = { id: "ics-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40), name, kind: "ics" };
       const plan = planSync(d.events, source, parsed.events);
-      setBusy("A guardar " + plan.put.length + " eventos…");
+      setBusy("A salvar " + plan.put.length + " eventos…");
       if (await applyPlan(d, plan)) toast(name + ": " + plan.put.length + " eventos na agenda.");
-    } catch (_) { toast("Não foi possível ler esse ficheiro. Confirma que é um .ics.") }
+    } catch (_) { toast("Não foi possível ler esse arquivo. Confirme que é um .ics.") }
     setBusy("");
     if (fileRef.current) fileRef.current.value = "";
   }
 
   async function removeSource(s) {
-    setBusy("A remover…");
+    setBusy("Removendo…");
     if (await applyPlan(d, planSync(d.events, s, []))) toast(s.name + " removido da agenda.");
     setBusy("");
   }
@@ -178,7 +178,7 @@ export function Agenda() {
   async function exportIcs() {
     const text = buildICS({ routine: d.routine, config: d.config || {}, tasks: d.tasks, events: d.events.filter(e => e.sourceId === "goodlife" || e.sourceId === "study") });
     const how = await saveTextFile("goodlife.ics", text, "text/calendar");
-    if (how) toast(how === "shared" ? "Escolhe a app de calendário para abrir o ficheiro." : "Ficheiro goodlife.ics transferido. Abre-o no teu calendário.");
+    if (how) toast(how === "shared" ? "Escolha o app de calendário para abrir o arquivo." : "Arquivo goodlife.ics transferido. Abra no seu calendário.");
   }
 
   return (
@@ -212,14 +212,14 @@ export function Agenda() {
 
       <section className="card ag-cals">
         <h2>Calendários</h2>
-        <p className="muted">A Avida junta os teus compromissos à rotina para avisar quando um choca com o treino e encontrar espaço para as tarefas.</p>
+        <p className="muted">A Avida junta os seus compromissos à rotina para avisar quando um choca com o treino e encontrar espaço para as tarefas.</p>
         <CalendarLinks onBusy={setBusy} />
         {sources.length > 0 && (
           <ul className="src-list">
             {sources.map(s => (
               <li key={s.id}>
                 <Ico name="event" size={20} />
-                <span><b>{s.name}</b><span>{s.count === 1 ? "1 evento a seguir" : s.count + " eventos a seguir"}</span></span>
+                <span><b>{s.name}</b><span>{s.count === 1 ? "1 evento futuro" : s.count + " eventos futuros"}</span></span>
                 <button type="button" className="btn ghost small" onClick={() => removeSource(s)} disabled={!!busy}>Remover</button>
               </li>
             ))}
@@ -227,12 +227,12 @@ export function Agenda() {
         )}
         <div className="ag-io">
           <label className="btn soft">
-            <Ico name="upload" size={18} /> Importar ficheiro .ics
+            <Ico name="upload" size={18} /> Importar arquivo .ics
             <input ref={fileRef} type="file" accept=".ics,text/calendar" className="sr-only" onChange={e => importFile(e.target.files && e.target.files[0])} />
           </label>
           <button type="button" className="btn soft" onClick={exportIcs}><Ico name="download" size={18} /> Levar a Avida para o calendário</button>
         </div>
-        <p className="muted small">O ficheiro exportado tem a rotina, os pagamentos fixos e as tarefas com data. Abre-o no Google Calendar, Outlook ou Calendário do iPhone.</p>
+        <p className="muted small">O arquivo exportado tem a rotina, os pagamentos fixos e as tarefas com data. Abra no Google Calendar, Outlook ou Calendário do iPhone.</p>
         {busy && <p className="ag-busy" role="status">{busy}</p>}
       </section>
 

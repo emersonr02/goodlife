@@ -57,7 +57,7 @@ function NowCard({ routine, now, marks }) {
   const blocks = blocksFor(routine, now);
   if (!blocks.length) return (
     <div className="nowcard">
-      <div className="now-what"><span className="lbl">O teu dia</span><span className="what">Ainda sem rotina</span></div>
+      <div className="now-what"><span className="lbl">O seu dia</span><span className="what">Ainda sem rotina</span></div>
       <a className="btn soft" href="#configurar/rotina">Criar a rotina em 1 minuto</a>
     </div>
   );
@@ -70,10 +70,10 @@ function NowCard({ routine, now, marks }) {
       <DayStrip blocks={blocks} hm={hm} marks={marks} />
       <div className="now-line">
         <div className="now-what"><span className="lbl">Agora</span><span className="what">{cur ? cur.label : "Tempo livre"}</span></div>
-        {cur && <div className="now-when"><span className="left num">{leftText(left)}</span><span className="until">até às {cur.end}</span></div>}
+        {cur && <div className="now-when"><span className="left num">{leftText(left)}</span><span className="until">até as {cur.end}</span></div>}
       </div>
       {cur && <div className="blockbar"><span style={{ width: Math.min(100, (gone / Math.max(1, total)) * 100) + "%" }} /></div>}
-      {next && <div className="now-next">A seguir, às <b className="num">{next.start}</b>: {next.label}</div>}
+      {next && <div className="now-next">Depois, às <b className="num">{next.start}</b>: {next.label}</div>}
     </a>
   );
 }
@@ -95,7 +95,7 @@ function WorkoutCard({ d, today }) {
         <Ico name="training" size={30} />
       </div>
       <div className="wc-ex">{(day.exercises || []).map(e => e.name).join(", ")}.</div>
-      {ups.length > 0 && <div className="wc-ex"><b>Sobe a carga:</b> {ups.map(e => e.name).join(", ")}.</div>}
+      {ups.length > 0 && <div className="wc-ex"><b>Suba a carga:</b> {ups.map(e => e.name).join(", ")}.</div>}
       <button type="button" className="btn lg" onClick={() => navigate("treinar/" + idx)}><Ico name="play" size={20} />Começar treino</button>
     </div>
   );
@@ -108,17 +108,17 @@ function SpendCard({ d, today, onQuick }) {
   return (
     <div className="spend tone-money">
       <div className="spend-top">
-        <div><div className="lbl">Podes gastar hoje</div><div className="big num"><CountUp value={can} format={v => money(v)} /></div></div>
+        <div><div className="lbl">Disponível hoje</div><div className="big num"><CountUp value={can} format={v => money(v)} /></div></div>
         <button type="button" className="btn money" onClick={() => onQuick("expense")}><Ico name="plus" size={18} />Gasto</button>
       </div>
       {pace.varBudget > 0 && (
         <div className="track"><div className={"fill " + (pace.spent > pace.varBudget ? "bad" : "money")} style={{ width: Math.min(100, (pace.spent / pace.varBudget) * 100) + "%" }} /></div>
       )}
       <p className="spend-meta">
-        {pace.varBudget > 0 ? <>Gastaste {money(pace.spent)} de {money(pace.varBudget)} em gastos variáveis. </> : null}
+        {pace.varBudget > 0 ? <>Gastou {money(pace.spent)} de {money(pace.varBudget)} em gastos variáveis. </> : null}
         {f.incomeExpected > 0 && (f.status === "over"
-          ? <>A este ritmo {f.cycle && f.cycle.salary ? "chegas ao salário com" : "o mês fecha"} <b className="bad-text">{money(f.free)}</b>.</>
-          : <>{f.cycle && f.cycle.salary ? "Até ao próximo salário (" + fmtShort(shiftDay(f.cycle.end, 1)) + ")" : "Previsão para o fim do mês"}: sobram <b>{money(f.free)}</b>{f.savingsTarget ? " antes da poupança de " + money(f.savingsTarget) : ""}.</>)}
+          ? <>A este ritmo {f.cycle && f.cycle.salary ? "chega ao salário com" : "o mês fecha"} <b className="bad-text">{money(f.free)}</b>.</>
+          : <>{f.cycle && f.cycle.salary ? "Até o próximo salário (" + fmtShort(shiftDay(f.cycle.end, 1)) + ")" : "Previsão para o fim do mês"}: sobram <b>{money(f.free)}</b>{f.savingsTarget ? " antes da poupança de " + money(f.savingsTarget) : ""}.</>)}
       </p>
     </div>
   );
@@ -127,7 +127,7 @@ function SpendCard({ d, today, onQuick }) {
 function FoodMini({ nut, onQuick }) {
   const t = nut.targets;
   if (!t) return (
-    <div className="food-mini tone-food"><p className="ink2">Com o teu perfil a app calcula as calorias e a proteína de cada dia.</p><a className="btn soft" href="#configurar/tu,corpo,comida">Calcular as minhas metas</a></div>
+    <div className="food-mini tone-food"><p className="ink2">Com o seu perfil o app calcula as calorias e a proteína de cada dia.</p><a className="btn soft" href="#configurar/tu,corpo,comida">Calcular as minhas metas</a></div>
   );
   const left = t.kcal - nut.eaten.kcal;
   return (
@@ -143,7 +143,7 @@ function FoodMini({ nut, onQuick }) {
           <div className="fm-row"><div className="bar-top"><span>Água</span><span className="num">{num1(nut.waterMl / 1000)} / {num1(t.waterMl / 1000)} L</span></div><div className="track"><div className="fill sleep" style={{ width: Math.min(100, (nut.waterMl / t.waterMl) * 100) + "%" }} /></div></div>
         </div>
       </div>
-      <span className="small ink2">{nut.entries.length ? "Toca para registar a próxima refeição." : "Ainda nada registado hoje. Toca para começar."}</span>
+      <span className="small ink2">{nut.entries.length ? "Toque para registrar a próxima refeição." : "Ainda nada registrado hoje. Toque para começar."}</span>
     </button>
   );
 }
@@ -183,12 +183,12 @@ function agendaActions(agenda, dismissed) {
     const id = "clash-" + c.item.id + "-" + c.block.start;
     if (dismissed.includes(id)) continue;
     out.push(c.kind === "gym" ? {
-      id, kind: "clash", title: c.item.title + " calha com o treino",
-      detail: c.move ? "Escolhe onde fica cada um, ou salta o treino hoje." : "Hoje não há outro espaço livre para o treino.",
+      id, kind: "clash", title: c.item.title + " coincide com o treino",
+      detail: c.move ? "Escolha onde fica cada um, ou salta o treino hoje." : "Hoje não há outro espaço livre para o treino.",
       cta: "Resolver", do: { type: "resolve", clash: c }
     } : {
       id, kind: "clash", title: c.item.title + " acaba depois da hora de deitar",
-      detail: "Deitas-te às " + c.block.start + ". Amanhã acordas à hora de sempre?", cta: "Agenda", do: { type: "agenda" }
+      detail: "Se deita às " + c.block.start + ". Amanhã acorda à hora de sempre?", cta: "Agenda", do: { type: "agenda" }
     });
   }
   for (const p of agenda.proposals.slice(0, 2)) {
@@ -226,14 +226,14 @@ export function Today({ onQuick, account }) {
   for (const p of detected) {
     const cats = p.type === "out" ? ((d.config && d.config.budget) || []).map(b => b.cat) : ["Salário"];
     const cat = guessCategory(p.merchant, cats) || rankCategories(d.tx, d.config, { note: p.merchant, amount: p.amount, date: p.date, type: p.type })[0] || cats[0];
-    agActions.unshift({ id: "bank-" + p.id, kind: p.type === "in" ? "income" : "pay", title: (p.type === "in" ? "Recebeste " : "Gastaste ") + money(p.amount) + (p.merchant ? (p.type === "in" ? " de " : " em ") + p.merchant : ""),
-      detail: (p.app ? p.app + ", " : "") + (p.date === tk ? "hoje" : fmtShort(p.date)) + (cat ? ". Fica em " + cat + "." : ""), cta: "Guardar", do: { type: "bank", p, cat } });
+    agActions.unshift({ id: "bank-" + p.id, kind: p.type === "in" ? "income" : "pay", title: (p.type === "in" ? "Recebeu " : "Gastou ") + money(p.amount) + (p.merchant ? (p.type === "in" ? " de " : " em ") + p.merchant : ""),
+      detail: (p.app ? p.app + ", " : "") + (p.date === tk ? "hoje" : fmtShort(p.date)) + (cat ? ". Fica em " + cat + "." : ""), cta: "Salvar", do: { type: "bank", p, cat } });
   }
   // A subscription renewing in the next two days: time to cancel it if it is not used.
   for (const sb of renewingSoon(detectSubscriptions(d.tx, d.config, tk), tk)) {
     const id = "sub-" + sb.key + "-" + sb.next;
     if (dismissed.includes(id)) continue;
-    agActions.push({ id, kind: "pay", title: sb.name + " renova " + (sb.next === tk ? "hoje" : sb.next === shiftDay(tk, 1) ? "amanhã" : "a " + fmtShort(sb.next)), detail: money(sb.amount) + (sb.period === "anual" ? " por ano" : sb.period === "semanal" ? " por semana" : " por mês") + ". Ainda a usas?", cta: "Ver", do: { type: "nav", to: "financas" } });
+    agActions.push({ id, kind: "pay", title: sb.name + " renova " + (sb.next === tk ? "hoje" : sb.next === shiftDay(tk, 1) ? "amanhã" : "a " + fmtShort(sb.next)), detail: money(sb.amount) + (sb.period === "anual" ? " por ano" : sb.period === "semanal" ? " por semana" : " por mês") + ". Ainda a usa?", cta: "Ver", do: { type: "nav", to: "financas" } });
   }
   // Study work due in the next three days (or late): one tap to mark it delivered.
   for (const it of upcoming(d.studyItems, tk, 3)) {
@@ -243,7 +243,7 @@ export function Today({ onQuick, account }) {
     const test = it.kind === "prova";
     const day = it.daysLeft < 0 ? "estava para " + fmtShort(it.due) : it.daysLeft === 0 ? "hoje" : it.daysLeft === 1 ? "amanhã" : "a " + fmtShort(it.due);
     agActions.push({ id, kind: it.daysLeft < 0 ? "studyLate" : "study", title: (test ? "Prova " : "Entrega ") + day + ": " + it.title,
-      detail: [subj && (subj.code || subj.name), it.time && "às " + it.time, it.myPart && "a tua parte: " + it.myPart].filter(Boolean).join(", ") || "Em Estudos tens os materiais.",
+      detail: [subj && (subj.code || subj.name), it.time && "às " + it.time, it.myPart && "a sua parte: " + it.myPart].filter(Boolean).join(", ") || "Em Estudos tem os materiais.",
       cta: test ? "Ver" : "Entregue", do: test ? { type: "nav", to: "estudos" } : { type: "studyDone", it } });
   }
   // Words to review, per language being learned.
@@ -254,7 +254,7 @@ export function Today({ onQuick, account }) {
     if (!due || dismissed.includes(id)) continue;
     const sk = streak(ofLang(d.langSessions, lg.id, d.config), tk);
     agActions.push({ id, kind: "word", title: due + (due === 1 ? " palavra" : " palavras") + " de " + lg.name.toLowerCase() + " para rever",
-      detail: "Cerca de " + Math.max(1, Math.round(due * 8 / 60)) + " min." + (sk.days && !sk.today ? " Mantém os " + sk.days + " dias seguidos." : ""),
+      detail: "Cerca de " + Math.max(1, Math.round(due * 8 / 60)) + " min." + (sk.days && !sk.today ? " Mantenha os " + sk.days + " dias seguidos." : ""),
       cta: "Rever", do: { type: "lang", id: lg.id } });
   }
   // A new money cycle: what the last one left, to the reserve or covered from it.
@@ -263,7 +263,7 @@ export function Today({ onQuick, account }) {
     const plus = closing.result > 0;
     agActions.push({ id: "carry-" + closing.cycle.start, kind: plus ? "review" : "alert",
       title: plus ? "O mês passado sobrou " + money(closing.result) : "O mês passado ficou " + money(-closing.result) + " abaixo",
-      detail: plus ? "Passa para a reserva (" + closing.asset + ") ou fica na conta para este mês." : closing.cover > 0 ? "Podes tapar com a reserva, que tem " + money(closing.reserve) + "." : "A reserva está vazia: o défice fica na conta.",
+      detail: plus ? "Passa para a reserva (" + closing.asset + ") ou fica na conta para este mês." : closing.cover > 0 ? "Pode tapar com a reserva, que tem " + money(closing.reserve) + "." : "A reserva está vazia: o défice fica na conta.",
       cta: plus ? "Passar para a reserva" : closing.cover > 0 ? "Tirar " + money(closing.cover) + " da reserva" : "Ver",
       do: plus ? { type: "carry", amount: closing.result, asset: closing.asset, date: closing.cycle.end } : closing.cover > 0 ? { type: "carry", amount: closing.cover, asset: closing.asset, withdraw: true, date: closing.cycle.end } : { type: "nav", to: "financas" } });
   }
@@ -272,18 +272,18 @@ export function Today({ onQuick, account }) {
   if (cyc.day <= 5 && !dismissed.includes("report-" + cyc.start) && (d.tx.length || d.workouts.length)) {
     const rep = monthlyReport(d, tk, 1);
     if (!rep.empty) agActions.push({ id: "report-" + cyc.start, kind: "review", title: "O relatório de " + rep.name + " está pronto",
-      detail: [rep.highlights[0], rep.watch[0]].filter(Boolean).join(" ") || "Vê como correu o mês.", cta: "Ver", do: { type: "nav", to: "relatorio" } });
+      detail: [rep.highlights[0], rep.watch[0]].filter(Boolean).join(" ") || "Veja como correu o mês.", cta: "Ver", do: { type: "nav", to: "relatorio" } });
   }
   // A routine period about to end (or over) with nothing after it.
   const ending = routineEnding(d.routine, tk);
   if (ending && !dismissed.includes("routine-end"))
     agActions.push({ id: "routine-end", kind: "review", title: ending.ended ? "A rotina " + ending.name + " terminou a " + fmtShort(ending.until) : ending.daysLeft === 0 ? "A rotina " + ending.name + " acaba hoje" : "A rotina " + ending.name + " acaba a " + fmtShort(ending.until),
-      detail: ending.ended ? "A app continua a usá-la. Diz como são os teus dias agora." : "Prepara já a rotina seguinte, para o plano não ficar desatualizado.", cta: "Atualizar", do: { type: "routine" } });
+      detail: ending.ended ? "O app continua a usá-la. Diga como são os seus dias agora." : "Prepare já a rotina seguinte, para o plano não ficar desatualizado.", cta: "Atualizar", do: { type: "routine" } });
   // At night, closing the day comes first.
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const cday = closingDay(now);
   if ((nowMin >= closingTime(d.routine, now) || now.getHours() < 4) && !d.closures.some(c => c.date === cday) && !dismissed.includes("close-" + cday))
-    agActions.unshift({ id: "close-" + cday, kind: "review", title: "Fechar o dia", detail: "Confirma o treino, os gastos e a comida num toque.", cta: "Fechar", do: { type: "close" } });
+    agActions.unshift({ id: "close-" + cday, kind: "review", title: "Fechar o dia", detail: "Confirme o treino, os gastos e a comida num toque.", cta: "Fechar", do: { type: "close" } });
 
   async function moveBlock(c) {
     if (c.kind !== "gym") { dismiss("clash-" + c.item.id + "-" + c.block.start); return }
@@ -321,7 +321,7 @@ export function Today({ onQuick, account }) {
       if (debt) t.debtId = debt.id;
       const ok = await d.add("transactions", t);
       setBusy(null);
-      if (ok) { settleDetected(x.p.id); toast(money(t.amount) + " em " + x.cat + " guardado.") }
+      if (ok) { settleDetected(x.p.id); toast(money(t.amount) + " em " + x.cat + " salvo.") }
       return;
     }
     if (x.type === "routine") { navigate("configurar/rotina"); return }
@@ -336,14 +336,14 @@ export function Today({ onQuick, account }) {
       setBusy(a.id);
       const id = await d.add("transactions", paymentTx(x.due, tk));
       setBusy(null);
-      if (id) toast(x.due.cat + ": " + money(x.due.amount) + " registado.");
+      if (id) toast(x.due.cat + ": " + money(x.due.amount) + " registrado.");
     } else if (x.type === "income") {
       setBusy(a.id);
       const id = await d.add("transactions", { type: "in", date: tk, month: tk.slice(0, 7), category: x.category, amount: x.amount, note: "" });
       setBusy(null);
-      if (id) toast("Salário de " + money(x.amount) + " registado.");
+      if (id) toast("Salário de " + money(x.amount) + " registrado.");
     } else if (x.type === "sleep") {
-      if (x.hours) { if (await d.save("sleep/" + tk, { date: tk, month: tk.slice(0, 7), hours: x.hours })) toast("Sono registado: " + numH(x.hours) + " h. Toca em Sono para corrigir.") }
+      if (x.hours) { if (await d.save("sleep/" + tk, { date: tk, month: tk.slice(0, 7), hours: x.hours })) toast("Sono registrado: " + numH(x.hours) + " h. Toque em Sono para corrigir.") }
       else onQuick("sleep");
     } else if (x.type === "weight") onQuick("weight");
     else if (x.type === "workout") navigate("treinar/" + x.planDay);
@@ -379,8 +379,8 @@ export function Today({ onQuick, account }) {
 
       {!cfg.setupVersion && !setupLater && (
         <div className="setup-invite">
-          <h2>{cfg.profile ? "Configura a Avida à tua medida" : "Falta o teu perfil"}</h2>
-          <p>{cfg.profile ? "Umas perguntas rápidas sobre o corpo, o treino, o dinheiro e a rotina. O que já tens fica pré-preenchido." : "Sem ele a app não calcula as calorias nem a proteína de cada dia. São 4 perguntas; o resto pode ficar para depois."}</p>
+          <h2>{cfg.profile ? "Configure a Avida à sua medida" : "Falta o seu perfil"}</h2>
+          <p>{cfg.profile ? "Umas perguntas rápidas sobre o corpo, o treino, o dinheiro e a rotina. O que já tem fica pré-preenchido." : "Sem ele o app não calcula as calorias nem a proteína de cada dia. São 4 perguntas; o resto pode ficar para depois."}</p>
           <div className="inline-form">
             <a className="btn" href={cfg.profile ? "#configurar" : "#configurar/tu,corpo,comida"}>{cfg.profile ? "Começar" : "Responder agora"}</a>
             <button type="button" className="btn ghost invite-later" onClick={() => { try { localStorage.setItem("goodlife-setup-later", shiftDay(tk, 7)) } catch (_) { /* ignore */ } setSetupLater(true) }}>Daqui a uma semana</button>

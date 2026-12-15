@@ -136,7 +136,7 @@ export function DeleteBlock({ onConfirm, text = "Apagar" }) {
   useEffect(() => { if (!armed) return; const t = setTimeout(() => setArmed(false), 4000); return () => clearTimeout(t) }, [armed]);
   return (
     <button type="button" className={"btn block del-block" + (armed ? " armed" : "")} onClick={() => { if (armed) { setArmed(false); onConfirm() } else setArmed(true) }}>
-      {armed ? "Toca outra vez para apagar" : text}
+      {armed ? "Toque outra vez para apagar" : text}
     </button>
   );
 }

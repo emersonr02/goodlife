@@ -17,8 +17,8 @@ export const PRESETS = {
   doc: [["Cartão de cidadão", 0], ["Autorização de residência", 0], ["Carta de condução", 0], ["Passaporte", 0], ["Garantia de um aparelho", 0]],
   car: [["Inspeção", 12], ["Seguro do carro", 12], ["Revisão", 12], ["Pneus", 0], ["IUC", 12]],
   health: [["Consulta de rotina", 12], ["Análises", 12], ["Dentista", 6], ["Oftalmologista", 24], ["Vacina", 0]],
-  home: [["Limpar os filtros do ar condicionado", 6], ["Revisão da caldeira", 12], ["Limpeza grande", 3], ["Detetor de fumo: pilhas", 12]],
-  contract: [["Contrato de arrendamento", 12], ["Internet e telemóvel", 24], ["Luz e gás", 12], ["Seguro de casa", 12]],
+  home: [["Limpar os filtros do ar condicionado", 6], ["Revisão da caldeira", 12], ["Limpeza grande", 3], ["Detector de fumo: pilhas", 12]],
+  contract: [["Contrato de arrendamento", 12], ["Internet e celular", 24], ["Luz e gás", 12], ["Seguro de casa", 12]],
   other: []
 };
 
@@ -87,7 +87,7 @@ export function deadlineWarnings(list, today = todayKey()) {
       const n = daysLeft(x.due, today) - w;
       if (n < 0 || n > 366) continue;
       const day = new Date(parseDay(today).getTime() + n * 86400000);
-      out.push({ key: x.id + ":" + w, date: day, title: w ? x.title + ": faltam " + w + " dias" : x.title + ": é hoje", body: w ? "Prazo a " + parseDay(x.due).toLocaleDateString("pt-PT", { day: "numeric", month: "long" }) + ". Trata já para não ficar para a última." : "Depois de tratares, marca como feito na Avida." });
+      out.push({ key: x.id + ":" + w, date: day, title: w ? x.title + ": faltam " + w + " dias" : x.title + ": é hoje", body: w ? "Prazo a " + parseDay(x.due).toLocaleDateString("pt-PT", { day: "numeric", month: "long" }) + ". Resolva já para não ficar para a última." : "Depois de tratar, marque como feito na Avida." });
     }
   }
   return out.sort((a, b) => a.date - b.date);

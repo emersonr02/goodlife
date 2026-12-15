@@ -18,10 +18,10 @@ test("planSync writes new events, skips unchanged ones and deletes what the sour
   const stored = first.put.map(([id, data]) => ({ id, ...data }));
   stored.push({ id: "ics-trabalho_old", ...normalizeEvent({ title: "Antigo", start: "2027-01-10T09:00" }, SRC) });
   stored.push({ id: "other_x", sourceId: "google", title: "Outro", start: "2027-01-12T09:00", end: "2027-01-12T10:00" });
-  const changed = [{ ...incoming[0] }, { ...incoming[1], title: "Almoço com a equipa" }];
+  const changed = [{ ...incoming[0] }, { ...incoming[1], title: "Almoço com a equipe" }];
   const second = planSync(stored, SRC, changed);
   assert.equal(second.unchanged, 1);
-  assert.deepEqual(second.put.map(p => p[1].title), ["Almoço com a equipa"]);
+  assert.deepEqual(second.put.map(p => p[1].title), ["Almoço com a equipe"]);
   assert.deepEqual(second.del, ["ics-trabalho_old"]);
 });
 
@@ -73,7 +73,7 @@ test("a phone meeting over the gym shows up as a clash with a new time", () => {
     weekday: [{ start: "07:30", end: "16:30", label: "Trabalho", kind: "work" }, { start: "18:00", end: "19:30", label: "Ginásio", kind: "gym" }, { start: "23:00", end: "07:00", label: "Dormir", kind: "rest" }],
     saturday: [], sunday: [] } }] };
   const ev = fromDevice({ id: "5", title: "Consulta", startDate: new Date(2027, 0, 12, 18, 0).getTime(), endDate: new Date(2027, 0, 12, 19, 0).getTime() }, "Pessoal");
-  const stored = planSync([], { id: "device", name: "Telemóvel", kind: "device" }, [ev]).put.map(([id, data]) => ({ id, ...data }));
+  const stored = planSync([], { id: "device", name: "Celular", kind: "device" }, [ev]).put.map(([id, data]) => ({ id, ...data }));
   const ag = dayAgenda({ routine, events: stored, tasks: [] }, "2027-01-12");
   assert.equal(ag.clashes.length, 1);
   assert.equal(ag.clashes[0].kind, "gym");
@@ -104,7 +104,7 @@ test("the morning brief names the workout, the commitments and the payments of t
   const ev = { id: "e", sourceId: "device", title: "Consulta", start: "2027-01-12T18:00", end: "2027-01-12T18:45", allDay: false, busy: true };
   const busy = dayBrief({ routine, config, events: [ev], tasks: [], workouts: [] }, "2027-01-12");
   assert.equal(busy.clash, true);
-  assert.match(busy.body, /^Consulta calha com o treino/);
+  assert.match(busy.body, /^Consulta coincide com o treino/);
   assert.equal(dayBrief({ routine, config: {}, events: [], tasks: [], workouts: [] }, "2027-01-16"), null);
 });
 

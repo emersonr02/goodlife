@@ -2,7 +2,7 @@ import { fmtDate, daysIn } from "../lib/dates.js";
 import { num1 } from "../lib/format.js";
 
 /** Line chart of {date, value} points, dated x axis. */
-export function LineChart({ points, unit = "", aria, emptyOne = "Precisa de mais um registo para mostrar o gráfico.", emptyNone = "Ainda sem registos.", target }) {
+export function LineChart({ points, unit = "", aria, emptyOne = "Precisa de mais um registro para mostrar o gráfico.", emptyNone = "Ainda sem registros.", target }) {
   const pts = points.slice().sort((a, b) => a.date.localeCompare(b.date)).slice(-120);
   if (pts.length < 2) return <p className="empty">{pts.length ? emptyOne : emptyNone}</p>;
   const W = 600, H = 190, L = 46, R = 14, T = 14, B = 26;

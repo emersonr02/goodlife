@@ -27,13 +27,13 @@ export function RecipeEditor({ recipe, onDone }) {
   const clean = { ...r, servings: Math.max(1, Math.round(toNum(r.servings) || 1)), cookedGrams: toNum(r.cookedGrams) || null, items: r.items.map(i => ({ ...i, grams: toNum(i.grams) || 0 })).filter(i => i.grams > 0) };
   const dose = recipeDose(clean);
   async function save() {
-    if (!clean.name.trim()) return toast("Dá um nome à receita.");
-    if (!clean.items.length) return toast("Junta pelo menos um ingrediente.");
+    if (!clean.name.trim()) return toast("Dê um nome à receita.");
+    if (!clean.items.length) return toast("Adicione pelo menos um ingrediente.");
     const { id, ...data } = clean;
     const doc = { ...data, name: clean.name.trim(), updatedAt: new Date().toISOString() };
     if (recipe && recipe.id) await d.save("recipes/" + recipe.id, doc);
     else await d.add("recipes", { ...doc, createdAt: new Date().toISOString() });
-    toast("Receita guardada: " + dose.kcal + " kcal e " + num0(dose.protein) + " g de proteína por dose.");
+    toast("Receita salva: " + dose.kcal + " kcal e " + num0(dose.protein) + " g de proteína por dose.");
     onDone && onDone();
   }
   return (
@@ -41,7 +41,7 @@ export function RecipeEditor({ recipe, onDone }) {
       <Field label="Nome" wide><input type="text" maxLength={80} value={r.name} onChange={e => set("name", e.target.value)} placeholder="ex.: Bolonhesa" /></Field>
       <div className="row">
         <Field label="Doses"><NumInput min="1" step="1" value={r.servings} onChange={v => set("servings", v)} /></Field>
-        <Field label="Peso cozinhado (g)" hint="Opcional. Para registar em gramas."><NumInput min="0" step="10" value={r.cookedGrams || ""} onChange={v => set("cookedGrams", v)} /></Field>
+        <Field label="Peso cozinhado (g)" hint="Opcional. Para registrar em gramas."><NumInput min="0" step="10" value={r.cookedGrams || ""} onChange={v => set("cookedGrams", v)} /></Field>
       </div>
       <p className="food-sec">Ingredientes</p>
       {r.items.length > 0 && (
@@ -57,7 +57,7 @@ export function RecipeEditor({ recipe, onDone }) {
       <input className="input" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Juntar ingrediente: carne picada, massa…" aria-label="Procurar ingrediente" />
       {found.length > 0 && <div className="food-list">{found.map(f => <button key={f.id} type="button" className="food-row" onClick={() => addFood(f)}><span className="main">{f.name}</span><span className="muted small num">{f.per100.kcal} kcal</span></button>)}</div>}
       {clean.items.length > 0 && <p className="macro-line"><span>Por dose: <b className="num">{dose.kcal}</b> kcal</span><span><b className="num">{num0(dose.protein)}</b> g proteína</span><span><b className="num">{num0(dose.carbs)}</b> g hidratos</span><span><b className="num">{num0(dose.grams)}</b> g</span></p>}
-      <button type="button" className="btn primary lg block" onClick={save}>Guardar receita</button>
+      <button type="button" className="btn primary lg block" onClick={save}>Salvar receita</button>
       {recipe && recipe.id && <DeleteBlock text="Apagar receita" onConfirm={async () => { await d.remove("recipes/" + recipe.id); onDone && onDone() }} />}
     </div>
   );
@@ -84,7 +84,7 @@ function LogRecipe({ recipe, date, onDone }) {
       <ChipSelect label="Doses" small value={eat} onChange={setEat} options={[[0.5, "½"], [1, "1"], [1.5, "1½"], [2, "2"]]} />
       <ChipSelect label="Refeição" small value={meal} onChange={setMeal} options={MEALS.map(([k, l]) => [k, l])} />
       <label className="check"><input type="checkbox" checked={cooked} onChange={x => setCooked(x.target.checked)} /> Cozinhei agora as {n} doses (guarda as que sobram)</label>
-      <button type="button" className="btn food lg block" onClick={go}>Registar {e.kcal} kcal</button>
+      <button type="button" className="btn food lg block" onClick={go}>Registrar {e.kcal} kcal</button>
     </div>
   );
 }
@@ -104,8 +104,8 @@ function SavedMealEditor({ saved, onDone }) {
       const old = Number(saved.items.find(y => y.name === x.name)?.grams) || g || 1, k = g / old;
       return { ...x, grams: g, kcal: Math.round((x.kcal || 0) * k), protein: (x.protein || 0) * k, carbs: (x.carbs || 0) * k, fat: (x.fat || 0) * k };
     }).filter(x => x.grams > 0);
-    if (!name.trim() || !clean.length) return toast("Dá um nome e deixa pelo menos um alimento.");
-    if (await d.patch("savedMeals/" + saved.id, { name: name.trim(), meal, items: clean })) { toast("Guardado."); onDone() }
+    if (!name.trim() || !clean.length) return toast("Dê um nome e deixe pelo menos um alimento.");
+    if (await d.patch("savedMeals/" + saved.id, { name: name.trim(), meal, items: clean })) { toast("Salvo."); onDone() }
   }
   return (
     <div className="sheet-body">
@@ -116,8 +116,8 @@ function SavedMealEditor({ saved, onDone }) {
           <li key={i}><span className="main">{it.name}</span><span className="inline-form"><NumInput className="grams" min="0" step="10" value={it.grams} onChange={v => setG(i, v)} aria-label={"Gramas de " + it.name} /> g <DeleteButton label={"Tirar " + it.name} onConfirm={() => setItems(xs => xs.filter((_, k) => k !== i))} /></span></li>
         ))}
       </ul>
-      <button type="button" className="btn primary lg block" onClick={save}>Guardar</button>
-      <DeleteBlock text="Apagar refeição guardada" onConfirm={async () => { await d.remove("savedMeals/" + saved.id); onDone() }} />
+      <button type="button" className="btn primary lg block" onClick={save}>Salvar</button>
+      <DeleteBlock text="Apagar refeição salva" onConfirm={async () => { await d.remove("savedMeals/" + saved.id); onDone() }} />
     </div>
   );
 }
@@ -135,15 +135,15 @@ export function RecipesCard({ date = todayKey() }) {
   async function logSaved(s) {
     const meal = s.meal || mealForHour();
     for (const it of savedMealItems(s)) { if (!(await d.add("foodLog", { ...it, date, meal }))) return }
-    toast(s.name + " registado: " + num0(savedMealTotals(s).kcal) + " kcal.");
+    toast(s.name + " registrado: " + num0(savedMealTotals(s).kcal) + " kcal.");
   }
   async function eatLeft(l) {
     if (!(await d.add("foodLog", { ...leftoverEntry(l), date, meal: mealForHour() }))) return;
     await d.patch("leftovers/" + l.id, { servingsLeft: Math.max(0, l.servingsLeft - 1) });
-    toast("1 dose de " + l.name.toLowerCase() + " registada.");
+    toast("1 dose de " + l.name.toLowerCase() + " registrada.");
   }
   return (
-    <Card title="Receitas e refeições guardadas" aside={<button type="button" className="linklike small" onClick={() => setEdit({})}>Nova receita</button>}>
+    <Card title="Receitas e refeições salvas" aside={<button type="button" className="linklike small" onClick={() => setEdit({})}>Nova receita</button>}>
       {left.length > 0 && (
         <ul className="rc-list">
           {left.map(l => (
@@ -159,7 +159,7 @@ export function RecipesCard({ date = todayKey() }) {
           {d.savedMeals.map(s => (
             <li key={s.id}>
               <button type="button" className="main linkrow" onClick={() => setEditSaved(s)}><b>{s.name}</b><span className="muted small">{(s.items || []).map(i => i.name).join(" + ")}. {num0(savedMealTotals(s).kcal)} kcal</span></button>
-              <span className="inline-form"><button type="button" className="btn small food" onClick={() => logSaved(s)}>Registar</button><DeleteButton label={"Apagar " + s.name} onConfirm={() => d.remove("savedMeals/" + s.id)} /></span>
+              <span className="inline-form"><button type="button" className="btn small food" onClick={() => logSaved(s)}>Registrar</button><DeleteButton label={"Apagar " + s.name} onConfirm={() => d.remove("savedMeals/" + s.id)} /></span>
             </li>
           ))}
         </ul>
@@ -171,12 +171,12 @@ export function RecipesCard({ date = todayKey() }) {
             return (
               <li key={r.id}>
                 <button type="button" className="main linkrow" onClick={() => setEdit(r)}><b>{r.name}</b><span className="muted small">{r.servings} doses. Por dose {dose.kcal} kcal, P {num0(dose.protein)} g. Por 100 g {p.kcal} kcal</span></button>
-                <span className="inline-form"><button type="button" className="btn small food" onClick={() => setLog(r)}>Registar</button><DeleteButton label={"Apagar " + r.name} onConfirm={() => d.remove("recipes/" + r.id)} /></span>
+                <span className="inline-form"><button type="button" className="btn small food" onClick={() => setLog(r)}>Registrar</button><DeleteButton label={"Apagar " + r.name} onConfirm={() => d.remove("recipes/" + r.id)} /></span>
               </li>
             );
           })}
         </ul>
-      ) : !d.savedMeals.length && !left.length && <p className="muted small">Guarda os pratos que fazes (a bolonhesa, a sopa da semana) e regista uma dose com um toque. Também podes guardar uma refeição já registada: toca em Guardar no cartão dela.</p>}
+      ) : !d.savedMeals.length && !left.length && <p className="muted small">Salve os pratos que faz (a bolonhesa, a sopa da semana) e registre uma dose com um toque. Também pode salvar uma refeição já registrada: toque em Salvar no cartão dela.</p>}
       <details className="wish-more">
         <summary>Receitas prontas ({baseRecipes().length}): strogonoff, purê de mandioca, caldo verde…</summary>
         <ul className="rc-list">
@@ -186,8 +186,8 @@ export function RecipesCard({ date = todayKey() }) {
               <li key={r.id}>
                 <span className="main"><b>{r.name}</b><span className="muted small">{r.items.map(i => i.name.split(",")[0]).join(", ")}. Por dose {dose.kcal} kcal, P {num0(dose.protein)} g</span></span>
                 <span className="inline-form">
-                  <button type="button" className="btn small food" onClick={() => setLog(r)}>Registar</button>
-                  <button type="button" className="btn small ghost" onClick={async () => { const { id, base, alias, ...rest } = r; await d.add("recipes", { ...rest, createdAt: new Date().toISOString() }); toast(r.name + " copiado para as tuas receitas. Ajusta à tua maneira.") }}>Copiar</button>
+                  <button type="button" className="btn small food" onClick={() => setLog(r)}>Registrar</button>
+                  <button type="button" className="btn small ghost" onClick={async () => { const { id, base, alias, ...rest } = r; await d.add("recipes", { ...rest, createdAt: new Date().toISOString() }); toast(r.name + " copiado para as suas receitas. Ajuste à sua maneira.") }}>Copiar</button>
                 </span>
               </li>
             );
@@ -197,7 +197,7 @@ export function RecipesCard({ date = todayKey() }) {
       <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit && edit.id ? "Editar receita" : "Nova receita"}>
         {edit && <RecipeEditor recipe={edit.id ? edit : null} onDone={() => setEdit(null)} />}
       </Sheet>
-      <Sheet open={!!editSaved} onClose={() => setEditSaved(null)} title="Editar refeição guardada">
+      <Sheet open={!!editSaved} onClose={() => setEditSaved(null)} title="Editar refeição salva">
         {editSaved && <SavedMealEditor saved={editSaved} onDone={() => setEditSaved(null)} />}
       </Sheet>
       <EditSheet item={editLeft} title={l => "Sobras: " + l.name} onClose={() => setEditLeft(null)} path={l => "leftovers/" + l.id} deleteText="Deitar fora" fields={[
@@ -222,19 +222,19 @@ export function SaveMeal({ meal, entries }) {
     const items = itemsFromEntries(entries.map(({ id, date, createdAt, ...rest }) => rest));
     if (as === "meal") await d.add("savedMeals", { name: name.trim() || mealLabel(meal), meal, items, createdAt: new Date().toISOString() });
     else await d.add("recipes", { name: name.trim() || mealLabel(meal), servings: 1, cookedGrams: null, items, createdAt: new Date().toISOString() });
-    toast((as === "meal" ? "Refeição guardada: " : "Receita guardada: ") + (name.trim() || mealLabel(meal)) + ".");
+    toast((as === "meal" ? "Refeição salva: " : "Receita salva: ") + (name.trim() || mealLabel(meal)) + ".");
     setOpen(false);
   }
   return (
     <>
-      <button type="button" className="btn small ghost" onClick={() => setOpen(true)}>Guardar</button>
-      <Sheet open={open} onClose={() => setOpen(false)} title={"Guardar o " + mealLabel(meal).toLowerCase()}>
+      <button type="button" className="btn small ghost" onClick={() => setOpen(true)}>Salvar</button>
+      <Sheet open={open} onClose={() => setOpen(false)} title={"Salvar o " + mealLabel(meal).toLowerCase()}>
         {open && (
           <div className="sheet-body">
             <ChipSelect label="Como" small value={as} onChange={setAs} options={[["meal", "Refeição do costume"], ["recipe", "Receita"]]} />
             <Field label="Nome" wide><input type="text" maxLength={80} value={name} onChange={e => setName(e.target.value)} /></Field>
-            <p className="muted small">{as === "meal" ? "Fica nas sugestões e regista-se de uma vez." : "Fica nas receitas, com os ingredientes e as quantidades de hoje."}</p>
-            <button type="button" className="btn primary lg block" onClick={go}>Guardar</button>
+            <p className="muted small">{as === "meal" ? "Fica nas sugestões e registra-se de uma vez." : "Fica nas receitas, com os ingredientes e as quantidades de hoje."}</p>
+            <button type="button" className="btn primary lg block" onClick={go}>Salvar</button>
           </div>
         )}
       </Sheet>

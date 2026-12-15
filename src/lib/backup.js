@@ -40,7 +40,7 @@ export const DEFAULT_CONFIG = {
   monthlyIncome: 0, savingsTarget: 0, householdSplit: 1, gymDays: [1, 2, 3, 4, 5], workoutPlan: [],
   budget: [
     { cat: "Casa e contas", amount: 0, fixed: true }, { cat: "Alimentação", amount: 0 }, { cat: "Transporte", amount: 0 },
-    { cat: "Saúde e ginásio", amount: 0 }, { cat: "Subscrições", amount: 0, fixed: true }, { cat: "Lazer", amount: 0 }, { cat: "Imprevistos", amount: 0 }
+    { cat: "Saúde e ginásio", amount: 0 }, { cat: "Assinaturas", amount: 0, fixed: true }, { cat: "Lazer", amount: 0 }, { cat: "Imprevistos", amount: 0 }
   ],
   incomeCategories: ["Salário", "Extra", "Outro"], investAssets: ["Fundo de emergência", "ETF", "Outro"],
   projects: ["Pessoal", "Casa", "Finanças", "Saúde", "Trabalho"]

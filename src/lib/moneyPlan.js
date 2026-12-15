@@ -10,7 +10,7 @@ import { debtStatus } from "./finance.js";
 const r2 = x => Math.round((Number(x) || 0) * 100) / 100;
 
 /** Usual yearly costs, to add in one tap. */
-export const FUND_PRESETS = ["Seguro do carro", "IUC", "Inspeção do carro", "Seguro de casa", "Subscrições anuais", "Prendas de Natal", "Férias"];
+export const FUND_PRESETS = ["Seguro do carro", "IUC", "Inspeção do carro", "Seguro de casa", "Assinaturas anuais", "Presentes de Natal", "Férias"];
 
 /**
  * A yearly cost: how much is already put aside and how much to put aside each month so the

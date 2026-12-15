@@ -36,28 +36,28 @@ function WorkoutLogger() {
   }
   async function save(e) {
     e.preventDefault();
-    if (!draft.name.trim()) return toast("Dá um nome ao treino.");
+    if (!draft.name.trim()) return toast("Dê um nome ao treino.");
     const exercises = draft.exercises.filter(x => String(x.name).trim()).map(x => ({
       name: String(x.name).trim(), sets: toNum(x.sets) || 0,
       reps: toNum(x.reps) || toNum((String(x.target || "").match(/\d+/) || [0])[0]) || 0, kg: toNum(x.kg) || 0
     }));
     const data = { date: draft.date, month: draft.date.slice(0, 7), name: draft.name.trim(), durationMin: toNum(draft.durationMin) || 0, kcal: toNum(draft.kcal) || 0, note: draft.note.trim(), exercises };
     if (draft.planDay) data.planDay = draft.planDay;
-    if (await d.add("workouts", data)) { toast("Treino guardado."); setDraft({ date: todayKey(), name: "", planDay: 0, durationMin: "", kcal: "", note: "", exercises: [blankEx()] }) }
+    if (await d.add("workouts", data)) { toast("Treino salvo."); setDraft({ date: todayKey(), name: "", planDay: 0, durationMin: "", kcal: "", note: "", exercises: [blankEx()] }) }
   }
 
   return (
-    <Card title="Registar à mão">
+    <Card title="Registrar à mão">
       <details className="guide">
-        <summary>Um treino que fizeste sem o modo treino</summary>
+        <summary>Um treino que fez sem o modo treino</summary>
       {plan.length ? (
         <div className="ed">
-          <span className="muted small">Escolhe o dia do plano{nx >= 0 && <>. O próximo é <strong>{plan[nx].name}</strong></>}</span>
+          <span className="muted small">Escolha o dia do plano{nx >= 0 && <>. O próximo é <strong>{plan[nx].name}</strong></>}</span>
           <div className="subtabs">
             {plan.map((p, i) => <button key={i} type="button" aria-pressed={draft.planDay === i + 1} className={i === nx && draft.planDay !== i + 1 ? "suggested" : ""} onClick={() => loadDay(i)}>Dia {i + 1}, {p.name}</button>)}
           </div>
         </div>
-      ) : <p className="muted small">Cria o plano de treino em <a href="#ajustes">Ajustes</a> para preencher os treinos com um toque.</p>}
+      ) : <p className="muted small">Crie o plano de treino em <a href="#ajustes">Ajustes</a> para preencher os treinos com um toque.</p>}
       <form className="f" onSubmit={save}>
         <div className="row">
           <Field label="Data"><input type="date" required value={draft.date} onChange={e => set("date", e.target.value)} /></Field>
@@ -81,7 +81,7 @@ function WorkoutLogger() {
         ))}
         <div><button type="button" className="btn" onClick={() => setDraft(s => ({ ...s, exercises: [...s.exercises, blankEx()] }))}>Adicionar exercício</button></div>
         <Field label="Nota" wide><input type="text" maxLength={120} value={draft.note} onChange={e => set("note", e.target.value)} placeholder="ex.: subi a carga no supino" /></Field>
-        <div><button className="btn primary" type="submit">Guardar treino</button> <span className="muted small">Repetições vazias contam como o mínimo do intervalo.</span></div>
+        <div><button className="btn primary" type="submit">Salvar treino</button> <span className="muted small">Repetições vazias contam como o mínimo do intervalo.</span></div>
       </form>
       </details>
     </Card>
@@ -119,7 +119,7 @@ function CycleCard() {
           </div>
           <p className="muted small" style={{ margin: 0 }}><b>{cw.name}.</b> {cw.text}</p>
         </>
-      ) : <p className="muted small" style={{ margin: 0 }}>Alterna semanas de volume, de força e de descanso ativo, para continuares a progredir sem estagnar nem acumular cansaço.</p>}
+      ) : <p className="muted small" style={{ margin: 0 }}>Alterna semanas de volume, de força e de descanso ativo, para continuar progredindo sem estagnar nem acumular cansaço.</p>}
       {stuck && cw.type !== "deload" && (
         <div className="insight warn"><span className="dot" aria-hidden="true" /><span><b>Três ou mais exercícios estagnados.</b><span>Uma semana de descanso ativo costuma desbloquear. </span><button type="button" className="linklike" onClick={deloadNow}>Fazer descanso esta semana</button></span></div>
       )}
@@ -141,7 +141,7 @@ function StartCard() {
   if (!plan.length) return (
     <div className="setup-invite">
       <h2>Ainda sem plano de treino</h2>
-      <p>Diz onde treinas, com que equipamento e quantos dias. A app monta o plano e sobe as cargas por ti.</p>
+      <p>Diga onde treina, com que equipamento e quantos dias. O app monta o plano e sobe as cargas por você.</p>
       <a className="btn" href="#configurar/treino">Criar o meu plano</a>
     </div>
   );
@@ -185,7 +185,7 @@ function WorkoutEditor({ w, onDone }) {
   async function save() {
     const exercises = f.exercises.filter(e => (e.name || "").trim()).map(e => ({ ...e, name: e.name.trim(), sets: toNum(e.sets) || "", reps: toNum(e.reps) || "", kg: toNum(e.kg) || "" }));
     const patch = { name: f.name.trim(), date: f.date, month: f.date.slice(0, 7), durationMin: toNum(f.durationMin) || "", kcal: toNum(f.kcal) || "", note: f.note.trim(), exercises };
-    if (await d.patch("workouts/" + w.id, patch)) { toast("Treino guardado."); onDone() }
+    if (await d.patch("workouts/" + w.id, patch)) { toast("Treino salvo."); onDone() }
   }
   return (
     <div className="sheet-body">
@@ -209,7 +209,7 @@ function WorkoutEditor({ w, onDone }) {
       ))}
       <div><button type="button" className="btn small" onClick={() => setF(s => ({ ...s, exercises: [...s.exercises, { name: "", sets: "", reps: "", kg: "" }] }))}>Juntar exercício</button></div>
       <Field label="Nota" wide><input type="text" maxLength={200} value={f.note} onChange={e => set("note", e.target.value)} /></Field>
-      <button type="button" className="btn primary lg block" onClick={save}>Guardar</button>
+      <button type="button" className="btn primary lg block" onClick={save}>Salvar</button>
       <DeleteBlock text="Apagar treino" onConfirm={async () => { await d.remove("workouts/" + w.id); onDone() }} />
     </div>
   );
@@ -248,7 +248,7 @@ export function Health() {
         <Tile label="Sono médio" value={avgSleep == null ? "–" : num1(avgSleep) + " h"} sub={monthSleep.length ? monthSleep.length + " noites" : null} />
         {stepsAvg != null && <Tile label="Passos por dia" tone={stepsAvg >= 8000 ? "good" : ""} value={num0(stepsAvg)} sub={"média de 7 dias" + (stepsToday != null ? ", hoje " + num0(stepsToday) : "")} />}
       </div>
-      <Chips label="Secção" value={tab} onChange={setTab} options={[["treino", "Treino"], ["peso", "Peso"], ["sono", "Sono"]]} />
+      <Chips label="Seção" value={tab} onChange={setTab} options={[["treino", "Treino"], ["peso", "Peso"], ["sono", "Sono"]]} />
       {tab === "treino" && (
         <>
           <StartCard />
@@ -256,7 +256,7 @@ export function Health() {
           <WorkoutLogger />
           <ExerciseChart />
           <Card title={"Treinos de " + monthName(month)} aside={monthWo.length + " treinos"}>
-            {!monthWo.length ? <Empty>Sem treinos registados neste mês.</Empty> : (
+            {!monthWo.length ? <Empty>Sem treinos registrados neste mês.</Empty> : (
               <div className="list">
                 {monthWo.map(w => (
                   <div className="li" key={w.id}>
@@ -276,13 +276,13 @@ export function Health() {
       )}
       {tab === "peso" && (
         <Card title="Peso">
-          <LineChart points={d.weights.map(w => ({ date: w.date, value: Number(w.kg) }))} unit=" kg" aria="Evolução do peso" target={goalKg || null} emptyOne="Regista mais um peso para ver o gráfico." emptyNone="Ainda sem pesos registados." />
+          <LineChart points={d.weights.map(w => ({ date: w.date, value: Number(w.kg) }))} unit=" kg" aria="Evolução do peso" target={goalKg || null} emptyOne="Registre mais um peso para ver o gráfico." emptyNone="Ainda sem pesos registrados." />
           {fc && (
             <div className={"insight " + (fc.stalled ? "warn" : "good")} style={{ marginBottom: 12 }}>
               <span className="dot" aria-hidden="true" />
               <span>
-                <b>{Math.abs(fc.perWeek) < 0.05 ? "Peso estável" : (fc.perWeek < 0 ? "A perder " : "A ganhar ") + num1(Math.abs(fc.perWeek)) + " kg por semana"}{fc.eta ? ": chegas aos " + num1(goalKg) + " kg por volta de " + fmtDate(fc.eta) + "." : "."}</b>
-                <span>{fc.stalled ? "Há três semanas que o peso quase não mexe. Revê as calorias dos últimos dias ou acrescenta passos antes de cortar mais." : !fc.eta && goalKg && Math.abs(fc.current - goalKg) >= 0.3 ? "Ao ritmo atual não te aproximas da meta de " + num1(goalKg) + " kg." : "Calculado com " + fc.points + " pesagens das últimas semanas."}</span>
+                <b>{Math.abs(fc.perWeek) < 0.05 ? "Peso estável" : (fc.perWeek < 0 ? "A perder " : "A ganhar ") + num1(Math.abs(fc.perWeek)) + " kg por semana"}{fc.eta ? ": chega aos " + num1(goalKg) + " kg por volta de " + fmtDate(fc.eta) + "." : "."}</b>
+                <span>{fc.stalled ? "Há três semanas que o peso quase não mexe. Revise as calorias dos últimos dias ou acrescente passos antes de cortar mais." : !fc.eta && goalKg && Math.abs(fc.current - goalKg) >= 0.3 ? "No ritmo atual não se aproxima da meta de " + num1(goalKg) + " kg." : "Calculado com " + fc.points + " pesagens das últimas semanas."}</span>
               </span>
             </div>
           )}
@@ -296,7 +296,7 @@ export function Health() {
           <MonthBars monthKey={month} byDay={sleepByDay} max={10} good={7} unit=" h" aria="Horas de sono por dia" />
           <SleepForm />
           {monthSleep.length > 0 && <div className="list">{monthSleep.slice().sort((a, b) => b.date.localeCompare(a.date)).map(x => <div className="li" key={x.id}><button type="button" className="main num linkrow" onClick={() => setEditSleep(x)}>{fmtDate(x.date)}, {num1(x.hours)} h</button><DeleteButton label="Apagar sono" onConfirm={() => d.remove("sleep/" + x.id)} /></div>)}</div>}
-          <EditSheet item={editSleep} title={x => "Sono de " + fmtDate(x.date)} onClose={() => setEditSleep(null)} path={x => "sleep/" + x.id} deleteText="Apagar este registo" fields={[{ k: "hours", label: "Horas", type: "number", step: "0.25" }]} />
+          <EditSheet item={editSleep} title={x => "Sono de " + fmtDate(x.date)} onClose={() => setEditSleep(null)} path={x => "sleep/" + x.id} deleteText="Apagar este registro" fields={[{ k: "hours", label: "Horas", type: "number", step: "0.25" }]} />
         </Card>
       )}
     </>

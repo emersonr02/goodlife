@@ -73,7 +73,7 @@ export function parseStatement(text) {
       break;
     }
   }
-  if (!cols) return { rows: [], bank: "", error: "Não encontrei as colunas de data e valor neste ficheiro." };
+  if (!cols) return { rows: [], bank: "", error: "Não encontrei as colunas de data e valor neste arquivo." };
   const rows = [];
   for (const line of lines.slice(hi + 1)) {
     const c = splitLine(line, sep);

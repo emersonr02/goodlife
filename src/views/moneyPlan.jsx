@@ -20,13 +20,13 @@ export function FundsCard() {
   const funds = d.funds.slice().sort((a, b) => String(a.due).localeCompare(String(b.due)));
   async function add(e) {
     e.preventDefault();
-    if (!f.name.trim() || !(toNum(f.amount) > 0) || !f.due) return toast("Indica o nome, o valor e a data.");
+    if (!f.name.trim() || !(toNum(f.amount) > 0) || !f.due) return toast("Indique o nome, o valor e a data.");
     await d.add("funds", { name: f.name.trim(), amount: round2(toNum(f.amount)), due: f.due, months: Number(f.months) || 12, saved: round2(toNum(f.saved) || 0) });
     setF({ name: "", amount: "", due: "", months: 12, saved: "" }); setAdding(false);
   }
   return (
     <Card title="Despesas anuais" aside={funds.length ? "este mês " + money(fundsMonthly(funds)) : null}>
-      <p className="muted small" style={{ margin: 0 }}>O seguro, o IUC e as subscrições anuais pagam-se de uma vez. Pondo de parte um bocado por mês, o dinheiro já lá está no dia.</p>
+      <p className="muted small" style={{ margin: 0 }}>O seguro, o IUC e as assinaturas anuais pagam-se de uma vez. Pondo de parte um pouco por mês, o dinheiro já lá está no dia.</p>
       {funds.map(x => {
         const st = fundStatus(x);
         return (
@@ -49,7 +49,7 @@ export function FundsCard() {
             <Field label="Próximo pagamento"><input type="date" value={f.due} onChange={e => set("due", e.target.value)} /></Field>
             <Field label="Já posto de parte (€)"><NumInput min="0" step="0.01" value={f.saved} onChange={v => set("saved", v)} /></Field>
           </div>
-          <div className="btn-row"><button className="btn primary" type="submit">Guardar</button><button className="btn ghost" type="button" onClick={() => setAdding(false)}>Cancelar</button></div>
+          <div className="btn-row"><button className="btn primary" type="submit">Salvar</button><button className="btn ghost" type="button" onClick={() => setAdding(false)}>Cancelar</button></div>
         </form>
       ) : <div><button type="button" className="btn small" onClick={() => setAdding(true)}>Juntar despesa anual</button></div>}
       <EditSheet item={edit} title="Editar despesa anual" onClose={() => setEdit(null)} path={x => "funds/" + x.id} deleteText="Apagar despesa anual" fields={[
@@ -80,7 +80,7 @@ export function CutCard() {
           {r.habits.map(x => <li key={x.name}><span><b>{x.name}</b><span className="muted small"> {x.count} vezes, pouco de cada vez</span></span><span className="num">{money(x.total)}</span></li>)}
         </ul>
       )}
-      {r.subs.length > 0 && <p className="muted small" style={{ margin: 0 }}>Subscrições: {r.subs.length}, {money(r.subsPerYear)} por ano. Vê se usas todas ({r.subs.slice(0, 3).map(s => s.name).join(", ")}).</p>}
+      {r.subs.length > 0 && <p className="muted small" style={{ margin: 0 }}>Assinaturas: {r.subs.length}, {money(r.subsPerYear)} por ano. Veja se usa todas ({r.subs.slice(0, 3).map(s => s.name).join(", ")}).</p>}
     </Card>
   );
 }
@@ -103,7 +103,7 @@ export function WorthCard() {
           <span className="inline-form"><input type="number" inputMode="decimal" className="grams" step="0.01" defaultValue={x.balance} onBlur={e => setBal(x.id, e.target.value)} aria-label={"Saldo de " + x.name} /> €<DeleteButton label={"Apagar " + x.name} onConfirm={() => saveList(list.filter(y => y.id !== x.id))} /></span>
         </div>
       ))}
-      <form className="inline-form" onSubmit={async e => { e.preventDefault(); if (!name.trim()) return; await saveList([...list, { id: Date.now().toString(36), name: name.trim(), balance: 0 }]); setName(""); toast("Conta juntada. Escreve o saldo.") }}>
+      <form className="inline-form" onSubmit={async e => { e.preventDefault(); if (!name.trim()) return; await saveList([...list, { id: Date.now().toString(36), name: name.trim(), balance: 0 }]); setName(""); toast("Conta adicionada. Informe o saldo.") }}>
         <input type="text" className="input" maxLength={40} value={name} onChange={e => setName(e.target.value)} placeholder="Cartão refeição, dinheiro vivo, conta da casa…" aria-label="Nova conta" />
         <button className="btn small" type="submit">Juntar</button>
       </form>

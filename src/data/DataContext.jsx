@@ -13,10 +13,10 @@ function daysAgoKey(n) {
 
 export function errorText(e) {
   const code = e && e.code;
-  if (code === "quota_exceeded") return "A base de dados está cheia. Apaga registos antigos.";
-  if (code === "invalid_argument") return "Não foi possível guardar: sem permissão ou dados inválidos.";
+  if (code === "quota_exceeded") return "A base de dados está cheia. Apague registros antigos.";
+  if (code === "invalid_argument") return "Não foi possível salvar: sem permissão ou dados inválidos.";
   if (code === "resource_exhausted") return "Demasiadas alterações seguidas. Espera uns segundos.";
-  return "Não foi possível guardar. Verifica a ligação e tenta de novo.";
+  return "Não foi possível salvar. Verifique a conexão e tente de novo.";
 }
 
 const docsOf = s => s.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -49,7 +49,7 @@ export function DataProvider({ db, user, children }) {
     const put = (key, value) => { const all = hear(key); setState(s => ({ ...s, [key]: value, ready: s.ready || all })) };
     const failed = key => e => {
       setState(s => ({ ...s, loadError: (e && (e.code || e.message)) || "erro" }));
-      if (e && e.code === "revoked") toast("A sessão terminou. Entra de novo.");
+      if (e && e.code === "revoked") toast("A sessão terminou. Entre de novo.");
       const all = hear(key);
       if (all) setState(s => (s.ready ? s : { ...s, ready: true }));
     };

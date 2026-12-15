@@ -125,7 +125,7 @@ export function dayAgenda({ routine, events = [], tasks = [], config = {} }, day
     for (const b of blocks) {
       const key = isSleep(b) ? "rest" : b.block;
       if (!PROTECTED[key] || overlap(h, b) < 10) continue;
-      if (key === "work" || key === "intern") { clashes.push({ item: h, block: b, kind: key, text: h.title + " calha durante " + PROTECTED[key] + "." }); continue }
+      if (key === "work" || key === "intern") { clashes.push({ item: h, block: b, kind: key, text: h.title + " coincide durante " + PROTECTED[key] + "." }); continue }
       if (key === "rest") { clashes.push({ item: h, block: b, kind: "sleep", text: h.title + " acaba depois da hora de deitar (" + b.start + ")." }); continue }
       const len = b.endMin - b.startMin;
       const gaps = freeSlots(items.filter(x => x !== b), wake, bed, len);
@@ -135,7 +135,7 @@ export function dayAgenda({ routine, events = [], tasks = [], config = {} }, day
       clashes.push({
         item: h, block: b, kind: "gym",
         move: pick ? { start: toHM(after ? pick.startMin : pick.endMin - len), end: toHM(after ? pick.startMin + len : pick.endMin) } : null,
-        text: h.title + " (" + h.start + "–" + h.end + ") calha com " + PROTECTED[key] + (pick ? ". Dá para treinar das " + toHM(after ? pick.startMin : pick.endMin - len) + " às " + toHM(after ? pick.startMin + len : pick.endMin) + "." : ". Hoje não há outro espaço: passa o treino para amanhã.")
+        text: h.title + " (" + h.start + "–" + h.end + ") coincide com " + PROTECTED[key] + (pick ? ". Dá para treinar das " + toHM(after ? pick.startMin : pick.endMin - len) + " às " + toHM(after ? pick.startMin + len : pick.endMin) + "." : ". Hoje não há outro espaço: passa o treino para amanhã.")
       });
     }
   }

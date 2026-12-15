@@ -22,70 +22,70 @@ test("first run: welcome, the whole guided setup, summary, saved data and a read
   await page.getByRole("button", { name: "Começar, demora 3 minutos" }).click();
 
   // ---- you ----
-  await step(page, "Como te chamas?");
+  await step(page, "Qual é o seu nome?");
   await page.getByRole("textbox", { name: "Nome" }).fill("Alex Teste");
   await cont(page);
   await step(page, "Homem ou mulher?");
   await cont(page);
-  assert.match(await page.getByRole("alert").innerText(), /Escolhe uma opção/, "a step without an answer does not move on");
+  assert.match(await page.getByRole("alert").innerText(), /Escolha uma opção/, "a step without an answer does not move on");
   await page.getByRole("radio", { name: /Homem/ }).click();
   await cont(page);
-  await step(page, "Quando nasceste?");
+  await step(page, "Quando nasceu?");
   await page.getByLabel("Data de nascimento").fill("1994-05-20");
-  await page.getByText("Tens 32 anos").waitFor();
+  await page.getByText("Tem 32 anos").waitFor();
   await cont(page);
-  await step(page, "Quanto medes?");
+  await step(page, "Quanto mede?");
   await page.getByRole("textbox", { name: /Altura/ }).fill("178");
   await cont(page);
 
   // ---- body ----
-  await step(page, "Quanto pesas hoje?");
+  await step(page, "Quanto pesa hoje?");
   const weight = page.getByRole("textbox", { name: /Peso/ });
   await weight.fill("82,4");
   await weight.blur();
   await page.getByText(/IMC de/).waitFor();
   await cont(page);
-  await step(page, "O que queres para o teu corpo?");
+  await step(page, "O que quer para o seu corpo?");
   await page.getByRole("radio", { name: /^Perder gordura/ }).click();
   await cont(page);
-  await step(page, "Até que peso queres descer?");
+  await step(page, "Até que peso quer descer?");
   await page.getByRole("radio", { name: /Normal/ }).click();
-  await page.getByText(/chegas aos/).waitFor();
+  await page.getByText(/chega aos/).waitFor();
   await cont(page);
-  await step(page, "Como é o teu dia a dia, sem contar com o treino?");
+  await step(page, "Como é o seu dia a dia, sem contar com o treino?");
   await page.getByRole("radio", { name: /Sentado quase todo o dia/ }).click();
   await cont(page);
 
   // ---- food ----
-  await step(page, "Como gostas de comer?");
+  await step(page, "Como gosta de comer?");
   await page.getByRole("radio", { name: /Menos hidratos/ }).click();
   await page.getByRole("button", { name: "4", exact: true }).click();
   await cont(page);
-  await step(page, "As tuas metas diárias");
+  await step(page, "As suas metas diárias");
   await page.getByText("Para comer por dia").waitFor();
   await cont(page, "Faz sentido");
 
   // ---- training ----
-  await step(page, "Onde treinas?");
+  await step(page, "Onde treina?");
   await page.getByRole("radio", { name: /No ginásio/ }).click();
   await cont(page);
-  await step(page, "O que tem o teu ginásio?");
+  await step(page, "O que tem o seu ginásio?");
   await cont(page);
-  await step(page, "Em que dias treinas?");
+  await step(page, "Em que dias treina?");
   const days = page.getByRole("group", { name: "Dias de treino" });
   for (const d of ["Seg", "Qua", "Sex"]) assert.equal(await days.getByRole("button", { name: d }).getAttribute("aria-pressed"), "true", d + " starts selected");
   await page.getByRole("button", { name: "1 hora" }).click();
   await cont(page);
-  await step(page, "Há quanto tempo treinas?");
+  await step(page, "Há quanto tempo treina?");
   await page.getByRole("radio", { name: /Já treino há algum tempo/ }).click();
   await cont(page);
-  await step(page, "O teu plano está pronto");
+  await step(page, "O seu plano está pronto");
   const swaps = page.getByRole("button", { name: /^Trocar / });
   assert.ok(await swaps.count() >= 9, "three days of exercises, each one with a swap button");
   await cont(page, "Fica este");
 
   // ---- money ----
-  await step(page, "Quanto recebes por mês?");
+  await step(page, "Quanto recebe por mês?");
   await page.getByRole("textbox", { name: /Salário líquido/ }).fill("1800");
   await page.getByRole("group", { name: "Dia do salário" }).getByRole("button", { name: "dia 25" }).click();
   const extra = page.getByRole("group", { name: "Meses com subsídio" });
@@ -93,7 +93,7 @@ test("first run: welcome, the whole guided setup, summary, saved data and a read
   await extra.getByRole("button", { name: "dez" }).click();
   await cont(page);
 
-  await step(page, "Para onde vai o teu dinheiro?");
+  await step(page, "Para onde vai o seu dinheiro?");
   const card = page.locator(".deck-card");
   const deckNext = () => card.getByRole("button", { name: "Seguinte" }).click();
   await card.getByRole("heading", { name: "Casa" }).waitFor();
@@ -111,7 +111,7 @@ test("first run: welcome, the whole guided setup, summary, saved data and a read
   await card.getByRole("heading", { name: "Saúde" }).waitFor();
   await card.getByRole("textbox", { name: "Ginásio" }).fill("32");
   await deckNext();
-  await card.getByRole("heading", { name: "Subscrições" }).waitFor();
+  await card.getByRole("heading", { name: "Assinaturas" }).waitFor();
   await card.getByRole("button", { name: /Netflix/ }).click();
   assert.equal(await card.getByRole("button", { name: /Netflix/ }).getAttribute("aria-pressed"), "true");
   await deckNext();
@@ -125,39 +125,39 @@ test("first run: welcome, the whole guided setup, summary, saved data and a read
   await card.getByRole("textbox", { name: "Nome" }).fill("Crédito do sofá");
   await card.getByRole("textbox", { name: "Prestação" }).fill("55");
   await card.getByRole("textbox", { name: "Prestações em falta" }).fill("10");
-  await card.getByRole("textbox", { name: "Já pagas" }).fill("2");
+  await card.getByRole("textbox", { name: "Já paga" }).fill("2");
   await card.getByRole("textbox", { name: "Dia de pagamento" }).fill("10");
   await deckNext();
   await card.getByRole("heading", { name: "Imprevistos" }).waitFor();
   await card.getByRole("textbox", { name: "Imprevistos" }).fill("50");
   await card.getByRole("button", { name: "Ver o resumo" }).click();
 
-  await step(page, "Em que dia pagas cada um?");
+  await step(page, "Em que dia paga cada um?");
   await page.getByRole("textbox", { name: "Dia de pagamento de Renda ou prestação da casa" }).fill("8");
   assert.equal(await page.getByRole("textbox", { name: "Dia de pagamento de Crédito do sofá" }).inputValue(), "10", "the debt keeps the day typed in its card");
   await cont(page);
-  await step(page, "O teu mês");
+  await step(page, "O seu mês");
   await page.getByText("Entra por mês").waitFor();
   await cont(page, "Fica assim");
 
   // ---- routine ----
-  await step(page, "A que horas acordas nos dias úteis?");
+  await step(page, "A que horas acorda nos dias úteis?");
   await page.getByLabel("Hora de acordar", { exact: true }).fill("07:00");
   await page.getByRole("button", { name: "7,5 h" }).click();
-  await page.getByText("deitas-te às").waitFor();
+  await page.getByText("se deita às").waitFor();
   await cont(page);
-  await step(page, "Como é o teu dia de trabalho?");
+  await step(page, "Como é o seu dia de trabalho?");
   await page.getByRole("radio", { name: /Trabalho ou estudo fora/ }).click();
   await cont(page);
   await step(page, "E depois do trabalho?");
   await cont(page);
-  await step(page, "Quando treinas?");
-  await page.getByRole("radio", { name: /Logo a seguir ao trabalho/ }).click();
+  await step(page, "Quando treina?");
+  await page.getByRole("radio", { name: /Logo depois do trabalho/ }).click();
   await cont(page);
-  await step(page, "Tens um projeto pessoal para o fim de semana?");
+  await step(page, "Tem um projeto pessoal para o fim de semana?");
   await page.getByRole("textbox", { name: "Projeto pessoal" }).fill("horta");
   await cont(page);
-  await step(page, "A tua semana");
+  await step(page, "A sua semana");
   assert.ok(await page.locator(".daystrip").count() > 0, "the preview draws the day");
   await cont(page, "Fica assim");
 
@@ -169,7 +169,7 @@ test("first run: welcome, the whole guided setup, summary, saved data and a read
   await page.getByText("Acordar às 07:00, deitar às 23:15").waitFor();
   const goalBoxes = page.getByRole("checkbox");
   assert.ok(await goalBoxes.count() >= 3, "goals for the year are suggested");
-  await page.getByRole("button", { name: "Guardar tudo" }).click();
+  await page.getByRole("button", { name: "Salvar tudo" }).click();
   await page.getByRole("heading", { name: "Tudo pronto" }).waitFor();
 
   const db = await waitForDb(page, db => db["config/main"] && db["config/routine"] && docs(db, "goals").length >= 3 && db, { what: "config, routine and goals" });
@@ -219,16 +219,16 @@ test("first run: welcome, the whole guided setup, summary, saved data and a read
   await page.getByRole("button", { name: "Ir para o Hoje" }).click();
   await page.getByRole("heading", { name: "16 novembro" }).waitFor();
   await page.getByText("Segunda, Alex Teste").waitFor();
-  for (const ring of ["Treino: Por fazer", "Comida", "Dinheiro", "Sono: Por registar"]) {
+  for (const ring of ["Treino: Pendente", "Comida", "Dinheiro", "Sono: Por registrar"]) {
     assert.equal(await page.getByRole("img", { name: new RegExp("^" + ring) }).count(), 1, "ring " + ring);
   }
   assert.ok(await page.locator(".nowcard .daystrip .ds-blk").count() >= 5, "the day strip has the routine blocks");
   await page.getByText("Agora").waitFor();
   await page.getByRole("heading", { name: "Para fazer" }).waitFor();
-  await page.getByRole("button", { name: "Hoje não: Como dormiste?" }).waitFor();
+  await page.getByRole("button", { name: "Hoje não: Como dormiu?" }).waitFor();
   await page.getByRole("button", { name: "Hoje não: Em atraso: Renda ou prestação da casa" }).waitFor();
   await page.getByRole("button", { name: "Começar treino" }).waitFor();
-  assert.equal(await page.getByRole("heading", { name: "Configura a Avida à tua medida" }).count(), 0, "no setup invitation after the setup");
+  assert.equal(await page.getByRole("heading", { name: "Configure a Avida à sua medida" }).count(), 0, "no setup invitation after the setup");
   assert.deepEqual(takeErrors(page), []);
   await page.context().close();
 });
@@ -237,13 +237,13 @@ test("redo one section: Finanças starts pre-filled and keeps the budget names",
   const seed = legacyBudgetSeed();
   const before = seed["config/main"];
   const page = await openApp(app, { seed, hash: "configurar/dinheiro" });
-  await step(page, "Quanto recebes por mês?");
+  await step(page, "Quanto recebe por mês?");
   assert.equal(await page.getByRole("textbox", { name: /Salário líquido/ }).inputValue(), "1650");
   assert.equal(await page.getByRole("group", { name: "Dia do salário" }).getByRole("button", { name: "dia 22" }).getAttribute("aria-pressed"), "true");
   assert.equal(await page.getByRole("group", { name: "Meses com subsídio" }).getByRole("button", { name: "jun" }).getAttribute("aria-pressed"), "true");
   await cont(page);
 
-  await step(page, "Para onde vai o teu dinheiro?");
+  await step(page, "Para onde vai o seu dinheiro?");
   const card = page.locator(".deck-card");
   await card.getByRole("heading", { name: "Casa" }).waitFor();
   // The shared home line: the household total, split by two.
@@ -253,20 +253,20 @@ test("redo one section: Finanças starts pre-filled and keeps the budget names",
   await card.getByRole("heading", { name: "Transporte" }).waitFor();
   assert.equal(await card.getByRole("textbox", { name: "Combustível", exact: true }).inputValue(), "120");
   // Walk the remaining cards without touching them.
-  for (const area of ["Alimentação", "Saúde", "Subscrições", "Lazer", "Pessoal", "Dívidas e prestações", "Imprevistos"]) {
+  for (const area of ["Alimentação", "Saúde", "Assinaturas", "Lazer", "Pessoal", "Dívidas e prestações", "Imprevistos"]) {
     await card.getByRole("button", { name: "Seguinte" }).click();
     await card.getByRole("heading", { name: area }).waitFor();
   }
   await card.getByRole("heading", { name: "Imprevistos" }).waitFor();
   await card.getByRole("button", { name: "Ver o resumo" }).click();
-  await step(page, "Em que dia pagas cada um?");
+  await step(page, "Em que dia paga cada um?");
   assert.equal(await page.getByRole("textbox", { name: "Dia de pagamento de Seguro do carro" }).inputValue(), "3");
   await cont(page);
-  await step(page, "O teu mês");
+  await step(page, "O seu mês");
   assert.equal(await page.getByRole("textbox", { name: /Poupança por mês/ }).inputValue(), "200");
   await cont(page, "Fica assim");
   await step(page, "Está tudo certo?");
-  await page.getByRole("button", { name: "Guardar tudo" }).click();
+  await page.getByRole("button", { name: "Salvar tudo" }).click();
   await page.getByRole("heading", { name: "Tudo pronto" }).waitFor();
 
   const db = await waitForDb(page, db => db["config/main"].setupAt !== before.setupAt && db, { what: "the new config" });

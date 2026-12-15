@@ -35,7 +35,7 @@ export function AiProposal({ result, date = todayKey(), onDone }) {
   const evs = (result.events || []).filter(x => x && x.title && /^\d{4}-\d{2}-\d{2}$/.test(x.date) && fixTime(x.start));
   const acts = (result.activities || []).filter(x => x && /^\d{4}-\d{2}-\d{2}$/.test(x.date) && fixTime(x.start));
   const mins = (a, b) => { const s = toMin(fixTime(a)), e = fixTime(b) ? toMin(fixTime(b)) : null; return e && e > s ? e - s : 60 };
-  if (!food.length && !exp.length && !evs.length && !acts.length) return <p className="muted small">A IA não encontrou comida, gastos nem compromissos nisto. Escreve de outra forma ou regista à mão.</p>;
+  if (!food.length && !exp.length && !evs.length && !acts.length) return <p className="muted small">A IA não encontrou comida, gastos nem compromissos nisto. Escreva de outra forma ou registre à mão.</p>;
   if (resolve) return <ClashResolver open clash={resolve.clash} day={resolve.day} onClose={() => { setResolve(null); onDone && onDone() }} />;
   async function save() {
     setBusy(true);
@@ -69,7 +69,7 @@ export function AiProposal({ result, date = todayKey(), onDone }) {
       }
     }
     setBusy(false);
-    toast(n === 1 ? "1 registo guardado." : n + " registos guardados.");
+    toast(n === 1 ? "1 registro salvo." : n + " registros salvos.");
     for (const ev of created) {
       const { clashes } = gymClashes(d, ev.day, ev.id, [ev]);
       if (clashes[0]) { setResolve({ clash: clashes[0], day: ev.day }); return }
@@ -105,8 +105,8 @@ export function AiProposal({ result, date = todayKey(), onDone }) {
           ))}
         </ul>
       )}
-      <p className="muted small">São estimativas da IA. Confirma antes de guardar.</p>
-      <button type="button" className="btn primary block" disabled={busy} onClick={save}>{busy ? "A guardar…" : "Guardar"}</button>
+      <p className="muted small">São estimativas da IA. Confirme antes de salvar.</p>
+      <button type="button" className="btn primary block" disabled={busy} onClick={save}>{busy ? "Salvando…" : "Salvar"}</button>
     </div>
   );
 }
@@ -124,14 +124,14 @@ export function AiFromText({ text, onDone }) {
   if (state.result) return <AiProposal result={state.result} onDone={onDone} />;
   return (
     <div className="ai-ask-row">
-      <button type="button" className="btn soft small" disabled={state.busy || text.trim().length < 4} onClick={go}><Ico name="sparkles" size={16} /> {state.busy ? "A perguntar…" : "Perceber com a IA"}</button>
+      <button type="button" className="btn soft small" disabled={state.busy || text.trim().length < 4} onClick={go}><Ico name="sparkles" size={16} /> {state.busy ? "Perguntando…" : "Perceber com a IA"}</button>
       {state.err && <span className="muted small">{state.err}</span>}
     </div>
   );
 }
 
 /** A photo of a plate or a receipt -> proposal. */
-export function AiPhotoButton({ date, onDone, label = "Foto do prato ou do talão" }) {
+export function AiPhotoButton({ date, onDone, label = "Foto do prato ou do recibo" }) {
   const d = useData();
   const input = useRef(null);
   const [state, setState] = useState({ busy: false, result: null, err: "" });
@@ -149,7 +149,7 @@ export function AiPhotoButton({ date, onDone, label = "Foto do prato ou do talã
       <input ref={input} type="file" accept="image/*" capture="environment" hidden onChange={pick} />
       {!state.result && <button type="button" className="btn soft block" disabled={state.busy} onClick={() => input.current.click()}><Ico name="sparkles" size={18} /> {state.busy ? "A ver a foto…" : label}</button>}
       {state.err && <p className="muted small">{state.err}</p>}
-      {state.result && (state.result.kind === "other" ? <p className="muted small">A IA não reconheceu um prato nem um talão nesta foto.</p> : <AiProposal result={state.result} date={date} onDone={onDone} />)}
+      {state.result && (state.result.kind === "other" ? <p className="muted small">A IA não reconheceu um prato nem um recibo nesta foto.</p> : <AiProposal result={state.result} date={date} onDone={onDone} />)}
     </div>
   );
 }
@@ -170,7 +170,7 @@ export function AskInline({ text }) {
   if (state.answer) return <div className="ai-answer"><b>{text.trim()}</b><p>{state.answer}</p></div>;
   return (
     <div className="ai-ask-row">
-      <button type="button" className="btn primary small" disabled={state.busy} onClick={go}><Ico name="sparkles" size={16} /> {state.busy ? "A pensar…" : "Perguntar à IA"}</button>
+      <button type="button" className="btn primary small" disabled={state.busy} onClick={go}><Ico name="sparkles" size={16} /> {state.busy ? "Pensando…" : "Perguntar à IA"}</button>
       {state.err && <span className="muted small">{state.err}</span>}
     </div>
   );
@@ -185,7 +185,7 @@ export function AskCard() {
   const [log, setLog] = useState([]);
   const [busy, setBusy] = useState(false);
   const ctx = useMemo(() => aiContext(d), [d.tx, d.sleep, d.weights, d.workouts, d.foodLog, d.config]);
-  if (!aiConfigured()) return <Card title="Perguntar"><Empty>Liga a IA em Ajustes para perguntares sobre os teus números (gastos, sono, treino, comida).</Empty></Card>;
+  if (!aiConfigured()) return <Card title="Perguntar"><Empty>Ligue a IA em Ajustes para perguntar sobre os seus números (gastos, sono, treino, comida).</Empty></Card>;
   async function ask(text) {
     const t = (text || q).trim();
     if (!t || busy) return;
@@ -195,7 +195,7 @@ export function AskCard() {
     setBusy(false);
   }
   return (
-    <Card title="Perguntar sobre os teus números">
+    <Card title="Perguntar sobre os seus números">
       <form className="inline-form" onSubmit={e => { e.preventDefault(); ask() }}>
         <input type="text" className="input" value={q} onChange={e => setQ(e.target.value)} placeholder="Quanto gastei em cafés este mês?" aria-label="Pergunta" />
         <button className="btn primary" type="submit" disabled={busy}><Ico name="send" size={18} /> {busy ? "…" : "Perguntar"}</button>
@@ -204,7 +204,7 @@ export function AskCard() {
       {log.map((x, i) => (
         <div key={i} className={"ai-answer" + (x.err ? " err" : "")}><b>{x.q}</b><p>{x.a}</p></div>
       ))}
-      <p className="muted small">A resposta vem da IA a partir dos teus dados dos últimos meses. Os números da app continuam a ser os que contam.</p>
+      <p className="muted small">A resposta vem da IA a partir dos seus dados dos últimos meses. Os números do app continuam sendo os que contam.</p>
     </Card>
   );
 }

@@ -10,8 +10,8 @@ export const SESSION_KINDS = {
 // Common languages, with the code used for the voice that reads the cards aloud.
 export const KNOWN_LANGUAGES = [
   ["en", "Inglês", "en-GB"], ["es", "Espanhol", "es-ES"], ["fr", "Francês", "fr-FR"], ["de", "Alemão", "de-DE"],
-  ["it", "Italiano", "it-IT"], ["nl", "Neerlandês", "nl-NL"], ["ja", "Japonês", "ja-JP"], ["zh", "Chinês", "zh-CN"],
-  ["ko", "Coreano", "ko-KR"], ["ru", "Russo", "ru-RU"], ["ar", "Árabe", "ar-SA"], ["pl", "Polaco", "pl-PL"]
+  ["it", "Italiano", "it-IT"], ["nl", "Holandês", "nl-NL"], ["ja", "Japonês", "ja-JP"], ["zh", "Chinês", "zh-CN"],
+  ["ko", "Coreano", "ko-KR"], ["ru", "Russo", "ru-RU"], ["ar", "Árabe", "ar-SA"], ["pl", "Polonês", "pl-PL"]
 ];
 export const voiceFor = code => (KNOWN_LANGUAGES.find(l => l[0] === code) || [])[2] || code || "en-GB";
 export const DEFAULT_LANGUAGE = { id: "en", name: "Inglês", code: "en", level: "B1", goal: "B2", goalDate: "", minutesPerDay: 20 };

@@ -53,16 +53,16 @@ export function Consistency() {
   return (
     <>
       <PageHead title="Consistência"><MonthNav value={month} onChange={setMonth} /></PageHead>
-      <Card title="Resumo do mês" aside="calculado a partir dos teus registos">
+      <Card title="Resumo do mês" aside="calculado a partir dos seus registros">
         <div className="bars">
           <Bar label="Treinos nos dias de ginásio" right={gDone + "/" + gDue + (gDue ? ", " + pct(gDone, gDue) + "%" : "")} value={gDone} max={gDue} tone={toneOf(gDone, gDue)} />
           <Bar label="Noites com 7 h ou mais" right={sGood + "/" + sLog} value={sGood} max={sLog} tone={toneOf(sGood, sLog)} />
           <Bar label="Dias sem gastos" sub="(fora os fixos)" right={nsDone + "/" + nsDays} value={nsDone} max={nsDays} tone={toneOf(nsDone, nsDays)} />
           {hasLang && <Bar label="Dias com estudo de idiomas" right={lDone + "/" + lDays} value={lDone} max={lDays} tone={toneOf(lDone, lDays)} />}
-          {target && <Bar label="Dias dentro da meta de calorias" sub={"(dos " + fDays + " registados)"} right={fGood + "/" + fDays} value={fGood} max={fDays} tone={toneOf(fGood, fDays)} />}
+          {target && <Bar label="Dias dentro da meta de calorias" sub={"(dos " + fDays + " registrados)"} right={fGood + "/" + fDays} value={fGood} max={fDays} tone={toneOf(fGood, fDays)} />}
         </div>
       </Card>
-      <p className="muted small mobile-only" style={{ margin: "0 0 6px" }}>Desliza a tabela para o lado para ver todas as colunas.</p>
+      <p className="muted small mobile-only" style={{ margin: "0 0 6px" }}>Deslize a tabela para o lado para ver todas as colunas.</p>
       <div className="gridwrap" tabIndex={0} role="region" aria-label="Tabela (desliza para ver tudo)">
         <table className="hg">
           <thead><tr><th style={{ textAlign: "left", paddingLeft: 10 }}>Dia</th><th>Treino</th><th>Sono</th><th>Calorias</th><th>Gastos</th>{hasLang && <th>Idiomas</th>}</tr></thead>
@@ -89,7 +89,7 @@ export function Consistency() {
           </tbody>
         </table>
       </div>
-      <p className="muted small">Nada aqui se marca à mão: tudo vem dos teus registos de treino, sono, alimentação, gastos e idiomas.</p>
+      <p className="muted small">Nada aqui se marca à mão: tudo vem dos seus registros de treino, sono, alimentação, gastos e idiomas.</p>
     </>
   );
 }

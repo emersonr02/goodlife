@@ -19,7 +19,7 @@ const OLD = {
     { cat: "Alimentação", amount: 200 },
     { cat: "Combustível e transporte", amount: 80 },
     { cat: "Saúde e ginásio", amount: 30 },
-    { cat: "Subscrições", amount: 30, fixed: true },
+    { cat: "Assinaturas", amount: 30, fixed: true },
     { cat: "Lazer (jogos, filmes, livros, saídas)", amount: 50 },
     { cat: "Pessoal e roupa", amount: 25 },
     { cat: "Explicações", amount: 40 },

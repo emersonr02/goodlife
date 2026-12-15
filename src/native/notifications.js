@@ -13,7 +13,7 @@ import { iucEstimate, iucSchedule } from "../lib/iuc.js";
 import { deadlineWarnings } from "../lib/deadlines.js";
 
 export const NOTIFICATION_KINDS = [
-  ["expenses", "Às 21h: lembrar de registar os gastos do dia"],
+  ["expenses", "Às 21h: lembrar de registrar os gastos do dia"],
   ["review", "Domingo às 20h: revisão da semana"],
   ["monthStart", "Dia 1 de cada mês: salário e gastos fixos"],
   ["payments", "No dia de cada pagamento fixo, às 9h"],
@@ -21,7 +21,7 @@ export const NOTIFICATION_KINDS = [
   ["brief", "Resumo do dia ao acordar (treino, compromissos, pagamentos)"],
   ["closeDay", "Fechar o dia, à noite (confirmar treino, gastos e comida)"],
   ["events", "Compromissos marcados na Avida, 15 min antes"],
-  ["meals", "Às 14h e às 20h30 se ainda não registaste a refeição"],
+  ["meals", "Às 14h e às 20h30 se ainda não registrou a refeição"],
   ["bedtime", "Meia hora antes da hora de deitar"],
   ["workout", "Nos dias de treino, 15 minutos antes do ginásio"],
   ["weighIn", "À segunda de manhã: pesagem da semana"],
@@ -64,29 +64,29 @@ export function buildNotifications(config, tasks, now = new Date(), routine = nu
       add(3000 + i, w.title, w.body, { at }, "prazos");
     });
   }
-  if (prefs.expenses) add(1, "Gastos de hoje", "Registaste o que gastaste hoje? Responde aqui mesmo.", { on: { hour: 21, minute: 0 } }, "financas", { type: "SPEND" });
-  if (prefs.review) add(2, "Revisão da semana", "Vê como correu a semana e escolhe o foco da próxima.", { on: { weekday: SUNDAY, hour: 20, minute: 0 } }, "semana");
-  if (prefs.monthStart) add(3, "Novo mês", "Regista o salário e lança os gastos fixos.", { on: { day: 1, hour: 9, minute: 30 } }, "hoje");
+  if (prefs.expenses) add(1, "Gastos de hoje", "Registrou o que gastou hoje? Responda aqui mesmo.", { on: { hour: 21, minute: 0 } }, "financas", { type: "SPEND" });
+  if (prefs.review) add(2, "Revisão da semana", "Veja como correu a semana e escolha o foco da próxima.", { on: { weekday: SUNDAY, hour: 20, minute: 0 } }, "semana");
+  if (prefs.monthStart) add(3, "Novo mês", "Registre o salário e lança os gastos fixos.", { on: { day: 1, hour: 9, minute: 30 } }, "hoje");
   if (prefs.meals) {
-    add(4, "Almoço", "Regista o que almoçaste.", { on: { hour: 14, minute: 0 } }, "nutricao");
-    add(5, "Jantar", "Regista o que jantaste.", { on: { hour: 20, minute: 30 } }, "nutricao");
+    add(4, "Almoço", "Registre o que almoçou.", { on: { hour: 14, minute: 0 } }, "nutricao");
+    add(5, "Jantar", "Registre o que jantou.", { on: { hour: 20, minute: 30 } }, "nutricao");
   }
   if (prefs.bedtime && anchors.bed) {
-    add(6, "Hora de abrandar", "Deitas-te às " + anchors.bed + ". Pousa o telemóvel e prepara o dia de amanhã.", { on: at(toMin(anchors.bed) - 30) }, "hoje");
+    add(6, "Hora de abrandar", "Se deita às " + anchors.bed + ". Pouse o celular e prepare o dia de amanhã.", { on: at(toMin(anchors.bed) - 30) }, "hoje");
   }
   if (prefs.weighIn && anchors.wake) {
-    add(7, "Pesagem da semana", "Em jejum, antes do pequeno-almoço. Escreve o peso aqui mesmo.", { on: { weekday: 2, ...at(toMin(anchors.wake) + 10) } }, "hoje", { type: "WEIGH" });
+    add(7, "Pesagem da semana", "Em jejum, antes do café da manhã. Escreva o peso aqui mesmo.", { on: { weekday: 2, ...at(toMin(anchors.wake) + 10) } }, "hoje", { type: "WEIGH" });
   }
   if (prefs.workout && (config && config.workoutPlan || []).length) {
     const time = anchors.gym ? toMin(anchors.gym) - 15 : 17 * 60 + 45;
     ((config && config.gymDays) || [1, 2, 3, 4, 5]).forEach(wd => {
-      add(10 + wd, "Treino de hoje", "Abre o modo treino: as cargas já estão preparadas.", { on: { weekday: wd + 1, ...at(time) } }, "treinar");
+      add(10 + wd, "Treino de hoje", "Abra o modo treino: as cargas já estão preparadas.", { on: { weekday: wd + 1, ...at(time) } }, "treinar");
     });
   }
   if (prefs.payments) {
     ((config && config.budget) || []).filter(b => b.fixed && b.payDay && !b.auto).forEach((b, i) => {
       const pd = Number(b.payDay);
-      const body = money(budgetAmount(b)) + ". Depois de pagar, toca em Paguei no Hoje.";
+      const body = money(budgetAmount(b)) + ". Depois de pagar, toque em Paguei no Hoje.";
       const pay = { type: "PAY", data: { bill: b.cat } };
       if (pd <= 28) { add(100 + i, "Pagamento hoje: " + b.cat, body, { on: { day: pd, hour: 9, minute: 0 } }, "hoje", pay); return }
       // Days 29 to 31 do not exist every month: the next three dates, on the last day when shorter.
@@ -122,7 +122,7 @@ export function buildNotifications(config, tasks, now = new Date(), routine = nu
       const day = e.start.slice(0, 10);
       const ahead = parseDay(shiftDay(day, -2)); ahead.setHours(19, 0, 0, 0);
       const onDay = parseDay(day); onDay.setHours(8, 0, 0, 0);
-      if (ahead > now) add(4000 + i * 2, e.title, "Daqui a dois dias. Vê o que falta em Estudos.", { at: ahead }, "estudos");
+      if (ahead > now) add(4000 + i * 2, e.title, "Daqui a dois dias. Veja o que falta em Estudos.", { at: ahead }, "estudos");
       if (onDay > now) add(4001 + i * 2, e.title, e.allDay ? "É hoje." : "Hoje às " + e.start.slice(11, 16) + (e.location ? ", " + e.location : "") + ".", { at: onDay }, "estudos");
     });
   }
@@ -160,8 +160,8 @@ let last = "";
 /** Buttons shown on notifications; the answers are handled in src/native/notifActions.js. */
 export const ACTION_TYPES = [
   { id: "PAY", actions: [{ id: "paid", title: "Paguei" }] },
-  { id: "SPEND", actions: [{ id: "nospend", title: "Não gastei nada" }, { id: "spend", title: "Gastei…", input: true, inputButtonTitle: "Guardar", inputPlaceholder: "12,50 almoço" }] },
-  { id: "WEIGH", actions: [{ id: "weigh", title: "Registar peso", input: true, inputButtonTitle: "Guardar", inputPlaceholder: "78,4" }] },
+  { id: "SPEND", actions: [{ id: "nospend", title: "Não gastei nada" }, { id: "spend", title: "Gastei…", input: true, inputButtonTitle: "Salvar", inputPlaceholder: "12,50 almoço" }] },
+  { id: "WEIGH", actions: [{ id: "weigh", title: "Registrar peso", input: true, inputButtonTitle: "Salvar", inputPlaceholder: "78,4" }] },
   { id: "TASK", actions: [{ id: "taskdone", title: "Feita" }] }
 ];
 
@@ -196,6 +196,6 @@ export async function scheduleRestEnd(until, next = "") {
     const { LocalNotifications } = await import("@capacitor/local-notifications");
     await LocalNotifications.cancel({ notifications: [{ id: REST_ID }] });
     if (!until || until - Date.now() < 3000) return;
-    await LocalNotifications.schedule({ notifications: [{ id: REST_ID, title: "Descanso terminado", body: next ? "A seguir: " + next : "Próxima série.", schedule: { at: new Date(until), allowWhileIdle: true }, extra: { hash: "treinar" }, smallIcon: "ic_stat_goodlife" }] });
+    await LocalNotifications.schedule({ notifications: [{ id: REST_ID, title: "Descanso terminado", body: next ? "Depois: " + next : "Próxima série.", schedule: { at: new Date(until), allowWhileIdle: true }, extra: { hash: "treinar" }, smallIcon: "ic_stat_goodlife" }] });
   } catch (_) { /* no permission: the on-screen timer still works */ }
 }

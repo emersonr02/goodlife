@@ -179,9 +179,9 @@ export function generateProgram(opts) {
   const keys = Array.from({ length: days }, (_, i) => base[i % base.length]);
   const plan = keys.map(k => buildDay(k, ctx, used));
   const notes = [];
-  if (ctx.goal === "fatloss") notes.push("Junta 10 a 20 minutos de cardio leve no fim de 2 ou 3 treinos, e procura fazer 8 a 10 mil passos por dia.");
-  if (level === "beginner") notes.push("Nas primeiras 2 semanas usa cargas leves e foca-te na técnica; a app sugere quando subir.");
-  if (ctx.limitations.size) notes.push("Deixei de fora exercícios que costumam incomodar as zonas que indicaste. Se algo doer, troca-o.");
+  if (ctx.goal === "fatloss") notes.push("Adicione 10 a 20 minutos de cardio leve no fim de 2 ou 3 treinos, e procure fazer 8 a 10 mil passos por dia.");
+  if (level === "beginner") notes.push("Nas primeiras 2 semanas usa cargas leves e foque na técnica; o app sugere quando subir.");
+  if (ctx.limitations.size) notes.push("Deixei de fora exercícios que costumam incomodar as zonas que indicou. Se algo doer, troque.");
   return { split, splitName: SPLITS[split], days: plan, notes };
 }
 

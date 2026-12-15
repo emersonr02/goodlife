@@ -15,9 +15,9 @@
         android:orientation="vertical">
 
         <TextView android:id="@+id/w_title" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:textColor="#D9C7E2" android:textSize="12sp" android:text="Podes gastar hoje" />
+            android:textColor="#D9C7E2" android:textSize="12sp" android:text="Disponível hoje" />
         <TextView android:id="@+id/w_value" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:textColor="#FFFFFF" android:textSize="24sp" android:textStyle="bold" android:text="Abre a Avida" />
+            android:textColor="#FFFFFF" android:textSize="24sp" android:textStyle="bold" android:text="Abra a Avida" />
         <TextView android:id="@+id/w_sub" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:textColor="#D9C7E2" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />
         <TextView android:id="@+id/w_next" android:layout_width="wrap_content" android:layout_height="wrap_content"

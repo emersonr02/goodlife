@@ -25,18 +25,18 @@ export function TestModeBar({ account }) {
     try {
       const data = await exportAll(d.db);
       await downloadJson("goodlife-backup-" + new Date().toISOString().slice(0, 10) + ".json", data);
-      markExported(); toast("Cópia guardada (" + Object.keys(data.docs).length + " registos).");
+      markExported(); toast("Cópia salva (" + Object.keys(data.docs).length + " registros).");
     } catch { toast("Não foi possível criar a cópia.") }
     setBusy(false);
   }
   return (
     <div className={"testbar" + (stale ? " stale" : "")} role="note">
       <p><strong>Os dados estão só neste aparelho.</strong> {stale
-        ? (age === null ? "Ainda não fizeste nenhuma cópia: desinstalar a app ou limpar os dados apaga tudo." : "A última cópia tem " + age + " dias.")
-        : "Desinstalar a app ou limpar os dados apaga-os."}</p>
+        ? (age === null ? "Ainda não fez nenhuma cópia: desinstalar o app ou limpar os dados apaga tudo." : "A última cópia tem " + age + " dias.")
+        : "Desinstalar o app ou limpar os dados apague-os."}</p>
       <div className="testbar-actions">
-        <button className="btn small primary" onClick={account.leave}>Guardar numa conta</button>
-        <button className="btn small" onClick={backup} disabled={busy}>{busy ? "A preparar…" : "Fazer cópia"}</button>
+        <button className="btn small primary" onClick={account.leave}>Salvar numa conta</button>
+        <button className="btn small" onClick={backup} disabled={busy}>{busy ? "Preparando…" : "Fazer cópia"}</button>
       </div>
     </div>
   );

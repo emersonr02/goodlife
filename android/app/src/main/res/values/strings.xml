@@ -4,6 +4,6 @@
     <string name="title_activity_main">Avida</string>
     <string name="package_name">app.goodlife.emerson</string>
     <string name="custom_url_scheme">app.goodlife.emerson</string>
-    <string name="widget_description">Quanto podes gastar hoje e o próximo treino</string>
-    <string name="guard_service_description">A Avida vê que app está no ecrã para contar o tempo de tela, aplicar os teus limites (incluindo Reels e Shorts) e o modo foco. Não lê mensagens nem guarda o conteúdo dos ecrãs.</string>
+    <string name="widget_description">Disponível hoje e o próximo treino</string>
+    <string name="guard_service_description">A Avida vê qual app está na tela para contar o tempo de uso, aplicar os limites (incluindo Reels e Shorts) e o modo foco. Não lê mensagens nem salva o conteúdo da tela.</string>
 </resources>

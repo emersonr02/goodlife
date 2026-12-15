@@ -30,8 +30,8 @@ function DevicePicker({ open, onClose, onSaved }) {
   const chosen = id => (ids ? ids.includes(id) : (cals || []).find(c => c.id === id)?.visible);
   const toggle = id => { const base = ids || (cals || []).filter(c => c.visible).map(c => c.id); setIds(base.includes(id) ? base.filter(x => x !== id) : [...base, id]) };
   return (
-    <Sheet open={open} onClose={onClose} title="Calendários do telemóvel">
-      {cals === null ? <p className="muted">A ler os calendários…</p> : cals.length === 0 ? <p className="muted">Não há calendários neste telemóvel.</p> : (
+    <Sheet open={open} onClose={onClose} title="Calendários do celular">
+      {cals === null ? <p className="muted">A ler os calendários…</p> : cals.length === 0 ? <p className="muted">Não há calendários neste celular.</p> : (
         <div className="cal-pick">
           {cals.map(c => (
             <label key={c.id} className="cal-opt">
@@ -42,7 +42,7 @@ function DevicePicker({ open, onClose, onSaved }) {
           ))}
         </div>
       )}
-      <button type="button" className="btn primary lg" style={{ marginTop: 14 }} onClick={() => { setDevicePrefs({ ids }); onSaved() }}>Guardar</button>
+      <button type="button" className="btn primary lg" style={{ marginTop: 14 }} onClick={() => { setDevicePrefs({ ids }); onSaved() }}>Salvar</button>
     </Sheet>
   );
 }
@@ -53,18 +53,18 @@ function FeedRow() {
   const toast = useToast();
   const token = d.config && d.config.feedToken;
   const can = !!(d.db && d.db.feed);
-  const status = !can ? "Disponível quando usas a Avida com conta (não no modo de teste)" : !feedConfigured() ? "Precisa de uma configuração única (vê o guia em Ajustes)" : token ? "Ativo: o calendário atualiza-o sozinho, de poucas em poucas horas" : "Para o Google Calendar, Outlook ou iPhone verem a Avida sempre atualizada";
+  const status = !can ? "Disponível quando usa a Avida com conta (não no modo de teste)" : !feedConfigured() ? "Precisa de uma configuração única (vê o guia em Ajustes)" : token ? "Ativo: o calendário atualize sozinho, de poucas em poucas horas" : "Para o Google Calendar, Outlook ou iPhone verem a Avida sempre atualizada";
   async function on() {
     const t = newToken();
     if (!(await d.patch("config/main", { feedToken: t }))) return;
     const ok = await publishFeed({ ...d, config: { ...d.config, feedToken: t } });
-    toast(ok ? "Link criado. Copia-o para o teu calendário." : "Não foi possível criar o link. Tenta de novo.");
+    toast(ok ? "Link criado. Copie para o seu calendário." : "Não foi possível criar o link. Tente de novo.");
   }
   async function copy() { try { await navigator.clipboard.writeText(feedUrl(token)); toast("Link copiado.") } catch (_) { toast(feedUrl(token)) } }
   return (
     <div className="cal-row">
       <span className="cal-ico"><Ico name="connect" size={22} /></span>
-      <span className="cal-name"><b>Link de subscrição</b><span>{status}</span>{token && feedConfigured() && <span className="feed-url">{feedUrl(token)}</span>}</span>
+      <span className="cal-name"><b>Link de assinatura</b><span>{status}</span>{token && feedConfigured() && <span className="feed-url">{feedUrl(token)}</span>}</span>
       <span className="cal-actions">
         {can && feedConfigured() && !token && <button type="button" className="btn small" onClick={on}>Criar link</button>}
         {token && feedConfigured() && <><button type="button" className="btn small" onClick={copy}>Copiar</button><a className="btn ghost small" href={webcalUrl(token)}>Abrir no calendário</a><button type="button" className="btn ghost small" onClick={async () => { if (await stopFeed(d)) toast("Link desligado. Quem o tinha deixa de ver atualizações.") }}>Desligar</button></>}
@@ -86,43 +86,43 @@ export function CalendarLinks({ onBusy }) {
     onBusy("");
   }
 
-  const device = () => run("A ler o calendário do telemóvel…", async () => {
+  const device = () => run("A ler o calendário do celular…", async () => {
     if (!prefs.on) {
-      if (!(await askCalendarAccess())) { toast("Sem permissão para ler o calendário. Podes dar a permissão nas definições do Android."); return }
+      if (!(await askCalendarAccess())) { toast("Sem permissão para ler o calendário. Pode dar a permissão nas configurações do Android."); return }
       setDevicePrefs({ on: true });
     }
     const p = await syncDevice(d);
     setPrefs(devicePrefs());
-    toast(result("Telemóvel", p));
+    toast(result("Celular", p));
   });
-  const deviceOff = () => run("A desligar…", async () => {
+  const deviceOff = () => run("Desligando…", async () => {
     await syncSource(d, DEVICE, []);
     setDevicePrefs({ on: false, last: "" });
     setPrefs(devicePrefs());
-    toast("Calendário do telemóvel desligado.");
+    toast("Calendário do celular desligado.");
   });
   const publish = () => run("A pôr o plano no calendário…", async () => {
     const r = await publishPlan(d);
     setDevicePrefs({ publish: true });
     setPrefs(devicePrefs());
-    toast((r.calendar.created ? "Criei o calendário Avida no telemóvel. " : "") + r.created + " eventos novos, " + r.removed + " removidos.");
+    toast((r.calendar.created ? "Criei o calendário Avida no celular. " : "") + r.created + " eventos novos, " + r.removed + " removidos.");
   });
   const google = () => run("A ler o Google Calendar…", async () => toast(result("Google", await syncGoogle(d, true))));
   const outlook = () => run("A ler o Outlook…", async () => toast(result("Outlook", await syncOutlook(d, true))));
-  const off = (src, extra) => run("A desligar…", async () => { await syncSource(d, src, []); extra && extra(); toast(src.name + " desligado.") });
+  const off = (src, extra) => run("Desligando…", async () => { await syncSource(d, src, []); extra && extra(); toast(src.name + " desligado.") });
 
   const native = deviceCalendarSupported();
   return (
     <div className="cal-links">
       {native && (
-        <Row icon="phone" name="Calendário do telemóvel" status={prefs.on ? "Ligado, atualizado " + when(prefs.last) : "Google, Outlook e Samsung, tudo o que já vês no telemóvel"}>
+        <Row icon="phone" name="Calendário do celular" status={prefs.on ? "Ligado, atualizado " + when(prefs.last) : "Google, Outlook e Samsung, tudo o que já vê no celular"}>
           <button type="button" className="btn small" onClick={device}>{prefs.on ? "Atualizar" : "Ligar"}</button>
           {prefs.on && <button type="button" className="btn ghost small" onClick={() => setPicking(true)}>Escolher</button>}
           {prefs.on && <button type="button" className="btn ghost small" onClick={deviceOff}>Desligar</button>}
         </Row>
       )}
       {!native && (
-        <Row icon="google" name="Google Calendar" status={has("google") ? "Ligado. Atualiza quando abrires a agenda no computador." : googleAccount() ? "Lê os calendários da tua conta Google" : "Disponível quando entras com a conta Google"}>
+        <Row icon="google" name="Google Calendar" status={has("google") ? "Ligado. Atualize quando abrir a agenda no computador." : googleAccount() ? "Lê os calendários da sua conta Google" : "Disponível quando entra com a conta Google"}>
           <button type="button" className="btn small" onClick={google} disabled={!googleAccount()}>{has("google") ? "Atualizar" : "Ligar"}</button>
           {has("google") && <button type="button" className="btn ghost small" onClick={() => off(GOOGLE)}>Desligar</button>}
         </Row>
@@ -134,13 +134,13 @@ export function CalendarLinks({ onBusy }) {
         </Row>
       )}
       {native && (
-        <Row icon="addEvent" name="Pôr a Avida no calendário" status={prefs.publish ? "Treinos, pagamentos e compromissos dos próximos 14 dias, atualizados sozinhos" : "Os treinos e os pagamentos aparecem no teu calendário, num calendário Avida"}>
+        <Row icon="addEvent" name="Pôr a Avida no calendário" status={prefs.publish ? "Treinos, pagamentos e compromissos dos próximos 14 dias, atualizados sozinhos" : "Os treinos e os pagamentos aparecem no seu calendário, num calendário Avida"}>
           <button type="button" className="btn small" onClick={publish}>{prefs.publish ? "Atualizar" : "Ativar"}</button>
-          {prefs.publish && <button type="button" className="btn ghost small" onClick={() => { setDevicePrefs({ publish: false }); setPrefs(devicePrefs()); toast("Deixa de atualizar. Os eventos já criados ficam no calendário Avida.") }}>Parar</button>}
+          {prefs.publish && <button type="button" className="btn ghost small" onClick={() => { setDevicePrefs({ publish: false }); setPrefs(devicePrefs()); toast("Sincronização desligada. Os eventos já criados ficam no calendário Avida.") }}>Parar</button>}
         </Row>
       )}
       <FeedRow />
-      {native && <p className="muted small">Para veres o Outlook aqui, na app Outlook ativa Definições, a tua conta, Sincronizar calendários.</p>}
+      {native && <p className="muted small">Para ver o Outlook aqui, no app Outlook ativa Configurações, a sua conta, Sincronizar calendários.</p>}
       {native && <DevicePicker key={String(picking)} open={picking} onClose={() => setPicking(false)} onSaved={() => { setPicking(false); device() }} />}
     </div>
   );

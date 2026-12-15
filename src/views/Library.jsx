@@ -19,7 +19,7 @@ function AddMedia() {
     <form className="f" onSubmit={async e => {
       e.preventDefault();
       const title = f.title.trim();
-      if (!title) return toast("Escreve o título.");
+      if (!title) return toast("Escreva o título.");
       const tk = todayKey();
       const data = { type: f.type, title, detail: f.detail.trim(), status: f.status, rating: 0 };
       if (f.status === "doing") data.startedAt = tk;
@@ -91,7 +91,7 @@ export function Library() {
         {MEDIA_TYPES.map(([k, l]) => <Tile key={k} label={{ livro: "Livros lidos", jogo: "Jogos terminados", filme: "Filmes vistos", serie: "Séries vistas" }[k] + " em " + year} value={doneYear.filter(m => m.type === k).length} />)}
       </div>
       <Chips label="Filtrar por tipo" value={type} onChange={setType} options={[["all", "Tudo"], ...MEDIA_TYPES.map(([k, l]) => [k, l + "s"])]} />
-      {!items.length && <Empty>Ainda não há nada aqui. Começa pelo que estás a ler ou a jogar agora.</Empty>}
+      {!items.length && <Empty>Ainda não há nada aqui. Começa pelo que está lendo ou a jogar agora.</Empty>}
       <details className="wish-add lib-add" open={!d.media.length}>
         <summary className="btn primary">Adicionar livro, jogo, filme ou série</summary>
         <Card title="Adicionar"><AddMedia /></Card>

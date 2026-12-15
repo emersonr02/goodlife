@@ -62,7 +62,7 @@ function Review({ lang, cards, onEnd }) {
   return (
     <div className="lang-review" role="region" aria-label={"Revisão de " + lang.name}>
       <div className="lang-review-top">
-        <span className="muted small">{done} feitas, {queue.length} por fazer</span>
+        <span className="muted small">{done} feitas, {queue.length} pendente</span>
         <button className="btn small ghost" onClick={() => finish(done)}>Parar</button>
       </div>
       <div className="lang-card">
@@ -97,18 +97,18 @@ function CardForm({ lang, card, start, onDone }) {
   return (
     <form className="f" onSubmit={async e => {
       e.preventDefault();
-      if (!f.front.trim() || !f.back.trim()) return toast("Escreve a palavra e a tradução.");
+      if (!f.front.trim() || !f.back.trim()) return toast("Escreva a palavra e a tradução.");
       const dup = !card && ofLang(d.cards, lang.id, d.config).find(c => c.front.toLowerCase() === f.front.trim().toLowerCase());
-      if (dup) return toast("Já tens " + dup.front + " (" + dup.back + ").");
+      if (dup) return toast("Já tem " + dup.front + " (" + dup.back + ").");
       const ok = card
         ? await d.patch("cards/" + card.id, { front: f.front.trim(), back: f.back.trim(), example: f.example.trim() })
         : await d.add("cards", { ...newCard(f, todayKey()), lang: lang.id });
-      if (ok) { toast((card ? "Guardado: " : "Nova palavra: ") + f.front.trim() + "."); onDone() }
+      if (ok) { toast((card ? "Salvo: " : "Nova palavra: ") + f.front.trim() + "."); onDone() }
     }}>
       <Field label={"Em " + lang.name.toLowerCase()}><input type="text" maxLength={80} required autoFocus value={f.front} onChange={e => set("front", e.target.value)} lang={lang.code} placeholder="ex.: to look forward to" /></Field>
       <Field label="Tradução"><input type="text" maxLength={120} required value={f.back} onChange={e => set("back", e.target.value)} placeholder="ex.: estar ansioso por" /></Field>
       <Field label="Frase de exemplo" hint="Opcional, ajuda a lembrar"><textarea rows={2} maxLength={200} value={f.example} onChange={e => set("example", e.target.value)} lang={lang.code} /></Field>
-      <button className="btn primary" type="submit">{card ? "Guardar" : "Juntar palavra"}</button>
+      <button className="btn primary" type="submit">{card ? "Salvar" : "Juntar palavra"}</button>
     </form>
   );
 }
@@ -123,15 +123,15 @@ function SessionForm({ lang, onDone }) {
       e.preventDefault();
       const m = Math.round(Number(f.minutes));
       if (!m || m < 1) return toast("Quantos minutos?");
-      if (await d.add("langSessions", { lang: lang.id, date: f.date, minutes: m, kind: f.kind, note: f.note.trim() })) { toast(fmtMin(m) + " de " + lang.name.toLowerCase() + " registados."); onDone() }
+      if (await d.add("langSessions", { lang: lang.id, date: f.date, minutes: m, kind: f.kind, note: f.note.trim() })) { toast(fmtMin(m) + " de " + lang.name.toLowerCase() + " registrados."); onDone() }
     }}>
-      <Chips label="O que fizeste" value={f.kind} onChange={v => set("kind", v)} options={Object.entries(SESSION_KINDS).filter(([k]) => k !== "revisao")} />
+      <Chips label="O que fez" value={f.kind} onChange={v => set("kind", v)} options={Object.entries(SESSION_KINDS).filter(([k]) => k !== "revisao")} />
       <div className="row">
         <Field label="Minutos"><input type="number" inputMode="numeric" min="1" max="600" required autoFocus value={f.minutes} onChange={e => set("minutes", e.target.value)} /></Field>
         <Field label="Dia"><input type="date" value={f.date} max={todayKey()} onChange={e => set("date", e.target.value)} /></Field>
       </div>
       <Field label="Nota" hint="Opcional"><input type="text" maxLength={120} value={f.note} onChange={e => set("note", e.target.value)} placeholder="ex.: episódio 3 de uma série, sem legendas" /></Field>
-      <button className="btn primary" type="submit">Registar</button>
+      <button className="btn primary" type="submit">Registrar</button>
     </form>
   );
 }
@@ -147,11 +147,11 @@ function LanguageForm({ lang, onDone }) {
   return (
     <form className="f" onSubmit={async e => {
       e.preventDefault();
-      if (!f.name.trim()) return toast("Escolhe a língua.");
+      if (!f.name.trim()) return toast("Escolha a língua.");
       const id = f.id || (f.code || f.name.toLowerCase().normalize("NFD").replace(/[^a-z]/g, "").slice(0, 8)) + (all.some(l => l.id === (f.code || "")) ? "-" + Date.now().toString(36).slice(-3) : "");
       const item = { ...f, id, name: f.name.trim(), minutesPerDay: Number(f.minutesPerDay) || 0 };
       const next = isNew ? [...all, item] : all.map(l => (l.id === lang.id ? item : l));
-      if (await d.patch("config/main", { languages: next })) { toast(isNew ? item.name + " juntado." : "Guardado."); onDone(item.id) }
+      if (await d.patch("config/main", { languages: next })) { toast(isNew ? item.name + " juntado." : "Salvo."); onDone(item.id) }
     }}>
       {isNew && (
         <Field label="Língua">
@@ -170,7 +170,7 @@ function LanguageForm({ lang, onDone }) {
         <Field label="Até quando" hint="Opcional"><input type="date" value={f.goalDate} onChange={e => set("goalDate", e.target.value)} /></Field>
         <Field label="Minutos por dia"><input type="number" inputMode="numeric" min="0" max="300" value={f.minutesPerDay} onChange={e => set("minutesPerDay", e.target.value)} /></Field>
       </div>
-      <button className="btn primary" type="submit">{isNew ? "Juntar língua" : "Guardar"}</button>
+      <button className="btn primary" type="submit">{isNew ? "Juntar língua" : "Salvar"}</button>
     </form>
   );
 }
@@ -189,15 +189,15 @@ function Timer({ lang }) {
   const stop = async () => {
     const minutes = Math.round(secs / 60);
     try { localStorage.removeItem(key) } catch {} setT(null);
-    if (minutes < 1) return toast("Menos de um minuto, não registei.");
-    if (await d.add("langSessions", { lang: lang.id, date: todayKey(), minutes, kind: t.kind, note: "" })) toast(fmtMin(minutes) + " de " + lang.name.toLowerCase() + " registados.");
+    if (minutes < 1) return toast("Menos de um minuto: não registrado.");
+    if (await d.add("langSessions", { lang: lang.id, date: todayKey(), minutes, kind: t.kind, note: "" })) toast(fmtMin(minutes) + " de " + lang.name.toLowerCase() + " registrados.");
   };
-  if (t && !run) return <p className="muted small">O cronómetro está a contar noutra língua.</p>;
+  if (t && !run) return <p className="muted small">O cronômetro está contando noutra língua.</p>;
   return run ? (
     <div className="lang-timer on">
       <span className="lang-clock" aria-live="off">{String(Math.floor(secs / 3600)).padStart(1, "0")}:{String(Math.floor(secs / 60) % 60).padStart(2, "0")}:{String(secs % 60).padStart(2, "0")}</span>
       <span className="muted small">{SESSION_KINDS[t.kind]}</span>
-      <button className="btn primary" onClick={stop}>Parar e registar</button>
+      <button className="btn primary" onClick={stop}>Parar e registrar</button>
     </div>
   ) : (
     <div className="lang-timer">
@@ -264,7 +264,7 @@ export function Languages() {
         <Tile label="Para rever" value={st.due} sub={st.due ? "cerca de " + Math.max(1, Math.round(st.due * 8 / 60)) + " min" : st.tomorrow ? st.tomorrow + " amanhã" : "nada hoje"} />
         <Tile label="Dias seguidos" value={sk.days} sub={sk.today ? "hoje já está" : sk.days ? "estuda hoje para manter" : "começa hoje"} tone={sk.days >= 7 ? "good" : ""} />
         <Tile label="Esta semana" value={fmtMin(pc.week)} sub={pc.goal ? (pc.ahead >= 0 ? "no ritmo, meta " + fmtMin(pc.weekGoal) : "faltam " + fmtMin(-pc.ahead) + " para o ritmo") : null} tone={pc.goal && pc.ahead < 0 ? "warn" : ""} />
-        <Tile label="Palavras" value={st.total} sub={st.known ? st.known + " já sabes bem" : st.fresh ? st.fresh + (st.fresh === 1 ? " nova" : " novas") : null} />
+        <Tile label="Palavras" value={st.total} sub={st.known ? st.known + " já sabe bem" : st.fresh ? st.fresh + (st.fresh === 1 ? " nova" : " novas") : null} />
       </div>
 
       <Card title={"Palavras de " + lang.name.toLowerCase()} aside={st.due ? <button className="btn primary" onClick={() => setReviewing(true)}>Rever {st.due}</button> : null}>
@@ -273,7 +273,7 @@ export function Languages() {
           const p = parseWord(quick);
           if (!p) { setSheet({ type: "card", start: { front: quick.trim() } }); setQuick(""); return }
           const dup = cards.find(c => c.front.toLowerCase() === p.front.toLowerCase());
-          if (dup) return toast("Já tens " + dup.front + " (" + dup.back + ").");
+          if (dup) return toast("Já tem " + dup.front + " (" + dup.back + ").");
           if (await d.add("cards", { ...newCard(p, tk), lang: lang.id })) { toast("Nova palavra: " + p.front + "."); setQuick("") }
         }}>
           <input type="text" maxLength={300} value={quick} onChange={e => setQuick(e.target.value)} placeholder="palavra = tradução; frase de exemplo" aria-label={"Nova palavra em " + lang.name.toLowerCase()} lang={lang.code} />
@@ -292,10 +292,10 @@ export function Languages() {
               </li>
             ))}
           </ul>
-        ) : <Empty>{cards.length ? "Nada encontrado." : "Junta palavras e expressões que encontras. A app diz-te quando rever cada uma: as que sabes voltam cada vez mais tarde, as que falhas voltam amanhã. Também podes escrever \"kitchen = cozinha\" no Registar ou partilhar texto de outra app para a Avida."}</Empty>}
+        ) : <Empty>{cards.length ? "Nada encontrado." : "Adicione palavras e expressões que encontra. O app avisa quando revisar cada uma: as que sabe voltam cada vez mais tarde, as que você erra voltam amanhã. Também pode escrever \"kitchen = cozinha\" no Registrar ou compartilhar texto de outro app para a Avida."}</Empty>}
       </Card>
 
-      <Card title="Tempo de estudo" aside={<button className="btn small" onClick={() => setSheet({ type: "session" })}><Ico name="plus" /> Registar</button>}>
+      <Card title="Tempo de estudo" aside={<button className="btn small" onClick={() => setSheet({ type: "session" })}><Ico name="plus" /> Registrar</button>}>
         <Timer lang={lang} />
         {pc.goal > 0 && <Bar label="Hoje" right={fmtMin(pc.todayMin) + " de " + fmtMin(pc.goal)} value={pc.todayMin} max={pc.goal} tone={pc.todayMin >= pc.goal ? "good" : ""} />}
         {kinds.length > 0 && <>
@@ -325,7 +325,7 @@ export function Languages() {
           <CardForm lang={lang} card={sheet.card} start={sheet.start} onDone={close} />
           {sheet.card && <div className="btn-row">
             {canSpeak() && <button className="btn ghost" onClick={() => say(sheet.card.front, lang.code)}><Ico name="volume" /> Ouvir</button>}
-            <span className="muted small">{sheet.card.lastReview ? "Última revisão " + fmtShort(sheet.card.lastReview) + ", próxima " + fmtShort(sheet.card.due) : "Ainda não revista"}{sheet.card.lapses ? ", falhaste " + sheet.card.lapses + "×" : ""}</span>
+            <span className="muted small">{sheet.card.lastReview ? "Última revisão " + fmtShort(sheet.card.lastReview) + ", próxima " + fmtShort(sheet.card.due) : "Ainda não revista"}{sheet.card.lapses ? ", falhou " + sheet.card.lapses + "×" : ""}</span>
             <DeleteButton label={"Apagar " + sheet.card.front} onConfirm={async () => { await d.remove("cards/" + sheet.card.id); close() }} />
           </div>}
         </>}
@@ -333,7 +333,7 @@ export function Languages() {
         {sheet && sheet.type === "lang" && <>
           <LanguageForm lang={sheet.value} onDone={id => { close(); if (id) choose(id) }} />
           {sheet.value && all.length > 1 && <div className="btn-row">
-            <span className="muted small">Deixar de aprender {lang.name.toLowerCase()} tira-o da lista. As palavras e o tempo ficam guardados.</span>
+            <span className="muted small">Deixar de aprender {lang.name.toLowerCase()} tira-o da lista. As palavras e o tempo ficam salvos.</span>
             <DeleteButton label={"Deixar de aprender " + lang.name} onConfirm={async () => { await d.patch("config/main", { languages: all.filter(l => l.id !== lang.id) }); choose(all.find(l => l.id !== lang.id).id); close() }} />
           </div>}
         </>}

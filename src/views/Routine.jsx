@@ -66,7 +66,7 @@ export function RoutineView() {
     const clean = { ...draft, blocks: Object.fromEntries(DAYS.map(([k]) => [k, sortBlocks(draft.blocks[k] || [])])) };
     const others = periods.filter(p => p.id !== clean.id);
     const all = [...others, clean].sort((a, b) => (a.validFrom || "").localeCompare(b.validFrom || ""));
-    if (await d.save("config/routine", { ...(d.routine || {}), periods: all })) { toast("Rotina guardada."); setSelId(clean.id); setDraft(null) }
+    if (await d.save("config/routine", { ...(d.routine || {}), periods: all })) { toast("Rotina salva."); setSelId(clean.id); setDraft(null) }
   }
   async function removePeriod(id) {
     if (await d.save("config/routine", { ...(d.routine || {}), periods: periods.filter(p => p.id !== id) })) { toast("Rotina apagada."); setSelId(null); setDraft(null) }
@@ -76,9 +76,9 @@ export function RoutineView() {
     <>
       <PageHead title="Editar rotina" />
       <Card><PeriodEditor period={draft} onChange={setDraft} /></Card>
-      <div className="savebar"><span>Alterações por guardar</span><span className="inline-form">
+      <div className="savebar"><span>Alterações por salvar</span><span className="inline-form">
         {periods.some(p => p.id === draft.id) && periods.length > 1 && <button className="btn" onClick={() => removePeriod(draft.id)}>Apagar esta rotina</button>}
-        <button className="btn" onClick={() => setDraft(null)}>Cancelar</button><button className="btn primary" onClick={save}>Guardar</button></span></div>
+        <button className="btn" onClick={() => setDraft(null)}>Cancelar</button><button className="btn primary" onClick={save}>Salvar</button></span></div>
     </>
   );
 
@@ -88,7 +88,7 @@ export function RoutineView() {
         <span className="inline-form"><a className="btn soft" href="#configurar/rotina">Refazer com perguntas</a>{sel && <button className="btn" onClick={() => startEdit(sel)}>Editar</button>}<button className="btn" onClick={newPeriod}>Nova rotina</button></span>
       </PageHead>
       {periods.length > 1 && <Chips label="Rotinas" value={sel && sel.id} onChange={setSelId} options={periods.map(p => [p.id, (p.name || "Rotina") + (p === active ? " (atual)" : "")])} />}
-      {!sel ? <Empty>Ainda sem rotina. Carrega em "Nova rotina".</Empty> : (
+      {!sel ? <Empty>Ainda sem rotina. Toque em "Nova rotina".</Empty> : (
         <>
           <p className="muted small">{sel.validFrom || sel.validUntil ? <>Válida {sel.validFrom ? "de " + fmtDate(sel.validFrom) : ""} {sel.validUntil ? "até " + fmtDate(sel.validUntil) : "em diante"}.</> : "Sem datas: vale sempre."} {sel === active && "É a rotina de hoje."}</p>
           <div className="legend">

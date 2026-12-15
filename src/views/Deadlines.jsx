@@ -18,7 +18,7 @@ function DeadlineForm({ item, onDone }) {
   const [x, setX] = useState(() => item ? { ...item, months: Number(item.months) || 0 } : { kind: "doc", title: "", due: "", months: 0, note: "", km: "" });
   const set = (k, v) => setX(s => ({ ...s, [k]: v }));
   async function save() {
-    if (!x.title.trim() || !x.due) return toast("Indica o que é e a data.");
+    if (!x.title.trim() || !x.due) return toast("Indique o que é e a data.");
     const { id, st, ...rest } = x;
     const doc = { ...rest, title: x.title.trim(), months: Number(x.months) || 0, km: toNum(x.km) || null, done: false };
     if (item && item.id) await d.save("deadlines/" + item.id, doc);
@@ -39,9 +39,9 @@ function DeadlineForm({ item, onDone }) {
         <Field label="Data limite"><input type="date" value={x.due} onChange={e => set("due", e.target.value)} /></Field>
         <Field label="Repete"><select value={x.months} onChange={e => set("months", Number(e.target.value))}>{EVERY.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
       </div>
-      {x.kind === "car" && <Field label="Ou aos quilómetros" hint="Opcional, para a revisão ou os pneus."><NumInput min="0" step="1000" value={x.km || ""} onChange={v => set("km", v)} /></Field>}
+      {x.kind === "car" && <Field label="Ou aos quilômetros" hint="Opcional, para a revisão ou os pneus."><NumInput min="0" step="1000" value={x.km || ""} onChange={v => set("km", v)} /></Field>}
       <Field label="Nota" wide><input type="text" maxLength={140} value={x.note || ""} onChange={e => set("note", e.target.value)} placeholder="ex.: marcar no portal das Finanças" /></Field>
-      <button type="button" className="btn primary lg block" onClick={save}>Guardar</button>
+      <button type="button" className="btn primary lg block" onClick={save}>Salvar</button>
       {item && item.id && <DeleteBlock text="Apagar prazo" onConfirm={async () => { await d.remove("deadlines/" + item.id); onDone() }} />}
     </div>
   );
@@ -88,7 +88,7 @@ export function Deadlines() {
       <PageHead title="Prazos">
         <button type="button" className="btn primary" onClick={() => setEdit({})}><Ico name="plus" size={18} /> Prazo</button>
       </PageHead>
-      <p className="muted">Documentos, carro, saúde, casa e contratos. Avisa 60 e 15 dias antes e no próprio dia; os que se repetem passam sozinhos para a data seguinte quando marcas Feito.</p>
+      <p className="muted">Documentos, carro, saúde, casa e contratos. Avisa 60 e 15 dias antes e no próprio dia; os que se repetem passam sozinhos para a data seguinte quando marca Feito.</p>
       {urgent.length > 0 && (
         <Card title="A tratar já">
           <ul className="dl-list">{urgent.map(x => <Row key={x.id} x={x} onEdit={setEdit} onDone={done} />)}</ul>

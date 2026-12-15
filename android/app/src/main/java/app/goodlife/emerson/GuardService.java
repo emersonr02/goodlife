@@ -9,6 +9,7 @@ import android.os.Looper;
 import android.provider.Settings;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityWindowInfo;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -34,6 +35,7 @@ public class GuardService extends AccessibilityService {
     private long sectionSince = 0;
     private long lastContentCheck = 0;
     private final Set<String> neverBlock = new HashSet<>();
+    private final Set<String> overlays = new HashSet<>();
 
     @Override
     protected void onServiceConnected() {
@@ -50,31 +52,63 @@ public class GuardService extends AccessibilityService {
         List<ResolveInfo> homes = getPackageManager().queryIntentActivities(home, PackageManager.MATCH_DEFAULT_ONLY);
         for (ResolveInfo ri : homes) neverBlock.add(ri.activityInfo.packageName);
         String ime = Settings.Secure.getString(getContentResolver(), Settings.Secure.DEFAULT_INPUT_METHOD);
-        if (ime != null && ime.contains("/")) neverBlock.add(ime.substring(0, ime.indexOf('/')));
+        if (ime != null && ime.contains("/")) { String k = ime.substring(0, ime.indexOf('/')); neverBlock.add(k); overlays.add(k); }
+        overlays.add("com.android.systemui");
         handler.post(tick);
     }
 
-    /** Every 15 seconds: count section time and re-check the app on screen. */
+    /** Every 5 seconds: count section time and re-check the app really in front. */
     private final Runnable tick = new Runnable() {
         @Override public void run() {
-            try { check(current, true); } catch (Exception ignored) { }
-            handler.postDelayed(this, 15000);
+            try { follow(frontPackage(null), true); } catch (Exception ignored) { }
+            handler.postDelayed(this, 5000);
         }
     };
 
+    /**
+     * The app in front. Events alone are not enough: apps like Instagram change screens without
+     * a window event, and the keyboard or the notification shade send events of their own.
+     * So ask for the focused application window; the event's package is only the fallback.
+     */
+    private String frontPackage(String fallback) {
+        try {
+            List<AccessibilityWindowInfo> ws = getWindows();
+            String app = null;
+            for (AccessibilityWindowInfo w : ws) {
+                if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) continue;
+                AccessibilityNodeInfo r = w.getRoot();
+                if (r == null || r.getPackageName() == null) continue;
+                String p = r.getPackageName().toString();
+                if (w.isFocused() || w.isActive()) return p;
+                if (app == null) app = p;
+            }
+            if (app != null) return app;
+            AccessibilityNodeInfo root = getRootInActiveWindow();
+            if (root != null && root.getPackageName() != null) return root.getPackageName().toString();
+        } catch (Exception ignored) { }
+        return fallback;
+    }
+
+    private void follow(String pkg, boolean full) {
+        if (pkg == null || pkg.isEmpty()) return;
+        if (!pkg.equals(current)) { closeSection(); current = pkg; full = true; }
+        check(pkg, full);
+    }
+
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
-        if (event == null || event.getPackageName() == null) return;
-        String pkg = event.getPackageName().toString();
+        if (event == null) return;
+        String evPkg = event.getPackageName() == null ? null : event.getPackageName().toString();
         int type = event.getEventType();
-        if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-            if (!pkg.equals(current)) { closeSection(); current = pkg; }
-            check(pkg, true);
-        } else if (type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED && pkg.equals(current)) {
+        if (type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
             long now = System.currentTimeMillis();
             if (now - lastContentCheck < 1200) return;
             lastContentCheck = now;
-            check(pkg, false);
+            follow(frontPackage(null), false);
+        } else {
+            // window opened or windows changed: the keyboard and the shade do not count as the app
+            String fallback = evPkg != null && !overlays.contains(evPkg) ? evPkg : null;
+            follow(frontPackage(fallback), true);
         }
     }
 
@@ -83,20 +117,20 @@ public class GuardService extends AccessibilityService {
         JSONObject r = GuardRules.rules(this);
 
         if (GuardRules.strict(r) && guardsItself(pkg)) {
-            leave("strict", "O bloqueio a sério está ligado. Para o desligar, abre a Avida e espera o tempo de segurança.");
+            leave("strict", pkg, -1);
             return;
         }
         if (neverBlock.contains(pkg)) { closeSection(); return; }
 
         JSONArray allowed = GuardRules.focusAllowed(r);
         if (allowed != null && !GuardRules.contains(allowed, pkg) && !isSettings(pkg)) {
-            leave("focus", "Modo foco: esta app não está na lista das permitidas até ao fim do foco.");
+            leave("focus", pkg, -1);
             return;
         }
         if (full) {
             int lim = GuardRules.appLimit(r, pkg);
             if (lim >= 0 && GuardRules.todayMinutes(this, pkg) >= lim) {
-                leave("limit", "Chegaste ao limite de hoje nesta app (" + lim + " min). Amanhã há mais.");
+                leave("limit", pkg, lim);
                 return;
             }
         }
@@ -112,7 +146,7 @@ public class GuardService extends AccessibilityService {
             performGlobalAction(GLOBAL_ACTION_BACK);
             final String key = found;
             handler.postDelayed(() -> {
-                if (key.equals(findSection(current))) leave("section", sectionName(key) + ": chegaste ao limite de hoje (" + slim + " min). O resto da app continua disponível.");
+                if (key.equals(findSection(current))) leave("section:" + key, current, slim);
             }, 900);
         }
     }
@@ -164,7 +198,7 @@ public class GuardService extends AccessibilityService {
     }
 
     private long lastLeave = 0;
-    private void leave(String reason, String message) {
+    private void leave(String reason, String pkg, int limit) {
         long now = System.currentTimeMillis();
         closeSection();
         performGlobalAction(GLOBAL_ACTION_HOME);
@@ -173,7 +207,8 @@ public class GuardService extends AccessibilityService {
         Intent i = new Intent(this, BlockActivity.class);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NO_HISTORY | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
         i.putExtra("reason", reason);
-        i.putExtra("message", message);
+        i.putExtra("package", pkg);
+        i.putExtra("limit", limit);
         try { startActivity(i); } catch (Exception ignored) { }
     }
 

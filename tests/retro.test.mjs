@@ -26,7 +26,7 @@ test("a year in review counts only that year's records", () => {
 });
 
 import { playedBetween } from "../src/lib/games.js";
-test("game time comes from the difference between Steam snapshots, plus LoL matches", () => {
+test("game time come from the difference between Steam snapshots, plus LoL matches", () => {
   const list = [
     { kind: "steam", date: "2026-11-08", games: { 1: { name: "Elden Ring", forever: 600 } } },
     { kind: "steam", date: "2026-11-15", games: { 1: { name: "Elden Ring", forever: 780 }, 2: { name: "Hades", forever: 30 } } },

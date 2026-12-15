@@ -16,7 +16,7 @@ test("workout mode: start, sets, rest, swap, reload, finish and save", async () 
   const seed = configuredSeed();
   const plan = seed["config/main"].workoutPlan;
   const page = await openApp(app, { seed });
-  await page.getByRole("img", { name: "Treino: Por fazer" }).waitFor();
+  await page.getByRole("img", { name: "Treino: Pendente" }).waitFor();
   await page.getByRole("button", { name: "Começar treino" }).click();
 
   const wo = page.getByRole("dialog", { name: "Modo treino" });
@@ -79,8 +79,8 @@ test("workout mode: start, sets, rest, swap, reload, finish and save", async () 
   await wo2.getByRole("button", { name: "Terminar já" }).click();
   await wo2.getByRole("heading", { name: "Treino feito" }).waitFor();
   await wo2.getByText("Primeira vez:", { exact: false }).waitFor();
-  await wo2.getByRole("button", { name: "Guardar treino" }).click();
-  await page.getByRole("status").filter({ hasText: "Treino guardado" }).waitFor();
+  await wo2.getByRole("button", { name: "Salvar treino" }).click();
+  await page.getByRole("status").filter({ hasText: "Treino salvo" }).waitFor();
 
   const w = await waitForDb(page, db => docs(db, "workouts")[0], { what: "the workout" });
   assert.equal(w.date, TODAY);
@@ -111,7 +111,7 @@ test("workout mode: a set without reps is refused, minimise keeps the session", 
   await wo.getByRole("button", { name: "Começar treino" }).click();
   await wo.getByRole("textbox", { name: "Repetições da série 1" }).fill("");
   await wo.getByRole("button", { name: "Marcar série 1" }).click();
-  await page.getByRole("status").filter({ hasText: "Indica as repetições feitas." }).waitFor();
+  await page.getByRole("status").filter({ hasText: "Indique as repetições feitas." }).waitFor();
   assert.equal(await wo.getByRole("button", { name: "Desmarcar série 1" }).count(), 0);
   await wo.getByRole("button", { name: "Minimizar treino" }).click();
   await page.getByRole("heading", { name: "16 novembro" }).waitFor();

@@ -16,12 +16,12 @@ function ItemForm({ item, subjects, defaultSubject, onDone }) {
   return (
     <form className="f" onSubmit={async e => {
       e.preventDefault();
-      if (!f.title.trim()) return toast("Escreve o nome.");
-      if (!f.due) return toast("Escolhe a data.");
+      if (!f.title.trim()) return toast("Escreva o nome.");
+      if (!f.due) return toast("Escolha a data.");
       const { id, daysLeft, ...rest } = f;
       const data = { ...rest, title: f.title.trim() };
       const ok = item ? await d.patch("studyItems/" + item.id, data) : await d.add("studyItems", data);
-      if (ok) { toast((item ? "Guardado: " : ITEM_KINDS[f.kind].name + " marcado: ") + data.title + ", " + fmtShort(f.due) + "."); onDone() }
+      if (ok) { toast((item ? "Salvo: " : ITEM_KINDS[f.kind].name + " marcado: ") + data.title + ", " + fmtShort(f.due) + "."); onDone() }
     }}>
       <Chips label="Tipo" value={f.kind} onChange={v => set("kind", v)} options={Object.entries(ITEM_KINDS).map(([k, x]) => [k, x.name])} />
       <Field label="Nome"><input type="text" maxLength={100} required value={f.title} onChange={e => set("title", e.target.value)} placeholder={f.kind === "prova" ? "ex.: Teste de JavaScript" : "ex.: Landing page"} /></Field>
@@ -45,11 +45,11 @@ function ItemForm({ item, subjects, defaultSubject, onDone }) {
         <div className="row">
           <Field label="Estado"><select value={f.status} onChange={e => set("status", e.target.value)}>{Object.entries(ITEM_STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
           <Field label="Nota (0 a 20)"><input type="number" inputMode="decimal" min="0" max="20" step="0.1" value={f.grade} onChange={e => set("grade", e.target.value)} /></Field>
-          <Field label="Peso na média" hint="1 se não souberes"><input type="number" inputMode="decimal" min="0" step="0.5" value={f.weight} onChange={e => set("weight", e.target.value)} /></Field>
+          <Field label="Peso na média" hint="1 se não souber"><input type="number" inputMode="decimal" min="0" step="0.5" value={f.weight} onChange={e => set("weight", e.target.value)} /></Field>
         </div>
         <Field label="Notas"><textarea rows={2} maxLength={500} value={f.notes} onChange={e => set("notes", e.target.value)} /></Field>
       </details>
-      <button className="btn primary" type="submit">{item ? "Guardar" : "Marcar"}</button>
+      <button className="btn primary" type="submit">{item ? "Salvar" : "Marcar"}</button>
     </form>
   );
 }
@@ -62,11 +62,11 @@ function SubjectForm({ subject, onDone }) {
   return (
     <form className="f" onSubmit={async e => {
       e.preventDefault();
-      if (!f.name.trim() && !f.code.trim()) return toast("Escreve o nome da disciplina.");
+      if (!f.name.trim() && !f.code.trim()) return toast("Escreva o nome da disciplina.");
       const { id, ...rest } = f;
       const data = { ...rest, name: f.name.trim(), code: f.code.trim(), materials: (subject && subject.materials) || [] };
       const ok = subject ? await d.patch("subjects/" + subject.id, data) : await d.add("subjects", data);
-      if (ok) { toast((subject ? "Guardado: " : "Disciplina criada: ") + subjectLabel(data) + "."); onDone() }
+      if (ok) { toast((subject ? "Salvo: " : "Disciplina criada: ") + subjectLabel(data) + "."); onDone() }
     }}>
       <div className="row">
         <Field label="Código" hint="UFCD ou UC, opcional"><input type="text" maxLength={20} value={f.code} onChange={e => set("code", e.target.value)} placeholder="ex.: UFCD 5414" /></Field>
@@ -77,7 +77,7 @@ function SubjectForm({ subject, onDone }) {
         <Field label="Horas"><input type="number" inputMode="numeric" min="0" value={f.hours} onChange={e => set("hours", e.target.value)} /></Field>
         <Field label="Estado"><select value={f.status} onChange={e => set("status", e.target.value)}><option value="active">A decorrer</option><option value="done">Terminada</option></select></Field>
       </div>
-      <button className="btn primary" type="submit">{subject ? "Guardar" : "Criar disciplina"}</button>
+      <button className="btn primary" type="submit">{subject ? "Salvar" : "Criar disciplina"}</button>
     </form>
   );
 }
@@ -103,13 +103,13 @@ function Materials({ subject }) {
             </li>
           ))}
         </ul>
-      ) : <p className="muted small">Sem materiais. Junta aqui os links dos slides, do Moodle ou da pasta partilhada, e apontamentos curtos.</p>}
+      ) : <p className="muted small">Sem materiais. Adicione aqui os links dos slides, do Moodle ou da pasta compartilhada, e apontamentos curtos.</p>}
       <form className="task-line" onSubmit={async e => {
         e.preventDefault();
         // one line: "Slides módulo 1 https://…" keeps the name and the link apart
         const url = (m.match(/https?:\/\/\S+/i) || [""])[0];
         const title = m.replace(url, "").replace(/\s+/g, " ").trim();
-        if (!title && !url) return toast("Escreve o material ou cola o link.");
+        if (!title && !url) return toast("Escreva o material ou cole o link.");
         if (await save([...list, { id: Date.now().toString(36), title: title || url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60), url, note: "" }])) setM("");
       }}>
         <input type="text" maxLength={480} value={m} onChange={e => setM(e.target.value)} placeholder="Nome, link ou os dois" aria-label="Novo material: nome, link ou os dois" />
@@ -139,7 +139,7 @@ function ItemRow({ it, subjects, onEdit, today }) {
         </span>
       </button>
       {isOpen(it)
-        ? <button className="btn small" onClick={async () => { if (await d.patch("studyItems/" + it.id, { status: "done" })) toast(it.kind === "prova" ? "Prova feita. Junta a nota quando sair." : "Entregue: " + it.title + ".") }}>{it.kind === "prova" ? "Feita" : "Entregue"}</button>
+        ? <button className="btn small" onClick={async () => { if (await d.patch("studyItems/" + it.id, { status: "done" })) toast(it.kind === "prova" ? "Prova feita. Adicione a nota quando sair." : "Entregue: " + it.title + ".") }}>{it.kind === "prova" ? "Feita" : "Entregue"}</button>
         : <Pill tone={status === "graded" ? "good" : ""}>{ITEM_STATUS[status]}</Pill>}
     </div>
   );
@@ -182,7 +182,7 @@ export function Study() {
       <Card title="Próximas entregas e provas" aside={next.length || ""} className={late.length ? "bad-border" : ""}>
         {next.length
           ? <div className="list">{next.map(it => <ItemRow key={it.id} it={it} subjects={subjects} today={tk} onEdit={v => setSheet({ type: "item", value: v })} />)}</div>
-          : <Empty>{items.length ? "Nada por entregar." : "Marca aqui os trabalhos, fichas e provas. Entram na Agenda e no Hoje, e recebes um lembrete dois dias antes e no próprio dia."}</Empty>}
+          : <Empty>{items.length ? "Nada por entregar." : "Marca aqui os trabalhos, fichas e provas. Entram na Agenda e no Hoje, e recebe um lembrete dois dias antes e no próprio dia."}</Empty>}
       </Card>
 
       {subjects.filter(s => filter === "all" || s.id === filter).map(s => {
@@ -205,7 +205,7 @@ export function Study() {
         );
       })}
 
-      {!subjects.length && <Empty>Cria as disciplinas (uma UFCD, uma UC ou uma matéria) para juntar os materiais e ver a média de cada uma.</Empty>}
+      {!subjects.length && <Empty>Crie as disciplinas (uma UFCD, uma UC ou uma matéria) para juntar os materiais e ver a média de cada uma.</Empty>}
 
       {done.length > 0 && (showDone
         ? <Card title="Entregues e avaliados" aside={done.length}>

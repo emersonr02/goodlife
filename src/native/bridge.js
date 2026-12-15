@@ -36,7 +36,7 @@ export async function initNative() {
   };
   App.addListener("appUrlOpen", openUrl);
   // opened cold by a share: the link comes as the launch url, not as an event
-  try { const l = await App.getLaunchUrl(); if (l && l.url && l.url.includes("palavra")) setTimeout(() => openUrl(l), 300) } catch {}
+  try { const l = await App.getLaunchUrl(); if (l && l.url && /palavra|tela/.test(l.url)) setTimeout(() => openUrl(l), 300) } catch {}
   const { LocalNotifications } = await import("@capacitor/local-notifications");
   LocalNotifications.addListener("localNotificationActionPerformed", e => {
     const extra = (e.notification && e.notification.extra) || {};

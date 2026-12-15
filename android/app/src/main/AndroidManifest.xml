@@ -31,7 +31,7 @@
                 <data android:scheme="goodlife" />
             </intent-filter>
             <!-- "Partilhar" text from any app: it becomes a word to learn in Idiomas -->
-            <intent-filter android:label="Guardar palavra">
+            <intent-filter android:label="Salvar palavra">
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
@@ -58,7 +58,7 @@
 
         <service
             android:name=".BankNotificationService"
-            android:label="GoodLife: gastos das notificações do banco"
+            android:label="Avida: gastos das notificações do banco"
             android:exported="false"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
@@ -99,7 +99,7 @@
             android:theme="@android:style/Theme.Material.NoActionBar" />
         <receiver
             android:name=".GuardAdminReceiver"
-            android:label="Avida: proteção dos bloqueios"
+            android:label="Avida: trava das regras"
             android:exported="true"
             android:permission="android.permission.BIND_DEVICE_ADMIN">
             <meta-data android:name="android.app.device_admin" android:resource="@xml/guard_admin" />

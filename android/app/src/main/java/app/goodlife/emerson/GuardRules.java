@@ -17,7 +17,8 @@ import org.json.JSONObject;
  * The screen-time rules written by the web app (limits, focus mode, strict mode) and the
  * time counters the guard keeps. Rules JSON:
  * { "appLimits": { "com.instagram.android": 60 }, "sections": { "ig_reels": 30 },
- *   "focus": { "until": 1765000000000, "allowed": ["com.whatsapp"] }, "strict": true }
+ *   "focus": { "until": 1765000000000, "allowed": ["com.whatsapp"] }, "strict": true,
+ *   "lockUntil": 1765000000000 }
  */
 final class GuardRules {
     static final String PREFS = "avida_guard";
@@ -66,9 +67,18 @@ final class GuardRules {
 
     /** Strict mode protects the guard only while it has something to protect. */
     static boolean strict(JSONObject r) {
+        if (lockUntil(r) > System.currentTimeMillis()) return true;
         if (!r.optBoolean("strict", false)) return false;
         JSONObject a = r.optJSONObject("appLimits"), s = r.optJSONObject("sections");
         return (a != null && a.length() > 0) || (s != null && s.length() > 0) || focusAllowed(r) != null;
+    }
+
+    /** "Locked until" moment of the rules (0 = none). */
+    static long lockUntil(JSONObject r) { return r.optLong("lockUntil", 0); }
+
+    static long focusUntil(JSONObject r) {
+        JSONObject f = r.optJSONObject("focus");
+        return f == null ? 0 : f.optLong("until", 0);
     }
 
     /* ---------- time spent in a section (Reels, Shorts) today, in milliseconds ---------- */

@@ -21,7 +21,7 @@ const OPTIONS = [
   ["task", "Tarefa", "tasks", "ink"],
   ["income", "Entrada", "cash", "money"]
 ];
-const TITLES = { menu: "Registar", expense: "Novo gasto", income: "Entrada ou investimento", meal: "Adicionar comida", task: "Nova tarefa", weight: "Peso de hoje", sleep: "Como dormiste?" };
+const TITLES = { menu: "Registrar", expense: "Novo gasto", income: "Entrada ou investimento", meal: "Adicionar comida", task: "Nova tarefa", weight: "Peso de hoje", sleep: "Como dormiu?" };
 
 export function QuickAdd({ mode, setMode }) {
   const toast = useToast();
@@ -34,7 +34,7 @@ export function QuickAdd({ mode, setMode }) {
     setMode(k);
   }
   return (
-    <Sheet open={!!mode} onClose={close} title={TITLES[mode] || "Registar"} focusFirst={mode === "task" || mode === "income"}>
+    <Sheet open={!!mode} onClose={close} title={TITLES[mode] || "Registrar"} focusFirst={mode === "task" || mode === "income"}>
       {mode === "menu" && <CommandBar onDone={close} onFood={pf => { setFoodPrefill(pf); setMode("meal") }} />}
       {mode === "menu" && (
         <div className="quick-menu">

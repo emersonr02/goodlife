@@ -38,7 +38,7 @@ export function SummaryStep({ a, ctx, preview, commit, saving, run }) {
         )}
         {run.includes("treino") && (
           <Item tone="train" icon="training" title={(c.gymDays || []).length + " treinos por semana"}>
-            {a.training.keepCurrent ? "O teu plano de sempre, agora com trocas e treino em casa." : (SPLITS[c.training && c.training.split] || "Plano") + ": " + plan.map(p => p.name.replace(/ \(.*\)/, "")).join(", ") + "."}
+            {a.training.keepCurrent ? "O seu plano de sempre, agora com troca e treino em casa." : (SPLITS[c.training && c.training.split] || "Plano") + ": " + plan.map(p => p.name.replace(/ \(.*\)/, "")).join(", ") + "."}
           </Item>
         )}
         {run.includes("dinheiro") && s && (
@@ -65,7 +65,7 @@ export function SummaryStep({ a, ctx, preview, commit, saving, run }) {
           </div>
         </>
       )}
-      <button type="button" className="btn primary lg block" disabled={saving} onClick={() => commit(fresh.filter(g => chosen.includes(g.title)))}>{saving ? "A guardar…" : "Guardar tudo"}</button>
+      <button type="button" className="btn primary lg block" disabled={saving} onClick={() => commit(fresh.filter(g => chosen.includes(g.title)))}>{saving ? "Salvando…" : "Salvar tudo"}</button>
     </>
   );
 }
@@ -75,7 +75,7 @@ export function DoneStep({ first, onClose, run }) {
     <div className="done-hero">
       <span className="ok"><Ico name="check" size={44} stroke={2.6} /></span>
       <h1>Tudo pronto</h1>
-      <p className="ink2" style={{ maxWidth: "40ch" }}>{first ? "A app já sabe o que comer, treinar, gastar e quando dormir. O Hoje mostra-te o que fazer a cada momento." : run.length === 1 ? "Atualizado. Tudo o que depende disto já foi recalculado." : "Atualizado. As metas, o plano e a rotina já foram recalculados."}</p>
+      <p className="ink2" style={{ maxWidth: "40ch" }}>{first ? "O app já sabe o que comer, treinar, gastar e quando dormir. O Hoje mostra o que fazer a cada momento." : run.length === 1 ? "Atualizado. Tudo o que depende disto já foi recalculado." : "Atualizado. As metas, o plano e a rotina já foram recalculados."}</p>
       <button type="button" className="btn primary lg" onClick={onClose}>Ir para o Hoje</button>
     </div>
   );

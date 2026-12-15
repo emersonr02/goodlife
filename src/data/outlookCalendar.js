@@ -29,7 +29,7 @@ export function forgetOutlook() { try { localStorage.removeItem(KEY) } catch (_)
 async function tokenCall(body) {
   const r = await fetch(AUTH + "token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: CLIENT, scope: SCOPE, ...body }) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new CalendarError("ms-token", "A Microsoft recusou a ligação" + (j.error ? " (" + j.error + ")" : "") + ".");
+  if (!r.ok) throw new CalendarError("ms-token", "A Microsoft recusou a conexão" + (j.error ? " (" + j.error + ")" : "") + ".");
   return j;
 }
 
@@ -56,7 +56,7 @@ function popupCode(challenge, state) {
 }
 
 export async function outlookToken(interactive) {
-  if (!CLIENT) throw new CalendarError("not-configured", "A ligação ao Outlook precisa de ser configurada uma vez (vê Ajustes).");
+  if (!CLIENT) throw new CalendarError("not-configured", "A conexão ao Outlook precisa de ser configurada uma vez (vê Ajustes).");
   const t = readToken();
   if (t && t.access && Date.now() < t.until) return t.access;
   if (t && t.refresh && Date.now() < t.refreshUntil) {
@@ -71,7 +71,7 @@ export async function outlookToken(interactive) {
 
 async function graph(url, token, tz) {
   const r = await fetch(url, { headers: { Authorization: "Bearer " + token, Prefer: 'outlook.timezone="' + tz + '"' } });
-  if (r.status === 401) { forgetOutlook(); throw new CalendarError("expired", "A ligação ao Outlook expirou. Toca em Atualizar.") }
+  if (r.status === 401) { forgetOutlook(); throw new CalendarError("expired", "A conexão ao Outlook expirou. Toque em Atualizar.") }
   if (!r.ok) throw new CalendarError("http", "O Outlook não respondeu (" + r.status + ").");
   return r.json();
 }
@@ -79,7 +79,7 @@ async function graph(url, token, tz) {
 /** Events of every Outlook calendar of the account, a week back to 90 days ahead, in local time. */
 export async function outlookEvents(interactive = true, days = 90) {
   const token = await outlookToken(interactive);
-  if (!token) throw new CalendarError("expired", "Toca em Atualizar para voltar a ligar o Outlook.");
+  if (!token) throw new CalendarError("expired", "Toque em Atualizar para voltar a ligar o Outlook.");
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Lisbon";
   const range = new URLSearchParams({
     startDateTime: parseDay(shiftDay(todayKey(), -7)).toISOString(), endDateTime: parseDay(shiftDay(todayKey(), days)).toISOString(),

@@ -56,7 +56,7 @@ export function Week() {
           <button className="btn icon" onClick={() => setWs(shiftDay(ws, 7))} aria-label="Semana seguinte">›</button>
         </div>
       </PageHead>
-      {prev && prev.focus && <div className="note"><strong>O teu foco para esta semana era:</strong> {prev.focus}</div>}
+      {prev && prev.focus && <div className="note"><strong>O seu foco para esta semana era:</strong> {prev.focus}</div>}
       {(auto.good.length > 0 || auto.fix.length > 0) && (
         <div className="insights">
           {auto.good.map(t => <div className="insight good" key={t}><span className="dot" /><span><b>{t}</b></span></div>)}
@@ -67,9 +67,9 @@ export function Week() {
       <div className="tiles">
         <Tile label="Gastos variáveis" tone={varSum > weekBudget ? "bad" : "good"} value={money(varSum)} sub={"ritmo da semana: " + money(weekBudget)} />
         <Tile label="Treinos" tone={due ? (wos.length >= due ? "good" : "bad") : ""} value={wos.length + " / " + due} />
-        <Tile label="Sono médio" tone={avg == null ? "" : avg >= 7 ? "good" : "bad"} value={avg == null ? "–" : num1(avg) + " h"} sub={sl.length ? shortN + " noites abaixo de 7 h" : "sem registos"} />
+        <Tile label="Sono médio" tone={avg == null ? "" : avg >= 7 ? "good" : "bad"} value={avg == null ? "–" : num1(avg) + " h"} sub={sl.length ? shortN + " noites abaixo de 7 h" : "sem registros"} />
         <Tile label="Peso" tone={wDelta == null ? "" : wDelta <= 0 ? "good" : "bad"} value={endW ? num1(endW.kg) + " kg" : "–"} sub={wDelta != null ? (wDelta > 0 ? "+" : "") + num1(wDelta) + " kg na semana" : null} />
-        <Tile label="Calorias por dia" value={avgKcal == null ? "–" : num0(avgKcal)} sub={foodDays.length ? foodDays.length + (foodDays.length === 1 ? " dia registado" : " dias registados") : "sem registos"} />
+        <Tile label="Calorias por dia" value={avgKcal == null ? "–" : num0(avgKcal)} sub={foodDays.length ? foodDays.length + (foodDays.length === 1 ? " dia registrado" : " dias registrados") : "sem registros"} />
         <Tile label="Tarefas feitas" value={tasksDone} />
       </div>
       <div className="grid">
@@ -80,7 +80,7 @@ export function Week() {
         </Card>
         <Card title="Treino">
           {wos.length ? <div className="list">{wos.map(w => <div className="li" key={w.id}><div className="main">{w.name}</div><span className="muted small num">{WEEKDAYS_SHORT[parseDay(w.date).getDay()]} {fmtShort(w.date)}</span></div>)}</div> : <Empty>Nenhum treino nesta semana.</Empty>}
-          {ups.length > 0 && <div><h3>Sobe a carga no próximo treino</h3><div className="list">{ups.map(u => <div className="li" key={u.name}><div className="main">{u.name} <span className="muted small">({u.dayName})</span></div><span className="num good-text">{num1(u.kg)} kg</span></div>)}</div></div>}
+          {ups.length > 0 && <div><h3>Suba a carga no próximo treino</h3><div className="list">{ups.map(u => <div className="li" key={u.name}><div className="main">{u.name} <span className="muted small">({u.dayName})</span></div><span className="num good-text">{num1(u.kg)} kg</span></div>)}</div></div>}
         </Card>
       </div>
       <FocusForm key={ws + "|" + (cur ? cur.savedAt : "")} ws={ws} current={cur ? cur.focus : ""} suggested={auto.focus} />
@@ -97,7 +97,7 @@ function AgendaAhead({ d, from }) {
   return (
     <div className={"insight " + (clash.length ? "warn" : "good")}>
       <span className="dot" />
-      <span><b>Semana de {fmtShort(from)}: {events === 1 ? "1 compromisso" : events + " compromissos"}.</b> {clash.length ? "Calham com o treino em " + clash.join(", ") + ". " : "Nenhum calha com o treino. "}<a href="#agenda">Ver na Agenda</a></span>
+      <span><b>Semana de {fmtShort(from)}: {events === 1 ? "1 compromisso" : events + " compromissos"}.</b> {clash.length ? "Coincidem com o treino em " + clash.join(", ") + ". " : "Nenhum coincide com o treino. "}<a href="#agenda">Ver na Agenda</a></span>
     </div>
   );
 }
@@ -111,11 +111,11 @@ function FocusForm({ ws, current, suggested }) {
       <p className="muted small" style={{ margin: 0 }}>Uma só coisa, concreta. Aparece na aba Hoje durante a semana seguinte.</p>
       <form className="f" onSubmit={async e => {
         e.preventDefault();
-        if (await d.save("reviews/" + ws, { weekStart: ws, focus: focus.trim(), savedAt: new Date().toISOString() })) toast("Foco guardado.");
+        if (await d.save("reviews/" + ws, { weekStart: ws, focus: focus.trim(), savedAt: new Date().toISOString() })) toast("Foco salvo.");
       }}>
         <Field label="Foco" wide><input type="text" maxLength={140} value={focus} onChange={e => setFocus(e.target.value)} placeholder="ex.: não falhar o treino de pernas" /></Field>
         {suggested && suggested !== focus && <button type="button" className="btn soft small" style={{ justifySelf: "start" }} onClick={() => setFocus(suggested)}>Sugestão: {suggested}</button>}
-        <div><button className="btn primary" type="submit">Guardar foco</button></div>
+        <div><button className="btn primary" type="submit">Salvar foco</button></div>
       </form>
     </Card>
   );

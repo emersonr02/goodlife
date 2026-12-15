@@ -30,7 +30,7 @@ export function Report() {
     try {
       if (navigator.share) { await navigator.share({ title: "Relatório de " + r.name, text }); return }
       await navigator.clipboard.writeText(text); toast("Relatório copiado.");
-    } catch { const res = await saveTextFile("goodlife-" + r.cycle.start.slice(0, 7) + ".txt", text); if (res) toast("Relatório guardado.") }
+    } catch { const res = await saveTextFile("goodlife-" + r.cycle.start.slice(0, 7) + ".txt", text); if (res) toast("Relatório salvo.") }
   }
 
   return (
@@ -41,9 +41,9 @@ export function Report() {
           <button className="btn icon" disabled={back <= 0} onClick={() => setBack(back - 1)} aria-label="Mês seguinte"><Ico name="next" /></button>
         </div>
       </PageHead>
-      {back === 0 && <p className="muted small">Este mês ainda está a decorrer. Os números são até hoje.</p>}
+      {back === 0 && <p className="muted small">Este mês ainda está decorrendo. Os números são até hoje.</p>}
 
-      {r.empty ? <Empty>Sem registos neste período.</Empty> : (
+      {r.empty ? <Empty>Sem registros neste período.</Empty> : (
         <>
           <div className="report-notes">
             <Card title="Correu bem" className="report-good">
@@ -65,15 +65,15 @@ export function Report() {
               <h3 className="report-sub">Gastos do dia a dia contra o previsto</h3>
               {budget.map(b => <Bar key={b.cat} label={b.cat} right={money(b.spent) + (b.plan ? " de " + money(b.plan) : "")} value={b.spent} max={b.plan || b.spent} tone={b.plan && b.spent > b.plan ? "bad" : b.plan && b.spent > b.plan * 0.8 ? "warn" : ""} />)}
             </>}
-          </Card> : <Card title="Dinheiro"><p className="muted small">Sem movimentos registados neste período.</p></Card>}
+          </Card> : <Card title="Dinheiro"><p className="muted small">Sem movimentos registrados neste período.</p></Card>}
 
           <Card title="Corpo">
             <div className="tiles">
               <Tile label="Treinos" value={n.workouts} sub={delta(n.workouts, p.workouts)} />
-              <Tile label="Sono" value={n.sleep != null ? num1(n.sleep) + " h" : "–"} sub={n.sleepNights ? n.sleepNights + (n.sleepNights === 1 ? " noite registada" : " noites registadas") : null} />
+              <Tile label="Sono" value={n.sleep != null ? num1(n.sleep) + " h" : "–"} sub={n.sleepNights ? n.sleepNights + (n.sleepNights === 1 ? " noite registrada" : " noites registradas") : null} />
               <Tile label="Peso" value={n.weightLast != null ? num1(n.weightLast) + " kg" : "–"} sub={n.weightChange != null ? (n.weightChange > 0 ? "+" : "") + num1(n.weightChange) + " kg no mês" : null} />
               {n.steps != null && <Tile label="Passos por dia" value={n.steps.toLocaleString("pt-PT")} sub={delta(n.steps, p.steps)} />}
-              {n.kcal != null && <Tile label="Calorias por dia" value={n.kcal.toLocaleString("pt-PT")} sub={n.foodDays + (n.foodDays === 1 ? " dia registado" : " dias registados")} />}
+              {n.kcal != null && <Tile label="Calorias por dia" value={n.kcal.toLocaleString("pt-PT")} sub={n.foodDays + (n.foodDays === 1 ? " dia registrado" : " dias registrados")} />}
             </div>
           </Card>
 
@@ -88,7 +88,7 @@ export function Report() {
             </Card>
           ) : null}
 
-          <button className="btn" onClick={share}><Ico name="upload" /> Partilhar resumo</button>
+          <button className="btn" onClick={share}><Ico name="upload" /> Compartilhar resumo</button>
         </>
       )}
     </>

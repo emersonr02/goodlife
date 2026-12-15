@@ -28,7 +28,7 @@ export function ImportStatement({ open, onClose }) {
     let text = new TextDecoder("utf-8").decode(buf);
     if (text.includes("�")) text = new TextDecoder("windows-1252").decode(buf);
     const p = parseStatement(text);
-    if (p.error || !p.rows.length) { setErr(p.error || "O ficheiro não tem movimentos. Exporta o extrato em CSV."); setRows(null); return }
+    if (p.error || !p.rows.length) { setErr(p.error || "O arquivo não tem movimentos. Exporte o extrato em CSV."); setRows(null); return }
     setRows(planImport(p.rows, d.tx, d.config).sort((a, b) => b.date.localeCompare(a.date)));
   }
   const set = (key, k, v) => setRows(rs => rs.map(r => (r.key === key ? { ...r, [k]: v } : r)));
@@ -49,9 +49,9 @@ export function ImportStatement({ open, onClose }) {
     <Sheet open={open} onClose={onClose} title="Importar extrato do banco">
       {!rows && (
         <div className="imp-start">
-          <p className="muted">No homebanking, exporta os movimentos em CSV (Excel separado por ponto e vírgula também serve). Funciona com CGD, Millennium, Santander, BPI, Novo Banco, ActivoBank e Revolut.</p>
+          <p className="muted">No homebanking, exporte os movimentos em CSV (Excel separado por ponto e vírgula também serve). Funciona com CGD, Millennium, Santander, BPI, Novo Banco, ActivoBank e Revolut.</p>
           <label className="btn primary">
-            <Ico name="upload" size={18} /> Escolher ficheiro
+            <Ico name="upload" size={18} /> Escolher arquivo
             <input ref={fileRef} type="file" accept=".csv,.txt,text/csv" className="sr-only" onChange={e => read(e.target.files && e.target.files[0])} />
           </label>
           {err && <p className="bad-text" role="alert">{err}</p>}
@@ -59,14 +59,14 @@ export function ImportStatement({ open, onClose }) {
       )}
       {rows && (
         <div className="imp">
-          <p className="muted small">{rows.length} movimentos{dups ? ", " + dups + " já estavam registados (ficam de fora)" : ""}. Confirma as categorias e desmarca o que não for teu, como transferências entre as tuas contas.</p>
+          <p className="muted small">{rows.length} movimentos{dups ? ", " + dups + " já estavam registrados (ficam de fora)" : ""}. Confirme as categorias e desmarque o que não for seu, como transferências entre as suas contas.</p>
           <ul className="imp-list">
             {rows.map(r => (
               <li key={r.key} className={r.include ? "" : "off"}>
                 <input type="checkbox" checked={r.include} onChange={e => set(r.key, "include", e.target.checked)} aria-label={"Importar " + (r.note || r.desc)} />
                 <div className="imp-main">
                   <b>{r.note || r.desc || "Sem descrição"}</b>
-                  <span className="muted small">{fmtShort(r.date)}{r.duplicate ? ", já registado" : ""}</span>
+                  <span className="muted small">{fmtShort(r.date)}{r.duplicate ? ", já registrado" : ""}</span>
                 </div>
                 <span className={"num imp-amt " + (r.type === "in" ? "good-text" : "")}>{r.type === "in" ? "+" : "−"}{money(r.amount)}</span>
                 <select value={r.category} onChange={e => set(r.key, "category", e.target.value)} aria-label="Categoria" disabled={!r.include}>
@@ -78,7 +78,7 @@ export function ImportStatement({ open, onClose }) {
           </ul>
           <div className="inline-form">
             <button type="button" className="btn primary" onClick={save} disabled={busy || !chosen.length}>Importar {chosen.length} movimentos</button>
-            <button type="button" className="btn ghost" onClick={() => setRows(null)}>Outro ficheiro</button>
+            <button type="button" className="btn ghost" onClick={() => setRows(null)}>Outro arquivo</button>
           </div>
         </div>
       )}

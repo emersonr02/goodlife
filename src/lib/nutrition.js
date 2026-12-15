@@ -2,7 +2,7 @@ import { ageFrom } from "./dates.js";
 import { round2 } from "./format.js";
 
 export const MEALS = [
-  ["breakfast", "Pequeno-almoço"],
+  ["breakfast", "Café da manhã"],
   ["lunch", "Almoço"],
   ["snack", "Lanche"],
   ["dinner", "Jantar"],

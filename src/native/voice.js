@@ -12,7 +12,7 @@ export async function listenOnce() {
     const { SpeechRecognition } = await import("@capacitor-community/speech-recognition");
     const perm = await SpeechRecognition.requestPermissions();
     if (perm && perm.speechRecognition && perm.speechRecognition !== "granted") throw new Error("Sem permissão para o microfone.");
-    const r = await SpeechRecognition.start({ language: "pt-PT", maxResults: 1, prompt: "Diz o que queres registar", popup: true, partialResults: false });
+    const r = await SpeechRecognition.start({ language: "pt-PT", maxResults: 1, prompt: "Diga o que quer registrar", popup: true, partialResults: false });
     return ((r && r.matches) || [])[0] || "";
   }
   if (!WebSR) throw new Error("Este navegador não reconhece voz.");
@@ -21,7 +21,7 @@ export async function listenOnce() {
     rec.lang = "pt-PT"; rec.interimResults = false; rec.maxAlternatives = 1;
     let said = "";
     rec.onresult = e => { said = (e.results[0] && e.results[0][0] && e.results[0][0].transcript) || "" };
-    rec.onerror = e => reject(new Error(e.error === "not-allowed" ? "Sem permissão para o microfone." : "Não percebi. Tenta de novo."));
+    rec.onerror = e => reject(new Error(e.error === "not-allowed" ? "Sem permissão para o microfone." : "Não percebi. Tente de novo."));
     rec.onend = () => resolve(said);
     rec.start();
   });

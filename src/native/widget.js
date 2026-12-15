@@ -19,9 +19,9 @@ export function widgetTexts(d, now = new Date()) {
   const trained = (d.workouts || []).some(w => w.date === tk);
   const next = ag.items.filter(i => (i.hard || i.block === "gym") && i.startMin > nowMin && !(i.block === "gym" && trained))[0];
   return {
-    title: hasBudget ? "Podes gastar hoje" : "Avida",
-    value: hasBudget ? money(pace.dailyAllowance) : "Abre para configurar",
-    sub: hasBudget ? (pace.spentToday > 0 ? "Já gastaste " + money(pace.spentToday) + " hoje" : "Ainda sem gastos hoje") : "",
+    title: hasBudget ? "Disponível hoje" : "Avida",
+    value: hasBudget ? money(pace.dailyAllowance) : "Abra para configurar",
+    sub: hasBudget ? (pace.spentToday > 0 ? "Já gastou " + money(pace.spentToday) + " hoje" : "Ainda sem gastos hoje") : "",
     next: next ? (next.block === "gym" ? "Treino" : next.title) + " às " + next.start : ""
   };
 }

@@ -51,13 +51,13 @@ test("Hoje não hides a card for the rest of the day, also after a reload", asyn
   await card(page, "Pesagem da semana").waitFor();
   await page.getByRole("button", { name: "Hoje não: Pesagem da semana" }).click();
   await page.getByText("Pesagem da semana", { exact: true }).waitFor({ state: "detached" });
-  assert.equal(await card(page, "Como dormiste?").count(), 1, "only that card goes");
+  assert.equal(await card(page, "Como dormiu?").count(), 1, "only that card goes");
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("goodlife-dismissed")));
   assert.deepEqual(stored, { day: TODAY, ids: ["weight"] });
 
   await page.reload();
   await page.getByRole("heading", { name: "Para fazer" }).waitFor();
-  await card(page, "Como dormiste?").waitFor();
+  await card(page, "Como dormiu?").waitFor();
   assert.equal(await page.getByText("Pesagem da semana", { exact: true }).count(), 0, "still hidden after a reload");
   assert.equal(docs(await readDb(page), "weights").length, 2, "dismissing saves nothing");
   assert.deepEqual(takeErrors(page), []);
@@ -67,14 +67,14 @@ test("Hoje não hides a card for the rest of the day, also after a reload", asyn
 test("a card dismissed yesterday is back today", async () => {
   const page = await openHoje(app, { seed: configuredSeed(), storage: { "goodlife-dismissed": { day: "2026-11-15", ids: ["weight", "sleep"] } } });
   await card(page, "Pesagem da semana").waitFor();
-  await card(page, "Como dormiste?").waitFor();
+  await card(page, "Como dormiu?").waitFor();
   assert.deepEqual(takeErrors(page), []);
   await page.context().close();
 });
 
 test("the sleep card logs the routine's night in one tap", async () => {
   const page = await openHoje(app, { seed: configuredSeed() });
-  const sleep = card(page, "Como dormiste?");
+  const sleep = card(page, "Como dormiu?");
   await sleep.getByText(/Pela rotina seriam 7,5 h/).waitFor();
   await sleep.getByRole("button", { name: "7,5 h" }).click();
   const s = await waitForDb(page, db => db["sleep/" + TODAY], { what: "the night" });
@@ -86,14 +86,14 @@ test("the sleep card logs the routine's night in one tap", async () => {
 
 test("salary card: Recebi records the month's income", async () => {
   const page = await openHoje(app, { seed: configuredSeed(), now: "2026-11-26T08:30:00" });
-  const income = card(page, "Já recebeste o salário?");
+  const income = card(page, "Já recebeu o salário?");
   await income.getByText(/1800,00\s€|1\s?800,00\s€/).waitFor();
   await income.getByRole("button", { name: "Recebi" }).click();
   const tx = await waitForDb(page, db => docs(db, "transactions").find(t => t.type === "in"), { what: "the salary" });
   assert.equal(tx.amount, 1800);
   assert.equal(tx.date, "2026-11-26");
   assert.equal(tx.category, "Salário");
-  await page.getByText("Já recebeste o salário?", { exact: true }).waitFor({ state: "detached" });
+  await page.getByText("Já recebeu o salário?", { exact: true }).waitFor({ state: "detached" });
   assert.deepEqual(takeErrors(page), []);
   await page.context().close();
 });

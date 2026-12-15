@@ -8,7 +8,7 @@ import { deviceCalendarSupported, devicePrefs, setDevicePrefs, deviceEvents, pub
 import { googleEvents } from "./googleCalendar.js";
 import { outlookEvents } from "./outlookCalendar.js";
 
-export const DEVICE = { id: "device", name: "Telemóvel", kind: "device" };
+export const DEVICE = { id: "device", name: "Celular", kind: "device" };
 export const GOOGLE = { id: "google", name: "Google Calendar", kind: "google" };
 export const OUTLOOK = { id: "outlook", name: "Outlook", kind: "outlook" };
 

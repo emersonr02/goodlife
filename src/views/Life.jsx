@@ -33,7 +33,7 @@ function Habits() {
   return (
     <>
       <Card title="Hábitos">
-        {!d.habits.length && <Empty>Os teus hábitos, para além do treino e do sono: ler, esticar, meditar, sem ecrãs à noite. Aparecem no Hoje para riscar.</Empty>}
+        {!d.habits.length && <Empty>Os seus hábitos, para além do treino e do sono: ler, esticar, meditar, sem telas à noite. Aparecem no Hoje para riscar.</Empty>}
         <ul className="hb-list">
           {d.habits.map(h => {
             const on = habitOn(h, tk), done = d.habitLogs.some(l => l.id === habitLogId(tk, h.id));
@@ -78,12 +78,12 @@ function PersonSheet({ person, onDone }) {
   const setGift = (id, k, v) => setF(s => ({ ...s, gifts: s.gifts.map(x => (x.id === id ? { ...x, [k]: v } : x)) }));
   const addGift = () => { if (!g.name.trim()) return; setF(s => ({ ...s, gifts: [...s.gifts, { id: Date.now().toString(36), name: g.name.trim(), occasion: g.occasion.trim(), status: "idea" }] })); setG({ name: "", occasion: "" }) };
   async function save() {
-    if (!f.name.trim()) return toast("Escreve o nome.");
+    if (!f.name.trim()) return toast("Escreva o nome.");
     const { id, bd, since, everyDays, lastContact, ...rest } = f;
     const doc = { ...rest, name: f.name.trim(), relation: (f.relation || "").trim(), notes: (f.notes || "").trim() };
     if (person && person.id) await d.save("people/" + person.id, doc);
     else await d.add("people", doc);
-    toast("Guardado.");
+    toast("Salvo.");
     onDone();
   }
   return (
@@ -92,8 +92,8 @@ function PersonSheet({ person, onDone }) {
         <Field label="Nome"><input type="text" maxLength={50} value={f.name} onChange={e => set("name", e.target.value)} /></Field>
         <Field label="Quem é"><input type="text" maxLength={40} value={f.relation} onChange={e => set("relation", e.target.value)} placeholder="mãe, amigo, colega…" /></Field>
       </div>
-      <Field label="Data de nascimento" hint="Se não souberes o ano, põe um qualquer: só o dia e o mês contam para o aniversário."><input type="date" value={/^\d{4}-/.test(f.birthday || "") ? f.birthday : f.birthday ? "2000-" + f.birthday : ""} onChange={e => set("birthday", e.target.value)} /></Field>
-      <Field label="Sobre a pessoa" wide><textarea rows={4} maxLength={2000} value={f.notes} onChange={e => set("notes", e.target.value)} placeholder="Do que gosta, o que está a viver, coisas a lembrar…" /></Field>
+      <Field label="Data de nascimento" hint="Se não souber o ano, coloque um qualquer: só o dia e o mês contam para o aniversário."><input type="date" value={/^\d{4}-/.test(f.birthday || "") ? f.birthday : f.birthday ? "2000-" + f.birthday : ""} onChange={e => set("birthday", e.target.value)} /></Field>
+      <Field label="Sobre a pessoa" wide><textarea rows={4} maxLength={2000} value={f.notes} onChange={e => set("notes", e.target.value)} placeholder="Do que gosta, o que está vivendo, coisas lembrando…" /></Field>
       <p className="food-sec">Presentes</p>
       {f.gifts.length > 0 && (
         <ul className="hb-list">
@@ -111,7 +111,7 @@ function PersonSheet({ person, onDone }) {
         <input type="text" className="input" maxLength={40} value={g.occasion} onChange={e => setG(s => ({ ...s, occasion: e.target.value }))} placeholder="Ocasião" aria-label="Ocasião do novo presente" />
         <button type="button" className="btn small" onClick={addGift}>Juntar</button>
       </div>
-      <button type="button" className="btn primary lg block" onClick={save}>Guardar</button>
+      <button type="button" className="btn primary lg block" onClick={save}>Salvar</button>
       {person && person.id && <DeleteBlock text="Apagar pessoa" onConfirm={async () => { await d.remove("people/" + person.id); onDone() }} />}
     </div>
   );
@@ -137,7 +137,7 @@ function People() {
         </Card>
       )}
       <Card title="Pessoas" aside={<button type="button" className="linklike small" onClick={() => setEdit({})}>Juntar pessoa</button>}>
-        {!list.length && <Empty>Família e amigos: aniversários, o que queres lembrar sobre cada um e as ideias de presentes, com o que já deste.</Empty>}
+        {!list.length && <Empty>Família e amigos: aniversários, o que quer lembrar sobre cada um e as ideias de presentes, com o que já deu.</Empty>}
         <ul className="hb-list">
           {list.map(p => {
             const bd = nextBirthday(p.birthday, tk);
@@ -173,7 +173,7 @@ function Projects() {
   const list = d.projects.slice().sort((a, b) => (order[a.status] ?? 0) - (order[b.status] ?? 0) || a.name.localeCompare(b.name));
   return (
     <>
-      {!list.length && <Empty>Projetos paralelos ao trabalho, com o objetivo, o próximo passo e as horas que lhes dás por semana.</Empty>}
+      {!list.length && <Empty>Projetos paralelos ao trabalho, com o objetivo, o próximo passo e as horas que lhes dá por semana.</Empty>}
       {list.map(p => {
         const h = projectHoursWeek(p, tk), target = Number(p.hoursWeek) || 0;
         return (
@@ -195,7 +195,7 @@ function Projects() {
         { k: "hoursWeek", label: "Horas por semana", type: "number", step: "0.5" },
         { k: "status", label: "Estado", type: "select", options: [["active", "Ativo"], ["paused", "Em pausa"], ["done", "Acabado"]] }
       ]} />
-      {edit && edit.log && edit.log.length > 0 && <Card title={"Horas registadas em " + edit.name}><ul className="hb-list">{edit.log.slice().reverse().slice(0, 30).map((l, i) => { const idx = edit.log.length - 1 - i; return <li key={idx}><span className="main">{fmt(l.date)}: {num1(l.hours)} h</span><DeleteButton label="Tirar estas horas" onConfirm={async () => { const log = edit.log.filter((_, k) => k !== idx); await d.patch("projects/" + edit.id, { log }); setEdit({ ...edit, log }) }} /></li> })}</ul></Card>}
+      {edit && edit.log && edit.log.length > 0 && <Card title={"Horas registradas em " + edit.name}><ul className="hb-list">{edit.log.slice().reverse().slice(0, 30).map((l, i) => { const idx = edit.log.length - 1 - i; return <li key={idx}><span className="main">{fmt(l.date)}: {num1(l.hours)} h</span><DeleteButton label="Tirar estas horas" onConfirm={async () => { const log = edit.log.filter((_, k) => k !== idx); await d.patch("projects/" + edit.id, { log }); setEdit({ ...edit, log }) }} /></li> })}</ul></Card>}
       <Card title="Novo projeto">
         <form className="f" onSubmit={async e => { e.preventDefault(); if (!f.name.trim()) return; await d.add("projects", { name: f.name.trim(), goal: f.goal.trim(), nextStep: f.nextStep.trim(), hoursWeek: toNum(f.hoursWeek) || 0, status: "active", log: [] }); setF({ name: "", goal: "", nextStep: "", hoursWeek: "" }); toast("Projeto criado.") }}>
           <div className="row">
@@ -221,7 +221,7 @@ export function JournalLine({ day = todayKey(), compact = false }) {
   async function save(en = energy, tx = text) {
     if (!tx.trim() && !en) return;
     await d.save("journal/" + day, { date: day, text: tx.trim(), energy: en || null });
-    toast("Guardado no diário.");
+    toast("Salvo no diário.");
   }
   return (
     <div className={"jr" + (compact ? " compact" : "")}>
@@ -231,7 +231,7 @@ export function JournalLine({ day = todayKey(), compact = false }) {
       </div>
       <form className="inline-form" onSubmit={e => { e.preventDefault(); save() }}>
         <input type="text" className="input" maxLength={280} value={text} onChange={e => setText(e.target.value)} placeholder="Como correu o dia, numa linha" aria-label="Diário" />
-        <button className="btn small" type="submit">Guardar</button>
+        <button className="btn small" type="submit">Salvar</button>
       </form>
     </div>
   );
@@ -245,9 +245,9 @@ function Journal() {
   return (
     <>
       <Card title="Hoje"><JournalLine /></Card>
-      {pat && <Card title="O que se nota"><p style={{ margin: 0 }}>Depois de dormir 7 horas ou mais, a tua energia anda em <b>{num1(pat.rested)}</b>; com menos, em <b>{num1(pat.short)}</b> (de 1 a 5, em {pat.n} dias).</p></Card>}
+      {pat && <Card title="O que se nota"><p style={{ margin: 0 }}>Depois de dormir 7 horas ou mais, a sua energia anda em <b>{num1(pat.rested)}</b>; com menos, em <b>{num1(pat.short)}</b> (de 1 a 5, em {pat.n} dias).</p></Card>}
       <Card title="Dias anteriores">
-        {!list.length ? <Empty>Uma linha por dia e a energia de 1 a 5. Com o tempo, a app mostra como o sono e o treino mexem com ela.</Empty> : (
+        {!list.length ? <Empty>Uma linha por dia e a energia de 1 a 5. Com o tempo, o app mostra como o sono e o treino mexem com ela.</Empty> : (
           <ul className="hb-list">
             {list.map(j => <li key={j.id}><span className="jr-dot" data-e={j.energy || 0}>{j.energy || "–"}</span><button type="button" className="main linkrow" onClick={() => setEdit(j)}><b>{fmt(j.date)}</b><span className="small">{j.text}</span></button></li>)}
           </ul>

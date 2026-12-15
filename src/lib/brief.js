@@ -30,6 +30,6 @@ export function dayBrief({ routine, events = [], tasks = [], config = {}, workou
   if (pays.length) parts.push("pagar " + list(pays));
   if (!parts.length) return null;
   let body = parts.map((p, i) => (i ? p : p.charAt(0).toUpperCase() + p.slice(1))).join(". ") + ".";
-  if (clash) body = clash.item.title + " calha com o treino: abre a Avida para o mudar. " + body;
-  return { wake: ag.wake, title: clash ? "Hoje há um conflito na agenda" : "O teu dia", body, clash: !!clash };
+  if (clash) body = clash.item.title + " coincide com o treino: abra a Avida para o mudar. " + body;
+  return { wake: ag.wake, title: clash ? "Hoje há um conflito na agenda" : "O seu dia", body, clash: !!clash };
 }

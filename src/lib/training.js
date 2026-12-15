@@ -59,11 +59,11 @@ export function suggestFor(workouts, pe, { light = false } = {}) {
   if (light) return { kg: kg || "", hint: "Hoje mantém a carga: " + did, up: false, down: false };
   if (t && kg > 0 && Number(last.reps) >= t.hi && Number(last.sets) >= Number(pe.sets || 0)) {
     const step = loadStep(pe.name, kg);
-    return { kg: kg + step, hint: "Sobe " + num1(step) + " kg: da última vez fizeste " + did, up: true, down: false };
+    return { kg: kg + step, hint: "Suba " + num1(step) + " kg: da última vez fez " + did, up: true, down: false };
   }
   if (t && kg > 0 && prev && Number(prev.kg) === kg && Number(last.reps) < t.lo && Number(prev.reps) < t.lo) {
     const lower = round(kg * 0.9, kg < 10 ? 0.5 : kg < 20 ? 1 : 2.5);
-    return { kg: lower, hint: "Duas sessões abaixo de " + t.lo + " repetições com " + num1(kg) + " kg: baixa para " + num1(lower) + " kg e volta a subir", up: false, down: true };
+    return { kg: lower, hint: "Duas sessões abaixo de " + t.lo + " repetições com " + num1(kg) + " kg: baixe para " + num1(lower) + " kg e volta a subir", up: false, down: true };
   }
   return { kg: kg || "", hint: "Última vez: " + did, up: false, down: false };
 }
@@ -77,7 +77,7 @@ export function readiness(sleep, today, targetHours = 7.5) {
   if (!night || !(Number(night.hours) > 0)) return null;
   const h = Number(night.hours);
   const light = h < 6 || h < targetHours - 1.5;
-  return { light, hours: h, text: light ? "Dormiste " + num1(h) + " h. Faz a versão leve: uma série a menos e a carga de sempre." : "" };
+  return { light, hours: h, text: light ? "Dormiu " + num1(h) + " h. Faça a versão leve: uma série a menos e a carga de sempre." : "" };
 }
 
 /** Index of the plan day that comes next in the rotation, skipping days with no exercises. */
@@ -113,9 +113,9 @@ export const workoutKcal = w => Number(w.kcal) || (Number(w.durationMin) ? Math.
 /* ---------- training cycles (periodization) ---------- */
 
 export const WEEK_TYPES = {
-  volume: { name: "Semana de volume", short: "Volume", text: "O plano como está: repetições do plano e a carga sobe quando chegas ao topo." },
+  volume: { name: "Semana de volume", short: "Volume", text: "O plano como está: repetições do plano e a carga sobe quando chega ao topo." },
   forca: { name: "Semana de força", short: "Força", text: "Menos repetições (cerca de 4 a 6), cerca de 10 % mais carga e descansos mais longos." },
-  deload: { name: "Semana de descanso ativo", short: "Deload", text: "Cerca de 60 % da carga e menos séries, para o corpo recuperar e voltares mais forte." }
+  deload: { name: "Semana de descanso ativo", short: "Deload", text: "Cerca de 60 % da carga e menos séries, para o corpo recuperar e voltar mais forte." }
 };
 export const CYCLES = {
   "3+1": { label: "3 semanas de volume e 1 de descanso", pattern: ["volume", "volume", "volume", "deload"] },

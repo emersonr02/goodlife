@@ -79,7 +79,7 @@ public class ScreenGuardPlugin extends Plugin {
     public void requestAdmin(PluginCall call) {
         Intent i = new Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN);
         i.putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin());
-        i.putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, "Impede que a Avida seja desinstalada enquanto os bloqueios estão ativos.");
+        i.putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, "Impede que a Avida seja desinstalada enquanto a trava das regras estiver ligada.");
         open(i);
         call.resolve();
     }

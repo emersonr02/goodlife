@@ -35,7 +35,7 @@ function AndroidApp({ account }) {
   if (!account) return null;
   if (account.testMode) return (
     <Card title="Modo de teste" className="accent-border">
-      <p className="muted small" style={{ margin: 0 }}>Os dados estão guardados só neste aparelho, sem conta nem Firebase. Para testar com os teus dados, importa a cópia de segurança aqui em baixo.</p>
+      <p className="muted small" style={{ margin: 0 }}>Os dados estão salvos só neste aparelho, sem conta nem Firebase. Para testar com os seus dados, importe o backup aqui embaixo.</p>
       <div className="inline-form">
         <button className="btn" onClick={account.leave}>Sair do modo de teste</button>
         <WipeButton onConfirm={account.wipe} />
@@ -44,21 +44,21 @@ function AndroidApp({ account }) {
   );
   return (
     <Card title="App Android">
-      {!isNative() && <p className="muted small" style={{ margin: 0 }}>Descarrega a versão mais recente em <a href={APK_URL}>{APK_URL.replace("https://", "")}</a> (com a sessão do GitHub iniciada no telemóvel). Cada nova versão instala-se por cima da anterior.</p>}
+      {!isNative() && <p className="muted small" style={{ margin: 0 }}>Baixa a versão mais recente em <a href={APK_URL}>{APK_URL.replace("https://", "")}</a> (com a sessão do GitHub iniciada no celular). Cada nova versão instala-se por cima da anterior.</p>}
       {account.hasPassword
-        ? <p className="sumline good" style={{ margin: 0 }}>Na app Android entras com <strong>{account.email}</strong> e a palavra-passe que definiste. Os dados são os mesmos.</p>
+        ? <p className="sumline good" style={{ margin: 0 }}>No app Android entra com <strong>{account.email}</strong> e a senha que definiu. Os dados são os mesmos.</p>
         : (
           <form className="f" onSubmit={async e => {
             e.preventDefault();
-            if (pwd.length < 8) return toast("Usa pelo menos 8 caracteres.");
+            if (pwd.length < 8) return toast("Use pelo menos 8 caracteres.");
             setBusy(true);
-            try { await account.linkPassword(pwd); toast("Palavra-passe definida. Já podes entrar na app Android."); setPwd("") }
-            catch (err) { toast(err && err.code === "auth/requires-recent-login" ? "Por segurança, termina a sessão, volta a entrar com Google e tenta de novo." : err && err.code === "auth/operation-not-allowed" ? "Ativa primeiro Email/Password no Firebase (Authentication → Sign-in method)." : "Não foi possível definir a palavra-passe.") }
+            try { await account.linkPassword(pwd); toast("Senha definida. Já pode entrar no app Android."); setPwd("") }
+            catch (err) { toast(err && err.code === "auth/requires-recent-login" ? "Por segurança, encerre a sessão, volte a entrar com Google e tente de novo." : err && err.code === "auth/operation-not-allowed" ? "Ative primeiro Email/Password no Firebase (Authentication → Sign-in method)." : "Não foi possível definir a senha.") }
             setBusy(false);
           }}>
-            <p className="muted small" style={{ margin: 0 }}>A app Android entra com email e palavra-passe. Define uma palavra-passe para <strong>{account.email}</strong>; fica ligada a esta conta e aos mesmos dados.</p>
-            <Field label="Nova palavra-passe"><input type="password" autoComplete="new-password" minLength={8} value={pwd} onChange={e => setPwd(e.target.value)} /></Field>
-            <div><button className="btn primary" type="submit" disabled={busy}>Definir palavra-passe</button></div>
+            <p className="muted small" style={{ margin: 0 }}>O app Android entra com email e senha. Defina uma senha para <strong>{account.email}</strong>; fica ligada a esta conta e aos mesmos dados.</p>
+            <Field label="Nova senha"><input type="password" autoComplete="new-password" minLength={8} value={pwd} onChange={e => setPwd(e.target.value)} /></Field>
+            <div><button className="btn primary" type="submit" disabled={busy}>Definir senha</button></div>
           </form>
         )}
     </Card>
@@ -68,7 +68,7 @@ function AndroidApp({ account }) {
 function Notifications({ c, set }) {
   const prefs = notificationPrefs(c);
   return (
-    <Card title="Lembretes" aside={isNative() ? "neste telemóvel" : "só na app Android"}>
+    <Card title="Lembretes" aside={isNative() ? "neste celular" : "só no app Android"}>
       <div className="checklist">
         {NOTIFICATION_KINDS.map(([k, l]) => (
           <label key={k} className="check"><input type="checkbox" checked={!!prefs[k]} onChange={e => set("notifications", { ...prefs, [k]: e.target.checked })} /> {l}</label>
@@ -80,8 +80,8 @@ function Notifications({ c, set }) {
 
 function GuidedSetup() {
   return (
-    <Card title="Refazer com perguntas" aside="pré-preenchida com o que já tens">
-      <p className="muted small">Responde de novo só à parte que mudou. A app recalcula metas, plano, orçamento ou rotina.</p>
+    <Card title="Refazer com perguntas" aside="pré-preenchida com o que já tem">
+      <p className="muted small">Responda de novo só à parte que mudou. O app recalcula metas, plano, orçamento ou rotina.</p>
       <div className="more-grid">
         {SECTIONS.map(([id, label, icon]) => <a key={id} className="more-item" href={"#configurar/" + id}><Ico name={icon} />{label}</a>)}
       </div>
@@ -107,27 +107,27 @@ function Watch() {
   const [busy, setBusy] = useState("");
   if (!healthSupported()) return (
     <Card title="Relógio">
-      <p className="muted small" style={{ margin: 0 }}>Na app Android, a Avida lê do Health Connect o sono, os passos e o peso que o relógio já mede (Zepp, Samsung Health, Google Fit).</p>
+      <p className="muted small" style={{ margin: 0 }}>No app Android, a Avida lê do Health Connect o sono, os passos e o peso que o relógio já mede (Zepp, Samsung Health, Google Fit).</p>
     </Card>
   );
   async function connect() {
-    setBusy("A ligar…");
+    setBusy("Ligando…");
     try {
       const av = await healthAvailability();
-      if (av !== "Available") { toast(av === "NotInstalled" ? "Instala ou atualiza o Health Connect na Play Store e volta a tentar." : "Este telemóvel não suporta o Health Connect."); setBusy(""); return }
-      if (!p.on && !(await askHealthAccess())) { toast("Sem permissão. Podes dá-la em Health Connect, Permissões de apps, Avida."); setBusy(""); return }
+      if (av !== "Available") { toast(av === "NotInstalled" ? "Instale ou atualize o Health Connect na Play Store e volte a tentar." : "Este celular não suporta o Health Connect."); setBusy(""); return }
+      if (!p.on && !(await askHealthAccess())) { toast("Sem permissão. Conceda em Health Connect, Permissões de apps, Avida."); setBusy(""); return }
       setHealthPrefs({ on: true });
       setBusy("A ler o relógio…");
       const r = await syncHealth(d);
       setP(healthPrefs());
-      toast(r.nights + r.steps + r.weights ? "Lido: " + r.nights + " noites, " + r.steps + " dias de passos, " + r.weights + " pesos." : "Ligado, mas o Health Connect ainda não tem dados. Confirma que a app do relógio partilha com ele.");
+      toast(r.nights + r.steps + r.weights ? "Lido: " + r.nights + " noites, " + r.steps + " dias de passos, " + r.weights + " pesos." : "Ligado, mas o Health Connect ainda não tem dados. Confirme que o app do relógio compartilha com ele.");
     } catch (_) { toast("Não foi possível ler o Health Connect.") }
     setBusy("");
   }
   const ago = p.last ? Math.round((Date.now() - new Date(p.last).getTime()) / 60000) : null;
   return (
     <Card title="Relógio" aside="Health Connect">
-      <p className="muted small" style={{ margin: 0 }}>O sono, os passos e o peso que o relógio mede entram sozinhos sempre que abres a app. O que registares à mão nunca é substituído.</p>
+      <p className="muted small" style={{ margin: 0 }}>O sono, os passos e o peso que o relógio mede entram sozinhos sempre que abre o app. O que registrar à mão nunca é substituído.</p>
       {p.on && <p className="small" style={{ margin: 0 }}>Ligado{ago != null ? ", atualizado " + (ago < 1 ? "agora mesmo" : ago < 60 ? "há " + ago + " min" : "há " + Math.round(ago / 60) + " h") : ""}.</p>}
       <div className="inline-form">
         <button className="btn primary" onClick={connect} disabled={!!busy}>{busy || (p.on ? "Atualizar agora" : "Ligar ao Health Connect")}</button>
@@ -136,7 +136,7 @@ function Watch() {
       </div>
       <details className="guide">
         <summary>Relógio Amazfit (Zepp)</summary>
-        <p>Na app Zepp: Perfil, Adicionar contas, Health Connect, e ativa Sono, Passos e Peso. Depois toca em Ligar aqui.</p>
+        <p>No app Zepp: Perfil, Adicionar contas, Health Connect, e ative Sono, Passos e Peso. Depois toca em Ligar aqui.</p>
       </details>
     </Card>
   );
@@ -154,11 +154,11 @@ function BankNotifications() {
   if (!st.supported) return null;
   return (
     <Card title="Gastos das notificações do banco" aside={st.enabled ? "ligado" : "desligado"}>
-      <p className="muted small" style={{ margin: 0 }}>Quando o banco, o MB WAY ou o Revolut avisam de um pagamento, a Avida propõe o gasto no Hoje, já com a categoria. Só ficam guardadas neste telemóvel as notificações com um valor em euros, e nada é registado sem o teu toque.</p>
+      <p className="muted small" style={{ margin: 0 }}>Quando o banco, o MB WAY ou o Revolut avisam de um pagamento, a Avida propõe o gasto no Hoje, já com a categoria. Só ficam salvas neste celular as notificações com um valor em euros, e nada é registrado sem o seu toque.</p>
       <div className="inline-form">
-        <button className="btn primary" onClick={openBankSettings}>{st.enabled ? "Gerir acesso" : "Dar acesso às notificações"}</button>
+        <button className="btn primary" onClick={openBankSettings}>{st.enabled ? "Gerenciar acesso" : "Dar acesso às notificações"}</button>
       </div>
-      {!st.enabled && <p className="muted small" style={{ margin: 0 }}>No ecrã que abre, ativa a Avida e confirma. Volta aqui depois.</p>}
+      {!st.enabled && <p className="muted small" style={{ margin: 0 }}>Na tela que abre, ative a Avida e confirme. Volte aqui depois.</p>}
     </Card>
   );
 }
@@ -210,17 +210,17 @@ function AiSetup() {
   const on = aiConfigured();
   return (
     <Card title="Assistente com Gemini" aside={on ? "ligado" : "por ligar"}>
-      <p className="muted small" style={{ margin: 0 }}>Regista por frase ou por foto (prato e talão) e responde a perguntas sobre os teus números. A IA propõe e tu confirmas; os cálculos continuam a ser da app. Paga-se com os créditos do Google Cloud que vêm com o Google AI Pro, e a chave fica só na ponte, nunca na app.</p>
-      {uid && <div className="inline-form"><span className="muted small">O teu id de conta: <code>{uid}</code></span><button type="button" className="btn small ghost" onClick={async () => { try { await navigator.clipboard.writeText(uid); toast("Id copiado.") } catch (_) { toast("Não deu para copiar.") } }}>Copiar</button></div>}
+      <p className="muted small" style={{ margin: 0 }}>Registre por frase ou por foto (prato e recibo) e responda a perguntas sobre os seus números. A IA propõe e você confirma; os cálculos continuam sendo do app. Paga-se com os créditos do Google Cloud que vêm com o Google AI Pro, e a chave fica só na ponte, nunca no app.</p>
+      {uid && <div className="inline-form"><span className="muted small">O seu id de conta: <code>{uid}</code></span><button type="button" className="btn small ghost" onClick={async () => { try { await navigator.clipboard.writeText(uid); toast("Id copiado.") } catch (_) { toast("Não deu para copiar.") } }}>Copiar</button></div>}
       <details className="guide">
         <summary>Ligar a IA (configuração única)</summary>
         <ol>
-          <li>Com a conta Google da assinatura AI Pro, abre developers.google.com/profile, cria o perfil do Google Developer Program e ativa os benefícios do AI Pro.</li>
-          <li>Em console.cloud.google.com cria uma conta de faturação (pede cartão, mas os créditos gastam-se primeiro) e, em Faturação, Orçamentos e alertas, um orçamento de 10 dólares com aviso a 50% e 90%.</li>
-          <li>Em aistudio.google.com reclama os créditos mensais e cria uma chave da API (Get API key) no projeto que tem a faturação. Não a coles em mais lado nenhum.</li>
-          <li>Em dash.cloudflare.com, Workers e Pages, cria um Worker chamado avida-ai e cola o código do ficheiro worker/ai.js do repositório. Publica.</li>
-          <li>No Worker, em Definições, Variáveis e segredos, cria o segredo GEMINI_API_KEY com a chave e o segredo ALLOWED_UIDS com o teu id de conta (acima).</li>
-          <li>Copia o endereço do Worker e, no GitHub, em Settings, Secrets and variables, Actions, Variables, cria AI_URL com esse endereço. A próxima versão da app já traz a IA.</li>
+          <li>Com a conta Google da assinatura AI Pro, abra developers.google.com/profile, crie o perfil do Google Developer Program e ative os benefícios do AI Pro.</li>
+          <li>Em console.cloud.google.com cria uma conta de faturamento (pede cartão, mas os créditos gastam-se primeiro) e, em Faturamento, Orçamentos e alertas, um orçamento de 10 dólares com aviso a 50% e 90%.</li>
+          <li>Em aistudio.google.com reclama os créditos mensais e crie uma chave da API (Get API key) no projeto que tem o faturamento. Não cole em nenhum outro lugar.</li>
+          <li>Em dash.cloudflare.com, Workers e Pages, crie um Worker chamado avida-ai e cole o código do arquivo worker/ai.js do repositório. Publique.</li>
+          <li>No Worker, em Configurações, Variáveis e segredos, crie o segredo GEMINI_API_KEY com a chave e o segredo ALLOWED_UIDS com o seu id de conta (acima).</li>
+          <li>Copie o endereço do Worker e, no GitHub, em Settings, Secrets and variables, Actions, Variables, crie AI_URL com esse endereço. A próxima versão do app já traz a IA.</li>
         </ol>
       </details>
     </Card>
@@ -229,43 +229,43 @@ function AiSetup() {
 
 function Calendars() {
   return (
-    <Card title="Calendários" aside="ligações na Agenda">
-      <p className="muted small" style={{ margin: 0 }}>A Agenda junta os teus compromissos à rotina: avisa quando um choca com o treino, encontra espaço para as tarefas e lembra-te 15 minutos antes.</p>
+    <Card title="Calendários" aside="conexões na Agenda">
+      <p className="muted small" style={{ margin: 0 }}>A Agenda junta os seus compromissos à rotina: avisa quando um choca com o treino, encontra espaço para as tarefas e lembre-se 15 minutos antes.</p>
       <div><a className="btn" href="#agenda">Abrir a Agenda</a></div>
       <details className="guide">
-        <summary>No telemóvel Android</summary>
-        <p>Para a Avida pôr os treinos e os pagamentos no teu Google Calendar (e não só no telemóvel), cria primeiro em calendar.google.com um calendário chamado Avida; depois, na Agenda, toca em Ativar em "Pôr a Avida no calendário". Sem ele, a app cria um calendário só no telemóvel.</p>
-        <p>Na Agenda, toca em Ligar no Calendário do telemóvel e aceita a permissão. Entram todos os calendários que já vês no telemóvel: Google, Samsung e Outlook. Para o Outlook aparecer, na app Outlook abre Definições, toca na tua conta e ativa Sincronizar calendários.</p>
+        <summary>No celular Android</summary>
+        <p>Para a Avida pôr os treinos e os pagamentos no seu Google Calendar (e não só no celular), crie primeiro em calendar.google.com um calendário chamado Avida; depois, na Agenda, toque em Ativar em "Pôr a Avida no calendário". Sem ele, o app cria um calendário só no celular.</p>
+        <p>Na Agenda, toque em Ligar no Calendário do celular e aceite a permissão. Entram todos os calendários que já vê no celular: Google, Samsung e Outlook. Para o Outlook aparecer, no app Outlook abre Configurações, toque na sua conta e ative Sincronizar calendários.</p>
       </details>
       <details className="guide">
         <summary>Google Calendar no computador (configuração única)</summary>
         <ol>
-          <li>Abre console.cloud.google.com com a mesma conta do Firebase e escolhe o projeto da Avida.</li>
-          <li>Em APIs e serviços, Biblioteca, procura Google Calendar API e toca em Ativar.</li>
-          <li>Em Google Auth Platform, Público-alvo, confirma Externo e Em produção (em teste, o acesso caduca ao fim de 7 dias).</li>
-          <li>Em Acesso a dados, adiciona os âmbitos calendar.calendarlist.readonly e calendar.events.readonly. Ignora o pedido de verificação.</li>
-          <li>Entra na Avida com a conta Google e, na Agenda, toca em Ligar no Google Calendar. Se aparecer "A Google não validou esta app", toca em Avançadas e continua.</li>
+          <li>Abra console.cloud.google.com com a mesma conta do Firebase e escolha o projeto da Avida.</li>
+          <li>Em APIs e serviços, Biblioteca, procure Google Calendar API e toque em Ativar.</li>
+          <li>Em Google Auth Platform, Público-alvo, confirme Externo e Em produção (em teste, o acesso caduca ao fim de 7 dias).</li>
+          <li>Em Acesso a dados, adiciona os âmbitos calendar.calendarlist.readonly e calendar.events.readonly. Ignore o pedido de verificação.</li>
+          <li>Entre na Avida com a conta Google e, na Agenda, toque em Ligar no Google Calendar. Se aparecer "A Google não validou este app", toque em Avançadas e continua.</li>
         </ol>
       </details>
       <details className="guide">
-        <summary>Link de subscrição (configuração única, gratuita)</summary>
+        <summary>Link de assinatura (configuração única, gratuita)</summary>
         <ol>
-          <li>Cria uma conta gratuita em dash.cloudflare.com.</li>
-          <li>Em Workers e Pages, cria um Worker chamado goodlife-feed e cola o código do ficheiro worker/feed.js do repositório. Publica.</li>
-          <li>Copia o endereço do Worker (termina em workers.dev) e, no GitHub, em Settings, Secrets and variables, Actions, Variables, cria FEED_URL com esse endereço.</li>
-          <li>Publica as regras novas do Firestore (o envio automático do Firebase faz isso).</li>
-          <li>Na Agenda, toca em Criar link e cola-o no Google Calendar em Outros calendários, A partir de URL.</li>
+          <li>Crie uma conta gratuita em dash.cloudflare.com.</li>
+          <li>Em Workers e Pages, crie um Worker chamado goodlife-feed e cole o código do arquivo worker/feed.js do repositório. Publique.</li>
+          <li>Copie o endereço do Worker (termina em workers.dev) e, no GitHub, em Settings, Secrets and variables, Actions, Variables, crie FEED_URL com esse endereço.</li>
+          <li>Publique as regras novas do Firestore (o envio automático do Firebase faz isso).</li>
+          <li>Na Agenda, toque em Criar link e cole no Google Calendar em Outros calendários, A partir de URL.</li>
         </ol>
       </details>
       <details className="guide">
         <summary>Outlook no computador (configuração única)</summary>
         <ol>
-          <li>Em entra.microsoft.com (precisa de uma conta Azure gratuita), Registos de aplicações, cria um registo novo: contas pessoais e de organizações.</li>
+          <li>Em entra.microsoft.com (precisa de uma conta Azure gratuita), Registros de aplicações, crie um registro novo: contas pessoais e de organizações.</li>
           <li>Em Autenticação, adiciona a plataforma Aplicação de página única com o endereço do site seguido de oauth-ms.html.</li>
           <li>Em Permissões da API, adiciona Microsoft Graph, Calendars.Read (delegada).</li>
-          <li>Copia o ID da aplicação (cliente) e, no GitHub, em Settings, Secrets and variables, Actions, Variables, cria MS_CLIENT_ID com esse valor. O próximo envio do site já traz o Outlook.</li>
+          <li>Copie o ID da aplicação (cliente) e, no GitHub, em Settings, Secrets and variables, Actions, Variables, crie MS_CLIENT_ID com esse valor. O próximo envio do site já traz o Outlook.</li>
         </ol>
-        <p>Sem isto, exporta o calendário do Outlook como ficheiro .ics e importa-o na Agenda.</p>
+        <p>Sem isto, exporte o calendário do Outlook como arquivo .ics e importe na Agenda.</p>
       </details>
     </Card>
   );
@@ -299,7 +299,7 @@ function Profile({ c, set }) {
         <Field label="Proteína (g por kg)"><NumInput step="0.1" min="1" max="3" value={p.proteinPerKg ?? 2} onChange={v => setP("proteinPerKg", v)} /></Field>
       </div>
       {t ? <p className="sumline good" style={{ margin: 0 }}>Com {w.kg} kg: metabolismo em repouso {num0(t.bmr)} kcal, gasto sem treino {num0(t.base)} kcal. Meta num dia sem treino: <strong>{num0(t.kcal)} kcal</strong>, proteína {t.protein} g, hidratos {t.carbs} g, gordura {t.fat} g, água {(t.waterMl / 1000).toFixed(1).replace(".", ",")} L. Nos dias de treino a meta sobe com as calorias do treino.</p>
-        : <p className="muted small" style={{ margin: 0 }}>Preenche a data de nascimento e a altura, e regista um peso em Saúde, para ver a tua meta.</p>}
+        : <p className="muted small" style={{ margin: 0 }}>Preencha a data de nascimento e a altura, e registre um peso em Saúde, para ver a sua meta.</p>}
     </Card>
   );
 }
@@ -321,26 +321,26 @@ function Budget({ c, set }) {
           <Field label="Dia do salário"><NumInput step="1" min="1" max="31" value={c.salaryDay} onChange={v => set("salaryDay", v)} /></Field>
           <Field label="O mês das contas começa"><select value={c.cycleStart || "salary"} onChange={e => set("cycleStart", e.target.value)}><option value="salary">No dia do salário</option><option value="month">No dia 1</option></select></Field>
         </div>
-        <div className={"sumline " + (rest >= 0 ? "good" : "bad")}>Gastos previstos <strong className="num">{money(spend)}</strong> + meta <strong className="num">{money(tgt)}</strong> = <strong className="num">{money(spend + tgt)}</strong> de {money(inc)}. {rest >= 0 ? "Ficam " + money(rest) + " por atribuir." : "Faltam " + money(-rest) + ": corta numa categoria ou baixa a meta."}</div>
+        <div className={"sumline " + (rest >= 0 ? "good" : "bad")}>Gastos previstos <strong className="num">{money(spend)}</strong> + meta <strong className="num">{money(tgt)}</strong> = <strong className="num">{money(spend + tgt)}</strong> de {money(inc)}. {rest >= 0 ? "Ficam " + money(rest) + " por atribuir." : "Faltam " + money(-rest) + ": corte numa categoria ou baixe a meta."}</div>
       </Card>
-      <Card title="Orçamento" aside="numa despesa partilhada, escreve o total da casa">
+      <Card title="Orçamento" aside="numa despesa compartilhada, escreva o total da casa">
         <div className="ed">
           {lines.map((b, i) => (
             <div className="ed-row" key={i}>
               <label className="wide2">Categoria<input type="text" maxLength={50} value={b.cat} onChange={e => setLine(i, { cat: e.target.value })} /></label>
               {b.splitBy
-                ? <><label>Total da casa (€)<input type="number" step="0.01" min="0" value={b.sharedTotal ?? ""} onChange={e => setLine(i, { sharedTotal: e.target.value })} /></label><label>A tua parte<input type="text" disabled value={money(toNum(b.sharedTotal) / sp)} /></label></>
+                ? <><label>Total da casa (€)<input type="number" step="0.01" min="0" value={b.sharedTotal ?? ""} onChange={e => setLine(i, { sharedTotal: e.target.value })} /></label><label>A sua parte<input type="text" disabled value={money(toNum(b.sharedTotal) / sp)} /></label></>
                 : <label>Valor por mês (€)<input type="number" step="0.01" min="0" value={b.amount ?? ""} onChange={e => setLine(i, { amount: e.target.value })} /></label>}
               {b.fixed && <label>Dia de pagamento<input type="number" min="1" max="31" value={b.payDay ?? ""} onChange={e => setLine(i, { payDay: e.target.value })} placeholder="—" /></label>}
               <div className="checks">
                 <label className="check"><input type="checkbox" checked={!!b.fixed} onChange={e => setLine(i, { fixed: e.target.checked })} /> Gasto fixo</label>
-                <label className="check"><input type="checkbox" checked={!!b.splitBy} onChange={e => e.target.checked ? setLine(i, { splitBy: sp, sharedTotal: round2(toNum(b.amount) * sp) }) : setLine(i, { splitBy: undefined, sharedTotal: undefined, amount: round2(toNum(b.sharedTotal) / sp) })} /> Partilhada ÷{sp}</label>
+                <label className="check"><input type="checkbox" checked={!!b.splitBy} onChange={e => e.target.checked ? setLine(i, { splitBy: sp, sharedTotal: round2(toNum(b.amount) * sp) }) : setLine(i, { splitBy: undefined, sharedTotal: undefined, amount: round2(toNum(b.sharedTotal) / sp) })} /> Compartilhada ÷{sp}</label>
               </div>
               <div className="end"><button type="button" className="btn icon" onClick={() => set("budget", lines.filter((_, j) => j !== i))}>Remover</button></div>
             </div>
           ))}
           <div><button type="button" className="btn" onClick={() => set("budget", [...lines, { cat: "", amount: 0 }])}>Adicionar categoria</button></div>
-          <p className="muted small" style={{ margin: 0 }}>Conta noutra moeda: escreve o valor no nome, como «Terreno (R$ 700)». O valor em euros passa a seguir o câmbio do dia, e no dia em que pagas fica registado ao câmbio desse dia.</p>
+          <p className="muted small" style={{ margin: 0 }}>Conta noutra moeda: escreva o valor no nome, como «Terreno (R$ 700)». O valor em euros passa a acompanhar o câmbio do dia, e no dia em que paga fica registrado ao câmbio desse dia.</p>
         </div>
         <ListField label="Tipos de entrada" value={c.incomeCategories} onChange={v => set("incomeCategories", v)} />
         <ListField label="Destinos de investimento" value={c.investAssets} onChange={v => set("investAssets", v)} />
@@ -422,7 +422,7 @@ export function Settings({ onSignOut, account }) {
   const [apk, setApk] = useState("");
   useEffect(() => { apkBuild().then(setApk) }, []);
   useEffect(() => { if (!dirty && d.config) setDraft(clone(d.config)) }, [d.config, dirty]);
-  if (!draft) return <p className="empty">A carregar…</p>;
+  if (!draft) return <p className="empty">Carregando…</p>;
   const set = (k, v) => { setDraft(s => ({ ...s, [k]: v })); setDirty(true) };
 
   return (
@@ -430,7 +430,7 @@ export function Settings({ onSignOut, account }) {
       <PageHead title="Ajustes" />
       <p className="muted small" style={{ margin: 0 }}>Versão {APP_VERSION}{apk ? ", APK " + apk : ""}</p>
       <GuidedSetup />
-      <p className="muted small settings-note">Para mudanças grandes usa a configuração guiada. Aqui em baixo podes afinar cada valor à mão.</p>
+      <p className="muted small settings-note">Para mudanças grandes usa a configuração guiada. Aqui embaixo pode afinar cada valor à mão.</p>
       <Fold title="Perfil e metas" hint="peso, altura, objetivo, calorias"><Profile c={draft} set={set} /></Fold>
       <Fold title="Orçamento" hint={((draft.budget || []).length) + " categorias"}><Budget c={draft} set={set} /></Fold>
       <Fold title="Plano de treino" hint={((draft.workoutPlan || []).length) + " dias"}><TrainingPlan c={draft} set={set} /></Fold>
@@ -449,22 +449,22 @@ export function Settings({ onSignOut, account }) {
             <MoveTestData />
             <label className="btn" style={{ cursor: "pointer", alignSelf: "flex-start" }}>Restaurar uma cópia (.json)<input type="file" accept="application/json,.json" style={{ display: "none" }} onChange={async e => {
               const f = e.target.files[0]; if (!f) return;
-              setBusy("A importar…");
-              try { const n = await importAll(d.db, f, (k, t) => setBusy("A importar " + k + " de " + t + "…")); toast(n + " registos importados.") }
-              catch (err) { toast(err && err.message === "invalid" ? "Esse ficheiro não é uma cópia da Avida." : "A importação parou a meio.") }
+              setBusy("Importando…");
+              try { const n = await importAll(d.db, f, (k, t) => setBusy("A importar " + k + " de " + t + "…")); toast(n + " registros importados.") }
+              catch (err) { toast(err && err.message === "invalid" ? "Esse arquivo não é uma cópia da Avida." : "A importação parou a meio.") }
               setBusy(""); e.target.value = "";
             }} /></label>
             <div className="inline-form">
-              <button className="btn" onClick={async () => { setBusy("A preparar a cópia…"); try { const data = await exportAll(d.db); await downloadJson("goodlife-backup-" + new Date().toISOString().slice(0, 10) + ".json", data); markExported(); toast("Cópia criada (" + Object.keys(data.docs).length + " registos).") } catch (_) { toast("Não foi possível criar a cópia.") } setBusy("") }}>Exportar cópia de segurança</button>
+              <button className="btn" onClick={async () => { setBusy("A preparar a cópia…"); try { const data = await exportAll(d.db); await downloadJson("goodlife-backup-" + new Date().toISOString().slice(0, 10) + ".json", data); markExported(); toast("Cópia criada (" + Object.keys(data.docs).length + " registros).") } catch (_) { toast("Não foi possível criar a cópia.") } setBusy("") }}>Exportar backup</button>
               {onSignOut && <button className="btn" onClick={onSignOut}>Terminar sessão</button>}
             </div>
           </>
         )}
       </Card>
       {dirty && (
-        <div className="savebar"><span>Tens alterações por guardar.</span><span className="inline-form">
+        <div className="savebar"><span>Tem alterações por salvar.</span><span className="inline-form">
           <button className="btn" onClick={() => { setDirty(false); setDraft(clone(d.config)) }}>Descartar</button>
-          <button className="btn primary" onClick={async () => { const c = clean(draft); if (await d.save("config/main", c)) { setDirty(false); toast("Ajustes guardados.") } }}>Guardar alterações</button>
+          <button className="btn primary" onClick={async () => { const c = clean(draft); if (await d.save("config/main", c)) { setDirty(false); toast("Ajustes salvos.") } }}>Salvar alterações</button>
         </span></div>
       )}
     </>

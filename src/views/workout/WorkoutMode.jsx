@@ -138,7 +138,7 @@ function StartView({ plan, dayIdx, setDayIdx, atHome, setAtHome, canHome, day, w
           );
         })}
       </div>
-      <p className="muted small">As cargas vêm do teu último treino. Quando chegas ao topo das repetições em todas as séries, a carga sobe (5 kg nas pernas, 2,5 kg nos básicos, 1 a 2 kg nos isolados). Se ficares duas vezes abaixo do mínimo, baixa 10 %.</p>
+      <p className="muted small">As cargas vêm do seu último treino. Quando chega ao topo das repetições em todas as séries, a carga sobe (5 kg nas pernas, 2,5 kg nos básicos, 1 a 2 kg nos isolados). Se ficar duas vezes abaixo do mínimo, baixe 10 %.</p>
       <div style={{ display: "grid", gap: 8 }}>
         <button type="button" className="btn train lg block" onClick={onStart}><Ico name="play" size={22} />Começar treino</button>
         <button type="button" className="btn ghost block" onClick={onClose}>Agora não</button>
@@ -194,8 +194,8 @@ export function WorkoutMode({ arg, onClose }) {
     return (
       <div className="wo"><div className="wo-head"><button className="top-btn" onClick={onClose} aria-label="Fechar"><Ico name="close" /></button><span /><span /></div>
         <div className="wo-scroll"><div className="wo-body"><div className="wo-start">
-          <h1>Ainda não tens plano de treino</h1>
-          <p className="ink2">Responde a 5 perguntas e a app monta um plano para o teu equipamento e tempo.</p>
+          <h1>Ainda não tem plano de treino</h1>
+          <p className="ink2">Responda a 5 perguntas e o app monta um plano para o seu equipamento e tempo.</p>
           <a className="btn train lg block" href="#configurar/treino">Criar o meu plano</a>
         </div></div></div><div />
       </div>
@@ -224,7 +224,7 @@ export function WorkoutMode({ arg, onClose }) {
   function toggleSet(j) {
     const set = ex.sets[j];
     if (set.done) { setSession(s => ({ ...s, exercises: s.exercises.map((e, i) => i !== cur ? e : { ...e, sets: e.sets.map((x, k) => k !== j ? x : { ...x, done: false }) }) })); return }
-    if (!(Number(set.reps) > 0)) { toast("Indica as repetições feitas."); return }
+    if (!(Number(set.reps) > 0)) { toast("Indique as repetições feitas."); return }
     const next = completeSet(session, cur, j, {});
     const open = next.exercises[cur].sets.some(x => !x.done);
     buzzed.current = false;
@@ -243,7 +243,7 @@ export function WorkoutMode({ arg, onClose }) {
   }
   function finish() {
     const w = sessionToWorkout(session);
-    if (!w.exercises.length) { toast("Ainda não marcaste nenhuma série."); return }
+    if (!w.exercises.length) { toast("Ainda não marcou nenhuma série."); return }
     setResult({ w, rec: newRecords(w, d.workouts) });
     setPhase("summary");
   }
@@ -255,7 +255,7 @@ export function WorkoutMode({ arg, onClose }) {
     if (!id) return;
     store(key, null);
     setSession(null);
-    toast("Treino guardado. Bom trabalho!");
+    toast("Treino salvo.");
     onClose();
   }
   function discard() {
@@ -297,7 +297,7 @@ export function WorkoutMode({ arg, onClose }) {
               {(ex.last || ex.hint) && (
                 <div className="wo-last">
                   {ex.last && <span>Última vez: <b className="num">{ex.last.log && ex.last.log.length ? ex.last.log.map(x => (x.kg ? num1(x.kg) + " kg × " : "") + x.reps).join(", ") : (ex.last.kg ? num1(ex.last.kg) + " kg, " : "") + ex.last.sets + " × " + ex.last.reps}</b></span>}
-                  {ex.up ? <span className="up"><Ico name="up" size={18} stroke={2.4} />Sobe a carga hoje</span> : !ex.last && ex.hint ? <span className="muted">{ex.hint}</span> : null}
+                  {ex.up ? <span className="up"><Ico name="up" size={18} stroke={2.4} />Suba a carga hoje</span> : !ex.last && ex.hint ? <span className="muted">{ex.hint}</span> : null}
                 </div>
               )}
               <div className="sets">
@@ -359,7 +359,7 @@ export function WorkoutMode({ arg, onClose }) {
         {phase === "run" && session && cur < session.exercises.length - 1 && doneSets > 0 && <button type="button" className="btn ghost small" onClick={finish}>Terminar já</button>}
         {phase === "summary" && (
           <>
-            <button type="button" className="btn train lg block" disabled={saving} onClick={save}>{saving ? "A guardar…" : "Guardar treino"}</button>
+            <button type="button" className="btn train lg block" disabled={saving} onClick={save}>{saving ? "Salvando…" : "Salvar treino"}</button>
             <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
               <button type="button" className="btn ghost small" onClick={() => setPhase("run")}>Voltar ao treino</button>
               <button type="button" className="btn ghost small" onClick={discard}>Descartar</button>

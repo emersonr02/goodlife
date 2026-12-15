@@ -23,7 +23,7 @@ test("nutrition targets and portions", () => {
 });
 
 test("training progression", () => {
-  assert.equal(parseTarget("até à falha"), null);
+  assert.equal(parseTarget("até a falha"), null);
   const w = [{ date: "2027-01-01", planDay: 1, exercises: [{ name: "Supino", sets: 4, reps: 10, kg: 60 }] }];
   assert.equal(suggestFor(w, { name: "supino ", sets: 4, reps: "8–10" }).kg, 62.5);
   assert.equal(suggestFor(w, { name: "Supino", sets: 4, reps: "10–12" }).up, false);

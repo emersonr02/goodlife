@@ -28,8 +28,8 @@ export function ExpensePad({ onDone }) {
   const fixed = new Set(((d.config && d.config.budget) || []).filter(b => b.fixed).map(b => b.cat));
 
   async function save() {
-    if (!(value > 0)) return toast("Escreve o valor.");
-    if (!category) return toast("Cria primeiro as categorias do orçamento no Dinheiro.");
+    if (!(value > 0)) return toast("Escreva o valor.");
+    if (!category) return toast("Crie primeiro as categorias do orçamento no Dinheiro.");
     const data = { type: "out", date, month: date.slice(0, 7), category, amount: round2(value), note: parsedNote.note.trim() };
     if (shared && split > 1) { data.totalAmount = data.amount; data.splitBy = split; data.amount = round2(data.amount / split) }
     const debt = (d.debts || []).find(x => !x.closed && x.category === category);
@@ -55,7 +55,7 @@ export function ExpensePad({ onDone }) {
         <ChipSelect label="Dia" small value={date} onChange={setDate} options={[[todayKey(), "Hoje"], [shiftDay(todayKey(), -1), "Ontem"]]} />
         {split > 1 && <label className="check small"><input type="checkbox" checked={shared} onChange={e => setShared(e.target.checked)} />Da casa (÷{split})</label>}
       </div>
-      <button type="button" className="btn money lg block" onClick={save}>Registar {value ? money(shared && split > 1 ? value / split : value) : "gasto"}</button>
+      <button type="button" className="btn money lg block" onClick={save}>Registrar {value ? money(shared && split > 1 ? value / split : value) : "gasto"}</button>
     </div>
   );
 }
@@ -69,11 +69,11 @@ export function WeightQuick({ onDone }) {
   return (
     <div className="sheet-body">
       <Stepper label="Peso" unit="kg" value={kg} onChange={setKg} min={30} max={250} step={0.1} decimals={1} />
-      <p className="muted small" style={{ textAlign: "center" }}>{last ? "Última pesagem: " + num1(last.kg) + " kg." : ""} De manhã, em jejum, depois da casa de banho.</p>
+      <p className="muted small" style={{ textAlign: "center" }}>{last ? "Última pesagem: " + num1(last.kg) + " kg." : ""} De manhã, em jejum, depois da banheiro.</p>
       <button type="button" className="btn primary lg block" onClick={async () => {
-        if (!(kg > 20)) return toast("Indica o peso.");
-        if (await d.save("weights/" + tk, { date: tk, kg: round2(kg) })) { toast("Peso guardado: " + num1(kg) + " kg."); onDone && onDone() }
-      }}>Guardar {num1(kg)} kg</button>
+        if (!(kg > 20)) return toast("Indique o peso.");
+        if (await d.save("weights/" + tk, { date: tk, kg: round2(kg) })) { toast("Peso salvo: " + num1(kg) + " kg."); onDone && onDone() }
+      }}>Salvar {num1(kg)} kg</button>
     </div>
   );
 }
@@ -89,11 +89,11 @@ export function SleepQuick({ onDone }) {
     <div className="sheet-body">
       <Stepper label="Horas de sono" unit="h" value={h} onChange={setH} min={0} max={16} step={0.25} decimals={2} />
       <ChipSelect label="Atalhos" small value={h} onChange={setH} options={[[6, "6 h"], [6.5, "6,5 h"], [7, "7 h"], [7.5, "7,5 h"], [8, "8 h"], [8.5, "8,5 h"]]} />
-      <p className="muted small">A noite que acabou hoje de manhã. Pela tua rotina seriam {numH(est)} h.</p>
+      <p className="muted small">A noite que acabou hoje de manhã. Pela sua rotina seriam {numH(est)} h.</p>
       <button type="button" className="btn sleep lg block" onClick={async () => {
-        if (!(h > 0)) return toast("Indica as horas.");
-        if (await d.save("sleep/" + tk, { date: tk, month: tk.slice(0, 7), hours: round2(h) })) { toast("Sono guardado: " + numH(h) + " h."); onDone && onDone() }
-      }}>Guardar {numH(h)} h</button>
+        if (!(h > 0)) return toast("Indique as horas.");
+        if (await d.save("sleep/" + tk, { date: tk, month: tk.slice(0, 7), hours: round2(h) })) { toast("Sono salvo: " + numH(h) + " h."); onDone && onDone() }
+      }}>Salvar {numH(h)} h</button>
     </div>
   );
 }

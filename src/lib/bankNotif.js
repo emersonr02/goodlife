@@ -7,7 +7,7 @@ const APPS = [
   [/santander/, "Santander"], [/bpi/, "BPI"], [/novobanco|novo_banco|nb\./, "Novo Banco"], [/activobank/, "ActivoBank"],
   [/moey/, "Moey"], [/wallet|walletnfc/, "Google Wallet"], [/paypal/, "PayPal"], [/n26/, "N26"], [/wise/, "Wise"]
 ];
-const IN = /recebeu|recebeste|recebid|received|creditad|credito em conta|transferencia recebida|reembolso|refund/i;
+const IN = /recebeu|recebeu|recebid|received|creditad|credito em conta|transferencia recebida|reembolso|refund/i;
 const OUT = /compra|pagamento|pagou|paguei|pago\b|debitad|levantamento|enviou|enviaste|paid|payment|spent|purchase|sent/i;
 const strip = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "");
 

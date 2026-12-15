@@ -49,10 +49,10 @@ function WakeBody({ a, set }) {
   return (
     <>
       <input className="time-big" type="time" value={r.wake} onChange={e => set("routine.wake", e.target.value)} aria-label="Hora de acordar" />
-      <p className="field-lbl">Quantas horas queres dormir?</p>
+      <p className="field-lbl">Quantas horas quer dormir?</p>
       <ChipSelect label="Horas de sono" value={Number(r.sleepHours)} onChange={v => set("routine.sleepHours", v)} options={[[6.5, "6,5 h"], [7, "7 h"], [7.5, "7,5 h"], [8, "8 h"], [8.5, "8,5 h"], [9, "9 h"]]} />
-      <p className="callout sleep">Para dormires <b>{num1(r.sleepHours)} h</b> e acordares às <b>{r.wake}</b>, deitas-te às <b>{bedtimeFor(r.wake, Number(r.sleepHours))}</b>. Conto 15 minutos para adormecer.</p>
-      <p className="field-lbl">E ao fim de semana, a que horas acordas?</p>
+      <p className="callout sleep">Para dormir <b>{num1(r.sleepHours)} h</b> e acordar às <b>{r.wake}</b>, se deita às <b>{bedtimeFor(r.wake, Number(r.sleepHours))}</b>. Conto 15 minutos para adormecer.</p>
+      <p className="field-lbl">E ao fim de semana, a que horas acorda?</p>
       <input className="time-big" type="time" value={r.weekendWake} onChange={e => set("routine.weekendWake", e.target.value)} aria-label="Hora de acordar ao fim de semana" />
     </>
   );
@@ -80,7 +80,7 @@ function WorkBody({ a, set }) {
           <label className="fld">Como lhe chamas<input type="text" maxLength={40} value={r.work.label} onChange={e => set("routine.work.label", e.target.value)} placeholder="ex.: Trabalho" /></label>
           {mode === "out" && (
             <>
-              <p className="field-lbl">Quanto tempo demoras a chegar?</p>
+              <p className="field-lbl">Quanto tempo demora a chegar?</p>
               <ChipSelect label="Deslocação" small value={Number(r.commute)} onChange={v => set("routine.commute", v)} options={[[10, "10 min"], [15, "15 min"], [20, "20 min"], [30, "30 min"], [45, "45 min"], [60, "1 hora"]]} />
             </>
           )}
@@ -102,7 +102,7 @@ function ExtraBody({ a, set }) {
             <label>Começa<input className="time-big" type="time" value={r.extra.start} onChange={e => set("routine.extra.start", e.target.value)} /></label>
             <label>Acaba<input className="time-big" type="time" value={r.extra.end} onChange={e => set("routine.extra.end", e.target.value)} /></label>
           </div>
-          <label className="fld">Até quando? <input type="date" value={r.extra.until || ""} onChange={e => set("routine.extra.until", e.target.value)} /><span className="hint">Deixa em branco se não tem fim. Com data, a rotina muda sozinha nesse dia.</span></label>
+          <label className="fld">Até quando? <input type="date" value={r.extra.until || ""} onChange={e => set("routine.extra.until", e.target.value)} /><span className="hint">Deixe em branco se não tem fim. Com data, a rotina muda sozinha nesse dia.</span></label>
         </>
       )}
       <Switch label="Levo tarefas para fazer à noite" checked={!!r.evening} onChange={on => set("routine.evening", on ? { label: r.extra ? "Tarefas do " + r.extra.label.toLowerCase() : "Tarefas", minutes: 60, keepAfter: false } : null)} />
@@ -119,10 +119,10 @@ function ExtraBody({ a, set }) {
 
 function GymTimeBody({ a, set }) {
   const r = a.routine;
-  return <ChoiceCards label="Quando treinas" columns={1} tone="train" value={(r.gym && r.gym.when) || "after"} onChange={v => set("routine.gym", { ...(r.gym || {}), when: v })}
+  return <ChoiceCards label="Quando treina" columns={1} tone="train" value={(r.gym && r.gym.when) || "after"} onChange={v => set("routine.gym", { ...(r.gym || {}), when: v })}
     options={[
       { id: "morning", title: "De manhã, antes de sair", icon: "sunrise" },
-      { id: "after", title: "Logo a seguir ao trabalho", icon: "training" },
+      { id: "after", title: "Logo depois do trabalho", icon: "training" },
       { id: "evening", title: "À noite, depois de jantar", icon: "sleep" },
       { id: "none", title: "Não treino durante a semana", icon: "free" }
     ]} />;
@@ -132,7 +132,7 @@ function WeekendBody({ a, set }) {
   return (
     <>
       <input className="text-big" type="text" maxLength={50} value={a.routine.project || ""} onChange={e => set("routine.project", e.target.value)} placeholder="ex.: a minha app, impressão 3D" aria-label="Projeto pessoal" />
-      <p className="muted small">Fica com um bloco de 2 horas no sábado de manhã. Deixa em branco se preferires tempo livre.</p>
+      <p className="muted small">Fica com um bloco de 2 horas no sábado de manhã. Deixe em branco se preferir tempo livre.</p>
     </>
   );
 }
@@ -160,10 +160,10 @@ function PreviewBody({ a }) {
 }
 
 export const routineSteps = [
-  { id: "wake", title: "A que horas acordas nos dias úteis?", Body: WakeBody },
-  { id: "work", title: "Como é o teu dia de trabalho?", Body: WorkBody },
-  { id: "extra", title: "E depois do trabalho?", hint: "Compromissos fixos e tarefas que levas para casa.", Body: ExtraBody, when: a => !!a.routine.work },
-  { id: "gym-time", title: "Quando treinas?", Body: GymTimeBody },
-  { id: "weekend", title: "Tens um projeto pessoal para o fim de semana?", Body: WeekendBody },
-  { id: "routine-preview", title: "A tua semana", hint: "Gerada a partir das tuas respostas. Depois podes afinar cada bloco em Rotina.", Body: PreviewBody, cta: "Fica assim" }
+  { id: "wake", title: "A que horas acorda nos dias úteis?", Body: WakeBody },
+  { id: "work", title: "Como é o seu dia de trabalho?", Body: WorkBody },
+  { id: "extra", title: "E depois do trabalho?", hint: "Compromissos fixos e tarefas que leva para casa.", Body: ExtraBody, when: a => !!a.routine.work },
+  { id: "gym-time", title: "Quando treina?", Body: GymTimeBody },
+  { id: "weekend", title: "Tem um projeto pessoal para o fim de semana?", Body: WeekendBody },
+  { id: "routine-preview", title: "A sua semana", hint: "Gerada a partir das suas respostas. Depois pode afinar cada bloco em Rotina.", Body: PreviewBody, cta: "Fica assim" }
 ];

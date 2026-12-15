@@ -64,7 +64,7 @@ export async function ownCalendar() {
   const mine = cals.find(c => isGoodLifeCalendar(c.name));
   if (mine) return { id: mine.id, name: mine.name, account: mine.account, created: false };
   const r = await C.createCalendar({ title: "Avida", color: "#0e9f6e" });
-  return { id: String(r.id), name: "Avida", account: "telemóvel", created: true };
+  return { id: String(r.id), name: "Avida", account: "celular", created: true };
 }
 
 /** Puts the plan in the GoodLife calendar for the next `days` days. { created, removed, calendar } */

@@ -11,10 +11,10 @@ import { WEEKDAYS_SHORT } from "../../lib/dates.js";
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
 
 function PlaceBody({ a, set }) {
-  return <ChoiceCards label="Onde treinas" columns={1} value={a.training.place} onChange={v => set("training.place", v)} tone="train"
+  return <ChoiceCards label="Onde treina" columns={1} value={a.training.place} onChange={v => set("training.place", v)} tone="train"
     options={[
       { id: "gym", title: "No ginásio", desc: "Máquinas, barras e halteres à disposição.", icon: "training" },
-      { id: "home", title: "Em casa", desc: "Com o que tiveres: elásticos, halteres ou só o corpo.", icon: "home" },
+      { id: "home", title: "Em casa", desc: "Com o que tiver: elásticos, halteres ou só o corpo.", icon: "home" },
       { id: "both", title: "Nos dois", desc: "Ginásio na maior parte, casa quando não dá. Adapto o treino do dia.", icon: "swap" }
     ]} />;
 }
@@ -50,8 +50,8 @@ function DaysBody({ a, set }) {
     <>
       <ChipSelect label="Dias de treino" multi value={days} onChange={v => set("training.days", v.slice().sort((x, y) => x - y))}
         options={WEEK.map(n => [n, WEEKDAYS_SHORT[n]])} />
-      <p className="callout train">{days.length ? <><b>{days.length} {days.length === 1 ? "dia" : "dias"} por semana.</b> {days.length >= 5 ? "Plano dividido por grupos musculares." : days.length === 4 ? "Plano superior e inferior." : "Plano de corpo inteiro, o melhor para poucos dias."}</> : "Escolhe os dias em que costumas treinar."}</p>
-      <p className="field-lbl">Quanto tempo tens por treino?</p>
+      <p className="callout train">{days.length ? <><b>{days.length} {days.length === 1 ? "dia" : "dias"} por semana.</b> {days.length >= 5 ? "Plano dividido por grupos musculares." : days.length === 4 ? "Plano superior e inferior." : "Plano de corpo inteiro, o melhor para poucos dias."}</> : "Escolha os dias em que costuma treinar."}</p>
+      <p className="field-lbl">Quanto tempo tem por treino?</p>
       <ChipSelect label="Minutos por treino" value={Number(a.training.minutes)} onChange={v => set("training.minutes", v)} options={[[30, "30 min"], [45, "45 min"], [60, "1 hora"], [75, "1h15"], [90, "1h30"]]} />
     </>
   );
@@ -97,11 +97,11 @@ function PlanBody({ a, set, ctx }) {
     <>
       {a.meta.hadPlan && (
         <ChoiceCards label="Plano" columns={2} tone="train" value={current} onChange={v => set("training.keepCurrent", v === "keep")}
-          options={[{ id: "new", title: "Plano novo", desc: "Feito à medida das tuas respostas.", icon: "sparkles" }, { id: "keep", title: "Manter o meu", desc: "Os teus dias e exercícios, como estão.", icon: "check" }]} />
+          options={[{ id: "new", title: "Plano novo", desc: "Feito à medida das suas respostas.", icon: "sparkles" }, { id: "keep", title: "Manter o meu", desc: "Os seus dias e exercícios, como estão.", icon: "check" }]} />
       )}
       {t.keepCurrent ? (
         <div className="prog">
-          <p className="callout train">O teu plano fica igual. As cargas e o histórico continuam, e a app passa a saber trocar exercícios e adaptar o treino a casa.</p>
+          <p className="callout train">O seu plano fica igual. As cargas e o histórico continuam, e o app passa a saber trocar exercícios e adaptar o treino a casa.</p>
           {((ctx.d.config && ctx.d.config.workoutPlan) || []).map((day, i) => (
             <div className="prog-day" key={i}>
               <h3>{day.name}<span>{(day.exercises || []).length} exercícios</span></h3>
@@ -132,7 +132,7 @@ function PlanBody({ a, set, ctx }) {
       <Sheet open={!!swapFor} onClose={() => setSwapFor(null)} title={swapFor ? "Trocar " + swapFor.e.name : ""}>
         {swapFor && (
           <div className="swap-list">
-            <p className="muted small">Exercícios para o mesmo músculo ({(SLOTS[swapFor.e.slot] || {}).muscle || "mesmo grupo"}) com o teu equipamento.</p>
+            <p className="muted small">Exercícios para o mesmo músculo ({(SLOTS[swapFor.e.slot] || {}).muscle || "mesmo grupo"}) com o seu equipamento.</p>
             {alternatives(swapFor.e.id || swapFor.e.slot, { equipment: equipmentFor(t), limitations: t.limitations, exclude: plan[swapFor.i].exercises.map(x => x.id) }).slice(0, 8).map(ex => (
               <button key={ex.id} type="button" onClick={() => swap(swapFor.i, swapFor.j, ex)}>{ex.name}<span>{ex.needs.length ? ex.needs.map(n => (EQUIPMENT.find(q => q.id === n) || {}).label || n).join(", ").replace(/ \(.*?\)/g, "") : "Peso do corpo"}</span></button>
             ))}
@@ -144,11 +144,11 @@ function PlanBody({ a, set, ctx }) {
 }
 
 export const trainingSteps = [
-  { id: "place", title: "Onde treinas?", Body: PlaceBody },
-  { id: "gym-eq", title: "O que tem o teu ginásio?", hint: "Está tudo marcado. Tira o que não houver.", Body: GymEqBody, when: a => a.training.place !== "home", valid: a => (a.training.gymEquipment || []).length > 0 || "Escolhe pelo menos uma opção." },
-  { id: "home-eq", title: "O que tens em casa?", Body: HomeEqBody, when: a => a.training.place !== "gym" },
-  { id: "days", title: "Em que dias treinas?", Body: DaysBody, valid: a => (a.training.days || []).length > 0 || "Escolhe pelo menos um dia." },
-  { id: "level", title: "Há quanto tempo treinas?", Body: LevelBody },
-  { id: "plan", title: a => (a.training.keepCurrent ? "O teu plano de treino" : "O teu plano está pronto"), hint: a => (a.training.keepCurrent ? "" : "Séries e repetições escolhidas para o teu objetivo e tempo. Toca no ícone para trocar um exercício."), Body: PlanBody, cta: "Fica este" }
+  { id: "place", title: "Onde treina?", Body: PlaceBody },
+  { id: "gym-eq", title: "O que tem o seu ginásio?", hint: "Está tudo marcado. Tire o que não houver.", Body: GymEqBody, when: a => a.training.place !== "home", valid: a => (a.training.gymEquipment || []).length > 0 || "Escolha pelo menos uma opção." },
+  { id: "home-eq", title: "O que tem em casa?", Body: HomeEqBody, when: a => a.training.place !== "gym" },
+  { id: "days", title: "Em que dias treina?", Body: DaysBody, valid: a => (a.training.days || []).length > 0 || "Escolha pelo menos um dia." },
+  { id: "level", title: "Há quanto tempo treina?", Body: LevelBody },
+  { id: "plan", title: a => (a.training.keepCurrent ? "O seu plano de treino" : "O seu plano está pronto"), hint: a => (a.training.keepCurrent ? "" : "Séries e repetições escolhidas para o seu objetivo e tempo. Toque no ícone para trocar um exercício."), Body: PlanBody, cta: "Fica este" }
 ];
 

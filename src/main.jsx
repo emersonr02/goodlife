@@ -47,11 +47,11 @@ const ICON = import.meta.env.BASE_URL + "icon-192.png";
 initNative();
 
 const AUTH_ERRORS = {
-  "auth/invalid-credential": "Email ou palavra-passe errados.",
-  "auth/wrong-password": "Email ou palavra-passe errados.",
+  "auth/invalid-credential": "Email ou senha errados.",
+  "auth/wrong-password": "Email ou senha errados.",
   "auth/user-not-found": "Não existe conta com esse email.",
   "auth/too-many-requests": "Demasiadas tentativas. Espera um pouco.",
-  "auth/network-request-failed": "Sem ligação à internet.",
+  "auth/network-request-failed": "Sem conexão à internet.",
   "auth/popup-closed-by-user": "A janela do Google foi fechada antes de terminar.",
   "auth/operation-not-allowed": "O login por email ainda não está ativo no Firebase (Authentication → Sign-in method → Email/Password)."
 };
@@ -73,25 +73,25 @@ function Login() {
       <div className="login-card">
         <img src={ICON} alt="" width="64" height="64" />
         <h1 className="wordmark">avida</h1>
-        <p className="muted">A vida, com vontade. Rotina, dinheiro, comida e treino num só sítio.</p>
+        <p className="muted">A vida, com vontade. Rotina, dinheiro, comida e treino num só lugar.</p>
         {mode === "google" ? (
           <>
             <button className="btn primary" type="button" disabled={busy} onClick={() => run(googleSignIn)}>Entrar com Google</button>
-            <button className="linklike small" onClick={() => setMode("email")}>Entrar com email e palavra-passe</button>
+            <button className="linklike small" onClick={() => setMode("email")}>Entrar com email e senha</button>
           </>
         ) : (
           <form className="f" style={{ width: "100%" }} onSubmit={e => { e.preventDefault(); run(() => signInWithEmailAndPassword(auth, email.trim(), pwd)) }}>
             <label className="fld">Email<input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>
-            <label className="fld">Palavra-passe<input type="password" autoComplete="current-password" required value={pwd} onChange={e => setPwd(e.target.value)} /></label>
+            <label className="fld">Senha<input type="password" autoComplete="current-password" required value={pwd} onChange={e => setPwd(e.target.value)} /></label>
             <button className="btn primary" type="submit" disabled={busy}>Entrar</button>
-            <button type="button" className="linklike small" onClick={() => email.trim() ? run(async () => { await sendPasswordResetEmail(auth, email.trim()); setMsg("Enviámos um email para definires a palavra-passe.") }) : setMsg("Escreve primeiro o teu email.")}>Esqueci-me da palavra-passe</button>
+            <button type="button" className="linklike small" onClick={() => email.trim() ? run(async () => { await sendPasswordResetEmail(auth, email.trim()); setMsg("Enviamos um email para definir a senha.") }) : setMsg("Escreva primeiro o seu email.")}>Esqueci da senha</button>
             <button type="button" className="linklike small" onClick={() => setMode("google")}>Voltar ao login com Google</button>
           </form>
         )}
         {msg && <p className="small" role="status">{msg}</p>}
         <div className="login-test">
           <button type="button" className="btn" onClick={() => setTestMode(true)}>Experimentar em modo de teste</button>
-          <p className="muted small">Sem conta e sem internet: os dados ficam só neste aparelho. Podes importar a tua cópia de segurança para testar com os teus dados.</p>
+          <p className="muted small">Sem conta e sem internet: os dados ficam só neste aparelho. Pode importar o seu backup para testar com os seus dados.</p>
         </div>
       </div>
     </section>

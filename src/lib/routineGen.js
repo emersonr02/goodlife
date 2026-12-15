@@ -57,9 +57,9 @@ function buildWeekday(a, includeExtra) {
   if (gym.when === "morning") {
     t = add(t, 15, "Acordar e água", "home");
     t = add(t, gymMin, "Ginásio", "gym");
-    t = add(t, 30, "Banho e pequeno-almoço", "home");
+    t = add(t, 30, "Banho e café da manhã", "home");
   } else {
-    t = add(t, 30, "Acordar, água e pequeno-almoço", "home");
+    t = add(t, 30, "Acordar, água e café da manhã", "home");
   }
   if (a.work && a.work.start) {
     const ws = toMin(a.work.start);
@@ -90,7 +90,7 @@ function buildWeekday(a, includeExtra) {
   }
   if (readStart - t >= 20) add(t, readStart - t, "Tempo livre", "free");
   // Reading never runs into the time to go to bed.
-  if (Math.max(t, readStart) + 20 <= bed) add(Math.max(t, readStart), 20, "Ler 20 minutos, sem ecrãs", "rest");
+  if (Math.max(t, readStart) + 20 <= bed) add(Math.max(t, readStart), 20, "Ler 20 minutos, sem telas", "rest");
   add(bed, (wake - bed + 2880) % 1440, "Dormir", "rest");
   return blocks;
 }
@@ -99,7 +99,7 @@ function saturday(a) {
   const wake = toMin(a.weekendWake || "08:30");
   const b = [];
   const add = (start, minutes, label, kind) => { b.push({ start: toHM(start), end: toHM(start + minutes), label, kind }); return start + minutes };
-  let t = add(wake, 60, "Acordar e pequeno-almoço com calma", "home");
+  let t = add(wake, 60, "Acordar e café da manhã com calma", "home");
   t = add(t, 90, "Compras da semana", "home");
   t = add(t, 120, a.project ? "Projeto pessoal (" + a.project + ")" : "Projeto pessoal", "work");
   t = add(t, 60, "Almoço", "home");
@@ -113,7 +113,7 @@ function sunday(a, withExtraBlock) {
   const wake = toMin(a.weekendWake || "08:30");
   const b = [];
   const add = (start, minutes, label, kind) => { b.push({ start: toHM(start), end: toHM(start + minutes), label, kind }); return start + minutes };
-  let t = add(wake, 60, "Acordar e pequeno-almoço", "home");
+  let t = add(wake, 60, "Acordar e café da manhã", "home");
   if (withExtraBlock && a.evening && a.evening.minutes) t = add(t, 120, "Bloco de " + (a.extra ? a.extra.label.toLowerCase() : "tarefas") + " (alivia as noites)", "intern");
   else t = add(t, 120, "Projeto pessoal ou estudo livre", "work");
   t = add(t, 60, "Almoço", "home");

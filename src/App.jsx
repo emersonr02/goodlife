@@ -50,14 +50,14 @@ export const SCREENS = [
   { id: "financas", label: "Dinheiro", icon: "money", main: true, C: Finance },
   { id: "nutricao", label: "Comida", icon: "food", main: true, C: Nutrition },
   { id: "saude", label: "Treino", icon: "training", main: true, C: Health },
-  { id: "agenda", label: "Agenda", icon: "calendar", group: "Planear", C: Agenda },
-  { id: "tarefas", label: "Tarefas", icon: "tasks", group: "Planear", C: Tasks },
-  { id: "rotina", label: "Rotina", icon: "routine", group: "Planear", C: RoutineView },
-  { id: "metas", label: "Metas", icon: "goals", group: "Planear", C: Goals },
-  { id: "prazos", label: "Prazos", icon: "deadline", group: "Planear", C: Deadlines },
-  { id: "vida", label: "Vida", icon: "habits", group: "Planear", C: Life },
-  { id: "tela", label: "Tempo de tela", icon: "phone", group: "Planear", C: ScreenTime },
-  { id: "jogos", label: "Jogos", icon: "games", group: "Planear", C: Games },
+  { id: "agenda", label: "Agenda", icon: "calendar", group: "Planejar", C: Agenda },
+  { id: "tarefas", label: "Tarefas", icon: "tasks", group: "Planejar", C: Tasks },
+  { id: "rotina", label: "Rotina", icon: "routine", group: "Planejar", C: RoutineView },
+  { id: "metas", label: "Metas", icon: "goals", group: "Planejar", C: Goals },
+  { id: "prazos", label: "Prazos", icon: "deadline", group: "Planejar", C: Deadlines },
+  { id: "vida", label: "Vida", icon: "habits", group: "Planejar", C: Life },
+  { id: "tela", label: "Tempo de tela", icon: "phone", group: "Planejar", C: ScreenTime },
+  { id: "jogos", label: "Jogos", icon: "games", group: "Planejar", C: Games },
   { id: "estudos", label: "Estudos", icon: "study", group: "Aprender", C: Study },
   { id: "idiomas", label: "Idiomas", icon: "language", group: "Aprender", C: Languages },
   { id: "biblioteca", label: "Biblioteca", icon: "library", group: "Aprender", C: Library },
@@ -106,7 +106,7 @@ function Shell({ onSignOut, account }) {
   useEffect(() => {
     if (!data.loaded || !data.ready) return;
     return onNotificationAction(async a => {
-      try { const msg = await handleNotificationAction(dataRef.current, a); if (msg) shellToast(msg) } catch (_) { shellToast("Não foi possível guardar a resposta da notificação.") }
+      try { const msg = await handleNotificationAction(dataRef.current, a); if (msg) shellToast(msg) } catch (_) { shellToast("Não foi possível salvar a resposta da notificação.") }
     });
   }, [data.loaded, data.ready]);
   // Screen time: the guard follows the saved rules, and the last days of use are kept in the account.
@@ -119,7 +119,7 @@ function Shell({ onSignOut, account }) {
   useEffect(() => {
     markAppReady();
     let off = () => {};
-    const check = async () => { autoHealth(dataRef.current); const v = await checkForUpdate(); if (v) shellToast("Há uma versão nova da Avida. Entra na próxima vez que abrires.", { label: "Atualizar já", run: applyUpdateNow }) };
+    const check = async () => { autoHealth(dataRef.current); const v = await checkForUpdate(); if (v) shellToast("Há uma versão nova da Avida. Entra na próxima vez que abrir.", { label: "Atualizar já", run: applyUpdateNow }) };
     check();
     import("@capacitor/app").then(m => m.App.addListener("resume", check)).then(h => { off = () => h.remove() }).catch(() => {});
     return () => off();
@@ -206,13 +206,13 @@ function Shell({ onSignOut, account }) {
       <header className="top">
         <div className="top-inner">
           <a className="brand" href="#hoje"><BrandMark />avida</a>
-          {data.offline && data.loaded && <span className="pill warn" title="Os registos ficam guardados e sincronizam quando voltar a rede">Sem rede</span>}
+          {data.offline && data.loaded && <span className="pill warn" title="Os registros ficam salvos e sincronizam quando voltar a rede">Sem rede</span>}
           <a className="top-btn mobile-only top-more" href="#mais"><Ico name="menu" /><span>Mais</span></a>
         </div>
       </header>
       <div className="layout">
-        <nav className="sidenav" aria-label="Secções">
-          <button type="button" className="btn primary log-btn" onClick={() => setQuick("menu")}><Ico name="plus" size={20} />Registar</button>
+        <nav className="sidenav" aria-label="Seções">
+          <button type="button" className="btn primary log-btn" onClick={() => setQuick("menu")}><Ico name="plus" size={20} />Registrar</button>
           {SCREENS.filter(s => !s.hidden).map((s, k, all) => (
             <span key={s.id} style={{ display: "contents" }}>
               {s.group && s.group !== (all[k - 1] && all[k - 1].group) && <span className="nav-group">{s.group === "Rever" ? "" : s.group}</span>}
@@ -228,7 +228,7 @@ function Shell({ onSignOut, account }) {
       </div>
       <nav className="bottomnav" aria-label="Navegação">
         {left.slice(0, 2).map(s => <a key={s.id} href={"#" + s.id} aria-current={activeTab === s.id ? "page" : undefined}><Ico name={s.icon} /><span>{s.short || s.label}</span></a>)}
-        <button type="button" className="navplus" onClick={() => setQuick("menu")} aria-label="Registar"><span className="plusdisc"><Ico name="plus" /></span></button>
+        <button type="button" className="navplus" onClick={() => setQuick("menu")} aria-label="Registrar"><span className="plusdisc"><Ico name="plus" /></span></button>
         {left.slice(2).map(s => <a key={s.id} href={"#" + s.id} aria-current={activeTab === s.id ? "page" : undefined}><Ico name={s.icon} /><span>{s.short || s.label}</span></a>)}
       </nav>
       <QuickAdd mode={quick} setMode={setQuick} />

@@ -154,7 +154,7 @@ test("meal templates and repeating a meal", () => {
   assert.equal(lastMeal(log, "dinner", "2027-01-08"), null);
 });
 
-test("weekly review comes pre-filled", () => {
+test("weekly review come pre-filled", () => {
   const d = {
     config: { ...CONFIG, profile: { sex: "m", birthDate: "1995-03-15", heightCm: 180, activity: 1.35, deficit: 550, proteinPerKg: 2, carbShare: 0.3, goal: "lose" } },
     workouts: ["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-08"].map(date => ({ date, exercises: [] })),
@@ -169,8 +169,8 @@ test("weekly review comes pre-filled", () => {
   assert.equal(r.sleep.short, 3);
   assert.equal(r.weight.change, -0.6);
   assert.equal(r.money.spent, 70);
-  assert.ok(r.good.some(s => s.startsWith("Perdeste 0,6 kg")));
-  assert.ok(r.fix.some(s => s.startsWith("Dormiste")));
+  assert.ok(r.good.some(s => s.startsWith("Perdeu 0,6 kg")));
+  assert.ok(r.fix.some(s => s.startsWith("Dormiu")));
   assert.match(r.focus, /sono/);
   // Mid-week only the days so far count.
   const mid = weekSummary(d, "2027-01-04", "2027-01-06");
@@ -297,11 +297,11 @@ test("bank statements: Portuguese CSV with metadata, debit/credit columns, Revol
 
 test("statement categories from merchant names", async () => {
   const { guessCategory } = await import("../src/lib/bankCsv.js");
-  const cats = ["Prestação do terreno", "Casa e contas", "Alimentação", "Combustível e transporte", "Subscrições"];
+  const cats = ["Prestação do terreno", "Casa e contas", "Alimentação", "Combustível e transporte", "Assinaturas"];
   assert.equal(guessCategory("Continente Porto", cats), "Alimentação");
   assert.equal(guessCategory("Serv Galp", cats), "Combustível e transporte");
   assert.equal(guessCategory("Galp Energia", cats), "Casa e contas");
-  assert.equal(guessCategory("Netflix.com", cats), "Subscrições");
+  assert.equal(guessCategory("Netflix.com", cats), "Assinaturas");
   assert.equal(guessCategory("Loja X", cats), "");
 });
 
@@ -332,9 +332,9 @@ test("widget texts: today's allowance and the next thing", async () => {
   const { widgetTexts } = await import("../src/native/widget.js");
   const now = new Date();
   const t = widgetTexts({ config: { budget: [{ cat: "Alimentação", amount: 300 }] }, tx: [], routine: null, events: [], tasks: [], workouts: [] }, now);
-  assert.equal(t.title, "Podes gastar hoje");
+  assert.equal(t.title, "Disponível hoje");
   assert.match(t.value, /€/);
-  assert.equal(widgetTexts({ config: {}, tx: [] }, now).value, "Abre para configurar");
+  assert.equal(widgetTexts({ config: {}, tx: [] }, now).value, "Abra para configurar");
 });
 
 test("payment notifications become proposed movements", async () => {

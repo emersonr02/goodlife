@@ -82,9 +82,9 @@ export function monthlyReport(data, today, back = 1) {
 
   if (now.money.in) {
     if (now.money.left >= 0) highlights.push("Sobraram " + eur(now.money.left) + " depois de gastos e poupança" + (prev.money.in && now.money.left > prev.money.left ? ", mais " + eur(now.money.left - prev.money.left) + " do que no mês anterior." : "."));
-    else watch.push("Gastaste mais " + eur(now.money.left) + " do que entrou.");
+    else watch.push("Gastou mais " + eur(now.money.left) + " do que entrou.");
   }
-  if (now.money.invest > 0) highlights.push("Puseste de lado " + eur(now.money.invest) + ".");
+  if (now.money.invest > 0) highlights.push("Colocou de lado " + eur(now.money.invest) + ".");
   const over = now.budget.filter(b => b.plan && b.diff > 0).sort((a, b) => b.diff - a.diff);
   const under = now.budget.filter(b => b.plan && b.diff < 0 && b.spent > 0).sort((a, b) => a.diff - b.diff);
   if (over[0]) watch.push(over[0].cat + " passou " + eur(over[0].diff) + " do previsto" + (over.length > 1 ? ", e mais " + (over.length - 1) + (over.length > 2 ? " categorias também." : " categoria também.") : "."));
@@ -95,11 +95,11 @@ export function monthlyReport(data, today, back = 1) {
   if (now.workouts) {
     const dw = now.workouts - prev.workouts;
     (dw >= 0 ? highlights : watch).push(now.workouts + (now.workouts === 1 ? " treino" : " treinos") + (prev.workouts ? (dw > 0 ? ", mais " + dw + " do que no mês anterior." : dw < 0 ? ", menos " + -dw + " do que no mês anterior." : ", tantos como no mês anterior.") : "."));
-  } else if (prev.workouts) watch.push("Nenhum treino registado, contra " + prev.workouts + " no mês anterior.");
-  if (now.volume && prev.volume && now.volume > prev.volume * 1.05) highlights.push("Levantaste mais " + Math.round((now.volume / prev.volume - 1) * 100) + "% de carga total.");
+  } else if (prev.workouts) watch.push("Nenhum treino registrado, contra " + prev.workouts + " no mês anterior.");
+  if (now.volume && prev.volume && now.volume > prev.volume * 1.05) highlights.push("Sacou mais " + Math.round((now.volume / prev.volume - 1) * 100) + "% de carga total.");
 
   if (now.sleep != null) {
-    if (now.sleep >= 7) highlights.push("Dormiste em média " + String(now.sleep).replace(".", ",") + " h.");
+    if (now.sleep >= 7) highlights.push("Dormiu em média " + String(now.sleep).replace(".", ",") + " h.");
     else watch.push("Média de sono de " + String(now.sleep).replace(".", ",") + " h" + (now.shortNights ? ", com " + now.shortNights + (now.shortNights === 1 ? " noite" : " noites") + " abaixo das 6 h 30." : "."));
   }
   const goal = data.config && data.config.profile && data.config.profile.goal;
@@ -107,13 +107,13 @@ export function monthlyReport(data, today, back = 1) {
     const good = goal === "gain" ? now.weightChange > 0 : goal === "lose" || goal === "recomp" ? now.weightChange < 0 : Math.abs(now.weightChange) <= 1;
     (good ? highlights : watch).push("Peso: " + (now.weightChange > 0 ? "+" : "") + String(now.weightChange).replace(".", ",") + " kg no mês.");
   }
-  if (now.finished.length) highlights.push("Terminaste " + now.finished.slice(0, 3).join(", ") + (now.finished.length > 3 ? " e mais " + (now.finished.length - 3) : "") + ".");
+  if (now.finished.length) highlights.push("Terminou " + now.finished.slice(0, 3).join(", ") + (now.finished.length > 3 ? " e mais " + (now.finished.length - 3) : "") + ".");
   if (now.delivered) highlights.push(now.delivered + (now.delivered === 1 ? " entrega ou prova feita" : " entregas e provas feitas") + (now.grade != null ? ", média " + String(now.grade).replace(".", ",") + "." : "."));
   if (now.langMinutes) {
     const h = m => (m >= 60 ? Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : "") : m + " min");
     const up = now.langMinutes >= prev.langMinutes;
     (up ? highlights : watch).push(h(now.langMinutes) + " de idiomas em " + now.langDays + (now.langDays === 1 ? " dia" : " dias") + (now.newWords ? ", " + now.newWords + " palavras novas" : "") + (prev.langMinutes ? (up ? ", mais do que no mês anterior." : ", menos do que as " + h(prev.langMinutes) + " do mês anterior.") : "."));
-  } else if (prev.langMinutes) watch.push("Sem estudo de idiomas registado, contra " + prev.langMinutes + " min no mês anterior.");
+  } else if (prev.langMinutes) watch.push("Sem estudo de idiomas registrado, contra " + prev.langMinutes + " min no mês anterior.");
   if (now.missed) watch.push(now.missed + (now.missed === 1 ? " trabalho ficou" : " trabalhos ficaram") + " por marcar como entregue.");
 
   return { cycle: c, prev: p, name: cycleName(c), prevName: cycleName(p), now, before: prev, highlights, watch, empty: !now.money.in && !now.money.out && !now.workouts && now.sleep == null && now.weightLast == null };

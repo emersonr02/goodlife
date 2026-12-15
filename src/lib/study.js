@@ -8,7 +8,7 @@ export const ITEM_KINDS = {
   ficha: { name: "Ficha", verb: "Entrega" },
   apresentacao: { name: "Apresentação", verb: "Apresentação" }
 };
-export const ITEM_STATUS = { todo: "Por fazer", doing: "Em curso", done: "Entregue", graded: "Avaliado" };
+export const ITEM_STATUS = { todo: "Pendente", doing: "Em curso", done: "Entregue", graded: "Avaliado" };
 export const isOpen = it => it && (it.status || "todo") !== "done" && (it.status || "todo") !== "graded";
 
 /** "UFCD 5414: Programação web" style label for a subject. */

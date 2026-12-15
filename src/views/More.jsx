@@ -5,7 +5,7 @@ import { useData } from "../data/DataContext.jsx";
 import { bucket } from "../lib/tasks.js";
 
 // Everything that is not in the bottom bar, in three groups.
-const GROUPS = ["Planear", "Aprender", "Rever"];
+const GROUPS = ["Planejar", "Aprender", "Rever"];
 
 export function More() {
   const d = useData();

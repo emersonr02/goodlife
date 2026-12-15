@@ -58,45 +58,45 @@ export function CloseDay({ onClose }) {
     }));
     const ok = (await Promise.all(writes)).every(Boolean);
     setBusy(false);
-    if (ok) { toast("Dia fechado. Bom descanso."); onClose() }
+    if (ok) { toast("Dia fechado."); onClose() }
   }
 
   return (
     <Sheet open onClose={onClose} title={"Fechar o dia" + (day === todayKey() ? "" : ", " + fmtShort(day))}>
       <div className="cd">
-        {plan.closed && <p className="muted small">Já fechaste este dia. Podes confirmar de novo o que mudou.</p>}
+        {plan.closed && <p className="muted small">Já fechou este dia. Pode confirmar de novo o que mudou.</p>}
 
         {(plan.workout.done || p) && (
           <Part icon="training" tone="train" title="Treino">
             {plan.workout.done
-              ? <p>Registado: {plan.workout.done.name}.</p>
+              ? <p>Registrado: {plan.workout.done.name}.</p>
               : <>
                 <p className="muted">{p.name}: {p.exercises.map(e => e.name).join(", ")}.</p>
                 <Choice label="Treino" value={workout} onChange={setWorkout} options={[["done", "Fiz o treino do plano"], ["skipped", "Não treinei"]]} />
-                {workout === "done" && <p className="muted small">Fica com as cargas sugeridas. Se mudaste alguma, corrige-a no Treino.</p>}
+                {workout === "done" && <p className="muted small">Fica com as cargas sugeridas. Se mudou alguma, corrija no Treino.</p>}
               </>}
           </Part>
         )}
 
         <Part icon="money" tone="money" title="Gastos">
           {plan.spending.list.length
-            ? <p>{money(plan.spending.total)} em {plan.spending.list.length === 1 ? "1 registo" : plan.spending.list.length + " registos"}: {plan.spending.list.map(t => t.category).join(", ")}.</p>
+            ? <p>{money(plan.spending.total)} em {plan.spending.list.length === 1 ? "1 registro" : plan.spending.list.length + " registros"}: {plan.spending.list.map(t => t.category).join(", ")}.</p>
             : <>
-              <p className="muted">Nada registado hoje.</p>
+              <p className="muted">Nada registrado hoje.</p>
               <Choice label="Gastos" value={spend} onChange={setSpend} options={[["none", "Não gastei nada"]]} />
-              {spend !== "none" && <p className="muted small">Se gastaste, regista com o botão + antes de fechar.</p>}
+              {spend !== "none" && <p className="muted small">Se gastou, registre com o botão + antes de fechar.</p>}
             </>}
         </Part>
 
         <Part icon="food" tone="food" title="Comida">
           {plan.food.logged
-            ? <p>{num0(plan.food.logged.kcal)} kcal e {num0(plan.food.logged.protein)} g de proteína registados.</p>
+            ? <p>{num0(plan.food.logged.kcal)} kcal e {num0(plan.food.logged.protein)} g de proteína registrados.</p>
             : fo.length
               ? <>
-                <p className="muted">Nada registado. Foi um destes?</p>
+                <p className="muted">Nada registrado. Foi um destes?</p>
                 <Choice label="Comida" value={food} onChange={setFood} options={fo.map(o => [o.id, o.label + " (" + o.kcal + " kcal)"])} />
               </>
-              : <p className="muted">Nada registado. Quando registares refeições alguns dias, a app passa a propor o teu dia de sempre.</p>}
+              : <p className="muted">Nada registrado. Quando registrar refeições alguns dias, o app passa a propor o seu dia de sempre.</p>}
         </Part>
 
         <Part icon="water" tone="sleep" title="Água">

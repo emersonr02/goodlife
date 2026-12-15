@@ -26,11 +26,11 @@ function Retro({ year }) {
   const p = useMemo(() => yearRetro(prev, year - 1), [prev, year]);
   const goals = d.goals.filter(g => Number(g.year) === year);
   const goalsDone = goals.filter(g => { const x = goalProgress(g, d); return x.value >= x.target }).length;
-  if (now.loading) return <Card title={"Retrospetiva de " + year}><p className="muted small" style={{ margin: 0 }}>A ler os registos de {year}…</p></Card>;
-  if (r.empty && !goals.length) return <Card title={"Retrospetiva de " + year}><p className="muted small" style={{ margin: 0 }}>Sem registos em {year}.</p></Card>;
+  if (now.loading) return <Card title={"Retrospectiva de " + year}><p className="muted small" style={{ margin: 0 }}>A ler os registros de {year}…</p></Card>;
+  if (r.empty && !goals.length) return <Card title={"Retrospectiva de " + year}><p className="muted small" style={{ margin: 0 }}>Sem registros em {year}.</p></Card>;
   return (
     <>
-      <h2 className="retro-h">Retrospetiva de {year}</h2>
+      <h2 className="retro-h">Retrospectiva de {year}</h2>
       <div className="grid">
         {r.money && (
           <Card title="Dinheiro">
@@ -49,7 +49,7 @@ function Retro({ year }) {
               {r.training.minutes > 0 && <Tile label="Horas a treinar" value={num0(r.training.minutes / 60)} />}
             </div>
             {r.training.records.length > 0 && <p className="small" style={{ margin: 0 }}>Máximos do ano: {r.training.records.map(x => x.name + " " + num1(x.kg).replace(/,0$/, "") + " kg").join(", ")}.</p>}
-            {r.training.favourite && <p className="muted small" style={{ margin: 0 }}>O treino que mais fizeste: {r.training.favourite}.</p>}
+            {r.training.favourite && <p className="muted small" style={{ margin: 0 }}>O treino que mais fez: {r.training.favourite}.</p>}
           </Card>
         )}
         {r.body && (
@@ -65,15 +65,15 @@ function Retro({ year }) {
           <Card title="Sono">
             <div className="tiles">
               <Tile label="Média" value={num1(r.sleep.avg) + " h"} sub={delta(r.sleep.avg, p.sleep && p.sleep.avg, " h")} />
-              <Tile label="Noites com 7 h ou mais" value={Math.round((r.sleep.seven / r.sleep.nights) * 100) + "%"} sub={r.sleep.nights + " noites registadas"} />
+              <Tile label="Noites com 7 h ou mais" value={Math.round((r.sleep.seven / r.sleep.nights) * 100) + "%"} sub={r.sleep.nights + " noites registradas"} />
             </div>
-            {r.sleep.bestMonth && <p className="muted small" style={{ margin: 0 }}>Mês em que dormiste melhor: {r.sleep.bestMonth.toLowerCase()}.</p>}
+            {r.sleep.bestMonth && <p className="muted small" style={{ margin: 0 }}>Mês em que dormiu melhor: {r.sleep.bestMonth.toLowerCase()}.</p>}
           </Card>
         )}
         {r.food && (
           <Card title="Comida">
             <div className="tiles">
-              <Tile label="Dias registados" value={r.food.days} />
+              <Tile label="Dias registrados" value={r.food.days} />
               <Tile label="Média por dia" value={num0(r.food.kcal) + " kcal"} sub={num0(r.food.protein) + " g de proteína"} />
             </div>
           </Card>
@@ -92,7 +92,7 @@ function Retro({ year }) {
         )}
         {r.projects && (
           <Card title="Projetos">
-            <p style={{ margin: 0 }}><b>{num1(r.projects.hours).replace(/,0$/, "")} h</b> dadas aos teus projetos.</p>
+            <p style={{ margin: 0 }}><b>{num1(r.projects.hours).replace(/,0$/, "")} h</b> dadas aos seus projetos.</p>
             <p className="small" style={{ margin: 0 }}>{r.projects.per.map(x => x.name + " " + num1(x.hours).replace(/,0$/, "") + " h" + (x.done ? " (acabado)" : "")).join(", ")}.</p>
           </Card>
         )}

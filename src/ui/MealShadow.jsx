@@ -56,7 +56,7 @@ export function MealShadow({ date, meal: fixedMeal = null, compact = false }) {
       if (l) await d.patch("leftovers/" + l.id, { servingsLeft: Math.max(0, (Number(l.servingsLeft) || 0) - (o.servings || 1)) });
     }
     setBusy("");
-    toast(mealLabel(meal) + " registado: " + o.kcal + " kcal, " + o.protein + " g de proteína.");
+    toast(mealLabel(meal) + " registrado: " + o.kcal + " kcal, " + o.protein + " g de proteína.");
   }
 
   return (
@@ -73,7 +73,7 @@ export function MealShadow({ date, meal: fixedMeal = null, compact = false }) {
               <span>{o.text}{o.note ? ". " + o.note : ""}</span>
               <span className="muted small num">{o.kcal} kcal, P {o.protein} g, H {o.carbs} g</span>
             </span>
-            <button type="button" className="btn small food" disabled={!!busy} onClick={() => take(o, i)} aria-label={"Registar: " + o.text}>{busy === String(i) ? "…" : "Registar"}</button>
+            <button type="button" className="btn small food" disabled={!!busy} onClick={() => take(o, i)} aria-label={"Registrar: " + o.text}>{busy === String(i) ? "…" : "Registrar"}</button>
           </li>
         ))}
       </ul>

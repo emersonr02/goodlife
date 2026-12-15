@@ -10,22 +10,22 @@ const it = (id, label, o = {}) => ({ id, label, fixed: !!o.fixed, typical: o.typ
 export const FINANCE_AREAS = [
   {
     id: "home", label: "Casa", icon: "home", color: "purple", category: "Casa e contas", essential: true,
-    question: "Quanto pagas por mês pela casa?",
-    hint: "Se divides as despesas, escreve o total da casa e diz com quantas pessoas divides.",
+    question: "Quanto paga por mês pela casa?",
+    hint: "Se divide as despesas, escreva o total da casa e diga com quantas pessoas divide.",
     shareable: true,
     items: [
       it("rent", "Renda ou prestação da casa", { fixed: true, essential: true }),
       it("electricity", "Luz", { typical: 50, essential: true }),
       it("water", "Água", { typical: 20, essential: true }),
       it("gas", "Gás", { typical: 25, essential: true }),
-      it("internet", "Internet, TV e telemóvel", { fixed: true, typical: 45, essential: true }),
+      it("internet", "Internet, TV e celular", { fixed: true, typical: 45, essential: true }),
       it("condo", "Condomínio", { fixed: true, essential: true }),
       it("home-insurance", "Seguro da casa", { fixed: true, annual: true, essential: true })
     ]
   },
   {
     id: "transport", label: "Transporte", icon: "car", color: "teal", category: "Transporte", essential: true,
-    question: "Quanto gastas por mês a deslocar-te?",
+    question: "Quanto gasta por mês em transporte?",
     items: [
       it("car-loan", "Prestação do carro", { fixed: true, debt: true, essential: true }),
       it("car-insurance", "Seguro do carro", { fixed: true, essential: true }),
@@ -38,7 +38,7 @@ export const FINANCE_AREAS = [
   },
   {
     id: "food", label: "Alimentação", icon: "shopping-cart", color: "coral", category: "Alimentação", essential: true,
-    question: "Quanto gastas por mês em comida?",
+    question: "Quanto gasta por mês em comida?",
     items: [
       it("groceries", "Supermercado", { typical: 150, essential: true }),
       it("eating-out", "Almoços e refeições fora", { typical: 60 }),
@@ -48,7 +48,7 @@ export const FINANCE_AREAS = [
   },
   {
     id: "health", label: "Saúde", icon: "heart-pulse", color: "green", category: "Saúde e ginásio",
-    question: "Quanto gastas por mês com saúde e desporto?",
+    question: "Quanto gasta por mês com saúde e esporte?",
     items: [
       it("gym", "Ginásio", { fixed: true, typical: 30 }),
       it("pharmacy", "Farmácia", { typical: 15, essential: true }),
@@ -58,9 +58,9 @@ export const FINANCE_AREAS = [
     ]
   },
   {
-    id: "subscriptions", label: "Subscrições", icon: "repeat", color: "blue", category: "Subscrições",
-    question: "Que subscrições pagas?",
-    hint: "Toca nas que tens. Os preços são os de Portugal e podes acertar cada um.",
+    id: "subscriptions", label: "Assinaturas", icon: "repeat", color: "blue", category: "Assinaturas",
+    question: "Que assinaturas paga?",
+    hint: "Toque nas que tem. Os preços são os de Portugal e pode acertar cada um.",
     items: [
       it("netflix", "Netflix", { fixed: true, typical: 12.99 }),
       it("spotify", "Spotify", { fixed: true, typical: 8.99 }),
@@ -73,16 +73,16 @@ export const FINANCE_AREAS = [
       it("gamepass", "Xbox Game Pass", { fixed: true, typical: 20.99 }),
       it("cloud", "iCloud ou Google One", { fixed: true, typical: 2.99 }),
       it("ai", "Assistente de IA", { fixed: true, typical: 20 }),
-      it("other-sub", "Outra subscrição", { fixed: true })
+      it("other-sub", "Outra assinatura", { fixed: true })
     ]
   },
   {
     id: "leisure", label: "Lazer", icon: "gamepad-2", color: "pink", category: "Lazer",
-    question: "Quanto gastas por mês a divertir-te?",
+    question: "Quanto gasta por mês com lazer?",
     items: [
       it("going-out", "Saídas e jantares", { typical: 60 }),
       it("games", "Jogos", { typical: 20 }),
-      it("hobbies", "Hobbies (3D, laser, desporto…)", { typical: 40 }),
+      it("hobbies", "Hobbies (3D, laser, esporte…)", { typical: 40 }),
       it("trips", "Viagens (média por mês)", { typical: 50 }),
       it("books-cinema", "Livros, cinema e concertos", { typical: 20 })
     ]
@@ -100,14 +100,14 @@ export const FINANCE_AREAS = [
   },
   {
     id: "debts", label: "Dívidas e prestações", icon: "landmark", color: "red", category: "Prestações",
-    question: "Tens prestações ou empréstimos a pagar?",
+    question: "Tem prestações ou empréstimos a pagar?",
     hint: "Crédito pessoal, cartão, terreno… Cada um fica com as prestações que faltam e a data de fim.",
     debts: true,
     items: []
   },
   {
     id: "unexpected", label: "Imprevistos", icon: "shield", color: "gray", category: "Imprevistos",
-    question: "Quanto queres guardar para imprevistos todos os meses?",
+    question: "Quanto quer salvar para imprevistos todos os meses?",
     hint: "Uma reserva para avarias, multas ou consultas que não estavam previstas. Uma boa regra são 3 a 5% do salário.",
     single: true,
     items: [it("unexpected", "Imprevistos", {})]

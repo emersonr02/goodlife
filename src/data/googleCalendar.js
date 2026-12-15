@@ -30,7 +30,7 @@ export async function googleToken(interactive) {
   const t = saved();
   if (t || !interactive) return t;
   const user = getAuth().currentUser;
-  if (!googleAccount()) throw new CalendarError("not-google", "Para ligar o Google Calendar, entra na Avida com a conta Google.");
+  if (!googleAccount()) throw new CalendarError("not-google", "Para ligar o Google Calendar, entre na Avida com a conta Google.");
   const provider = new GoogleAuthProvider();
   SCOPES.forEach(x => provider.addScope(x));
   provider.setCustomParameters({ login_hint: user.email || "" });
@@ -43,12 +43,12 @@ export async function googleToken(interactive) {
 
 async function get(path, token) {
   const r = await fetch(API + path, { headers: { Authorization: "Bearer " + token } });
-  if (r.status === 401) { try { sessionStorage.removeItem(KEY) } catch (_) { /* ignore */ } throw new CalendarError("expired", "A ligação ao Google expirou. Toca em Atualizar para voltar a ligar.") }
+  if (r.status === 401) { try { sessionStorage.removeItem(KEY) } catch (_) { /* ignore */ } throw new CalendarError("expired", "A conexão ao Google expirou. Toque em Atualizar para voltar a ligar.") }
   if (r.status === 403) {
     const body = await r.json().catch(() => ({}));
     const reason = JSON.stringify(body);
-    if (/accessNotConfigured|SERVICE_DISABLED/i.test(reason)) throw new CalendarError("api-off", "A API do Google Calendar ainda não está ativa no projeto Firebase. Vê os passos em Ajustes.");
-    throw new CalendarError("denied", "O Google recusou o acesso ao calendário. Volta a ligar e aceita a permissão do calendário.");
+    if (/accessNotConfigured|SERVICE_DISABLED/i.test(reason)) throw new CalendarError("api-off", "A API do Google Calendar ainda não está ativa no projeto Firebase. Veja os passos em Ajustes.");
+    throw new CalendarError("denied", "O Google recusou o acesso ao calendário. Volte a ligar e aceite a permissão do calendário.");
   }
   if (!r.ok) throw new CalendarError("http", "O Google Calendar não respondeu (" + r.status + ").");
   return r.json();
@@ -57,7 +57,7 @@ async function get(path, token) {
 /** Events of every calendar shown in the person's Google Calendar, a week back to 90 days ahead. */
 export async function googleEvents(interactive = true, days = 90) {
   const token = await googleToken(interactive);
-  if (!token) throw new CalendarError("expired", "Toca em Atualizar para voltar a ligar o Google.");
+  if (!token) throw new CalendarError("expired", "Toque em Atualizar para voltar a ligar o Google.");
   const timeMin = parseDay(shiftDay(todayKey(), -7)).toISOString();
   const timeMax = parseDay(shiftDay(todayKey(), days)).toISOString();
   const list = await get("users/me/calendarList?minAccessRole=reader&maxResults=50", token);

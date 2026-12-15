@@ -31,12 +31,12 @@ export function goalProgress(g, d) {
       const ws = d.weights.slice().sort((a, b) => a.date.localeCompare(b.date));
       const start = Number(g.startKg) || (ws.find(w => inYear(w.date)) || ws[0] || {}).kg;
       const cur = (ws[ws.length - 1] || {}).kg;
-      if (!start || !cur) return { value: 0, target: 1, label: "Regista o peso para ver o progresso" };
+      if (!start || !cur) return { value: 0, target: 1, label: "Registre o peso para ver o progresso" };
       const total = Math.abs(start - target), done = Math.max(0, start > target ? start - cur : cur - start);
       return { value: Math.min(done, total), target: total || 1, label: num1(cur) + " kg, meta " + num1(target) + " kg (partida " + num1(start) + ")" };
     }
     case "save": { const from = String(g.createdAt || "").slice(0, 10) || y + "-01-01"; const inWin = k => (g.until ? k >= from && k <= g.until : inYear(k)); const v = d.tx.filter(t => t.type === "invest" && inWin(t.date) && (!g.asset || t.category === g.asset)).reduce((a, t) => a + (t.withdraw ? -1 : 1) * (Number(t.amount) || 0), 0); return { value: v, target, label: money(v) + " / " + money(target), money: true } }
-    case "wish": { const w = d.wishlist.find(x => x.id === g.wishId); if (!w) return { value: 0, target: 1, label: "Item não encontrado" }; const s = w.bought ? Number(w.price) : wishSaved(w); return { value: s, target: Number(w.price) || 1, label: w.bought ? "Comprado!" : money(s) + " / " + money(w.price), money: true } }
+    case "wish": { const w = d.wishlist.find(x => x.id === g.wishId); if (!w) return { value: 0, target: 1, label: "Item não encontrado" }; const s = w.bought ? Number(w.price) : wishSaved(w); return { value: s, target: Number(w.price) || 1, label: w.bought ? "Comprado" : money(s) + " / " + money(w.price), money: true } }
     case "debt": { const x = d.debts.find(z => z.id === g.debtId); if (!x) return { value: 0, target: 1, label: "Dívida não encontrada" }; const st = debtStatus(x, d.tx); return { value: st.paidCount, target: st.total || 1, label: st.paidCount + " / " + st.total + " prestações" } }
     case "sleep": { const sl = d.sleep.filter(s => inYear(s.date)); const avg = sl.length ? sl.reduce((a, b) => a + b.hours, 0) / sl.length : 0; return { value: Math.min(avg, target), target, label: "média " + num1(avg) + " h, meta " + num1(target) + " h", avg: true } }
     default: { const v = Number(g.current) || 0; return { value: v, target, label: num1(v) + " / " + num1(target) + (g.unit ? " " + g.unit : "") } }
@@ -74,14 +74,14 @@ function GoalForm({ onDone }) {
   return (
     <form className="f" onSubmit={async e => {
       e.preventDefault();
-      if (!f.title.trim()) return toast("Dá um nome à meta.");
-      if (needsTarget && !(toNum(f.target) > 0)) return toast("Indica o valor a atingir.");
+      if (!f.title.trim()) return toast("Dê um nome à meta.");
+      if (needsTarget && !(toNum(f.target) > 0)) return toast("Indique o valor a atingir.");
       const g = { title: f.title.trim(), kind: f.kind, year: Number(f.year), target: round2(toNum(f.target)) };
       if (f.kind === "media") g.mediaType = f.mediaType;
       if (f.kind === "save" && f.asset) g.asset = f.asset;
       if (f.kind === "save" && f.until) { g.until = f.until; g.year = Number(f.until.slice(0, 4)) }
-      if (f.kind === "wish") { if (!f.wishId) return toast("Escolhe o item."); g.wishId = f.wishId }
-      if (f.kind === "debt") { if (!f.debtId) return toast("Escolhe a dívida."); g.debtId = f.debtId }
+      if (f.kind === "wish") { if (!f.wishId) return toast("Escolha o item."); g.wishId = f.wishId }
+      if (f.kind === "debt") { if (!f.debtId) return toast("Escolha a dívida."); g.debtId = f.debtId }
       if (f.kind === "manual") { g.unit = f.unit.trim(); g.current = 0 }
       if (f.kind === "weight" && toNum(f.startKg)) g.startKg = toNum(f.startKg);
       if (await d.add("goals", g)) { toast("Meta criada."); onDone && onDone() }
@@ -93,7 +93,7 @@ function GoalForm({ onDone }) {
       <div className="row">
         <Field label="Tipo"><select value={f.kind} onChange={e => set("kind", e.target.value)}>{GOAL_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
         {f.kind === "media" && <Field label="De"><select value={f.mediaType} onChange={e => set("mediaType", e.target.value)}>{MEDIA_TYPES.map(([k, l]) => <option key={k} value={k}>{l}s</option>)}</select></Field>}
-        {f.kind === "save" && <Field label="Até (opcional)" hint="Férias, carro, entrada da casa: diz quanto pôr de parte por mês."><input type="date" value={f.until} onChange={e => set("until", e.target.value)} /></Field>}
+        {f.kind === "save" && <Field label="Até (opcional)" hint="Férias, carro, entrada da casa: diga quanto pôr de parte por mês."><input type="date" value={f.until} onChange={e => set("until", e.target.value)} /></Field>}
         {f.kind === "save" && <Field label="Destino (opcional)"><select value={f.asset} onChange={e => set("asset", e.target.value)}><option value="">Todos</option>{assets.map(a => <option key={a}>{a}</option>)}</select></Field>}
         {f.kind === "wish" && <Field label="Item"><select value={f.wishId} onChange={e => set("wishId", e.target.value)}><option value="">—</option>{d.wishlist.filter(w => !w.bought).map(w => <option key={w.id} value={w.id}>{w.name}</option>)}</select></Field>}
         {f.kind === "debt" && <Field label="Dívida"><select value={f.debtId} onChange={e => set("debtId", e.target.value)}><option value="">—</option>{d.debts.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>}
@@ -117,7 +117,7 @@ export function Goals() {
       <PageHead title={"Metas de " + year}>
         <div className="monthnav"><button className="btn icon" onClick={() => setYear(year - 1)} aria-label="Ano anterior">‹</button><button className="btn icon" onClick={() => setYear(year + 1)} aria-label="Ano seguinte">›</button></div>
       </PageHead>
-      {!goals.length && <Empty>Sem metas para {year}. O progresso calcula-se sozinho a partir dos teus registos.</Empty>}
+      {!goals.length && <Empty>Sem metas para {year}. O progresso calcula-se sozinho a partir dos seus registros.</Empty>}
       <div className="grid">
         {goals.map(g => {
           const p = goalProgress(g, d);
@@ -127,7 +127,7 @@ export function Goals() {
             <Card key={g.id} title={g.title} aside={<button type="button" className="linklike small" onClick={() => setEdit(g)}>Editar</button>} className={done ? "good-border" : ""}>
               <Bar label={p.label} right={pct(p.value, p.target) + "%"} value={p.value} max={p.target} tone={done ? "" : "accent"} />
               {done ? <p className="good-text small" style={{ margin: 0 }}><strong>Meta atingida.</strong></p>
-                : pc && <p className="muted small" style={{ margin: 0 }}>{pc.ahead ? "No ritmo. " : ""}{g.until ? "Para lá chegar até " + parseDay(g.until).toLocaleDateString("pt-PT", { day: "numeric", month: "long", year: "numeric" }) + ": " : "Para lá chegar até ao fim do ano: "}{p.money && g.until ? money(pc.perMonth) + " por mês" : (p.money ? money(pc.perWeek) : num1(pc.perWeek).replace(/,0$/, "")) + " por semana"}.</p>}
+                : pc && <p className="muted small" style={{ margin: 0 }}>{pc.ahead ? "No ritmo. " : ""}{g.until ? "Para lá chegar até " + parseDay(g.until).toLocaleDateString("pt-PT", { day: "numeric", month: "long", year: "numeric" }) + ": " : "Para lá chegar até o fim do ano: "}{p.money && g.until ? money(pc.perMonth) + " por mês" : (p.money ? money(pc.perWeek) : num1(pc.perWeek).replace(/,0$/, "")) + " por semana"}.</p>}
               {g.kind === "manual" && (
                 <div className="inline-form small">
                   <button className="btn icon" onClick={() => d.patch("goals/" + g.id, { current: Math.max(0, (Number(g.current) || 0) - 1) })}>−1</button>

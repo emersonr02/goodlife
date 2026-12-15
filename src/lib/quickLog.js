@@ -9,7 +9,7 @@ export const strip = s => String(s || "").toLowerCase().normalize("NFD").replace
 const KEYWORDS = [
   ["subscriptions", /netflix|spotify|disney|hbo|prime video|youtube|icloud|google one|chatgpt|claude|game ?pass|ps ?plus|playstation plus/],
   ["food", /supermerc|continente|pingo|lidl|mercadona|aldi|auchan|minipre|intermarch|talho|padaria|frutaria|compras|mercearia|cafe|pastel|lanche|almoc|jantar|restaurante|takeaway|uber ?eats|glovo|bolt food|mcdonald|burger|pizza|sushi|francesinha|bifana/],
-  ["transport", /gasol|gasoleo|combust|galp|repsol|\bbp\b|prio|cepsa|portage|via verde|metro|andante|\buber\b|\bbolt\b|comboio|\bcp\b|estaciona|parque|oficina|pneu|revisao|lavagem/],
+  ["transport", /gasol|gasoleo|combust|galp|repsol|\bbp\b|prio|cepsa|portage|via verde|metro|andante|\buber\b|\bbolt\b|trem|\bcp\b|estaciona|parque|oficina|pneu|revisao|lavagem/],
   ["health", /farmac|medic|dentist|consulta|analises|ginasio|suplement|whey|creatina|fisioterap/],
   ["leisure", /saida|bar\b|discoteca|cinema|steam|playstation|psn|xbox|nintendo|\bjogo|livro|bilhete|concerto|festival|viagem|hotel|airbnb|filamento|resina|impress/],
   ["personal", /roupa|sapat|tenis|cabeleir|barbe|zara|primark|decathlon|pull ?and ?bear|presente|prenda|perfume/],

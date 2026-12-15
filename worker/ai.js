@@ -12,7 +12,7 @@
 //   MODEL           optional, tried before the list below
 //   APP_ORIGINS     optional, comma-separated origins for CORS (default: the app's sites)
 const PROJECT = "goodlife-49327";
-const VERSION = "2026-12-15d";
+const VERSION = "2026-12-15e";
 // Tried in order until one answers: the MODEL variable first, then aliases that Google keeps
 // pointing at a current model (so a retired model name never breaks the app).
 const MODELS = ["gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-2.5-flash"];
@@ -76,24 +76,24 @@ const SCHEMAS = {
 function prompt(body) {
   const cats = Array.isArray(body.categories) ? body.categories.join(", ") : "";
   if (body.kind === "parse") return [
-    "Lês uma frase em português de Portugal sobre o dia de alguém e devolves só o que ela diz, em JSON.",
+    "Você lê uma frase em português (do Brasil ou de Portugal) sobre o dia de alguém e devolve só o que ela diz, em JSON.",
     "Comida: cada alimento com gramas estimadas pela porção caseira portuguesa (1 pão = 50 g, 1 ovo = 55 g, 1 prato de arroz = 180 g) e valores totais dessa quantidade.",
     "Gastos: valor em euros e uma categoria desta lista: " + cats + ". Treino: exercício, séries, repetições e kg.",
-    "Refeição: a indicada ou deduzida (pequeno-almoço = breakfast, almoço = lunch, lanche = snack, jantar = dinner), senão none.",
+    "Refeição: a indicada ou deduzida (café da manhã = breakfast, almoço = lunch, lanche = snack, jantar = dinner), senão none.",
     "Hoje é " + String(body.today || "") + " (" + String(body.weekday || "") + "). Datas sempre em AAAA-MM-DD e horas em HH:MM (24 h).",
     "Compromissos futuros ou marcados (jantar, consulta, reunião) vão em events, com data, início e fim (sem fim dito: início + 1 h).",
-    "Coisas que a pessoa já fez com hora (treinei às 7:30, corri das 18 às 19) vão em activities; what = treino para treino, ginásio, corrida ou desporto, senão outro. Sem fim dito: end vazio.",
+    "Coisas que a pessoa já fez com hora (treinei às 7:30, corri das 18 às 19) vão em activities; what = treino para treino, ginásio, corrida ou esporte, senão outro. Sem fim dito: end vazio.",
     "Não inventes o que a frase não diz; listas vazias quando não houver.",
     "Frase: " + String(body.text || "").slice(0, 600)
   ].join("\n");
   if (body.kind === "photo") return [
-    "Vês uma foto. Se for um prato de comida: lista os alimentos visíveis com gramas estimadas e os valores dessa quantidade (kind = meal).",
-    "Se for um talão de compras: lista as linhas agrupadas por categoria desta lista: " + cats + ", com o total de cada uma, e a loja (kind = receipt).",
-    "Senão kind = other. Português de Portugal. Estimativas prudentes."
+    "Você vê uma foto. Se for um prato de comida: lista os alimentos visíveis com gramas estimadas e os valores dessa quantidade (kind = meal).",
+    "Se for um recibo de compras: lista as linhas agrupadas por categoria desta lista: " + cats + ", com o total de cada uma, e a loja (kind = receipt).",
+    "Senão kind = other. Português do Brasil. Estimativas prudentes."
   ].join("\n");
   return [
-    "És o assistente da app Avida. Respondes em português de Portugal, curto e direto (até 6 frases), só com base nos dados dados abaixo.",
-    "Se os dados não chegarem para responder, diz o que falta. Não dás conselhos médicos nem financeiros definitivos.",
+    "Você é o assistente do app Avida. Responda em português do Brasil, em tom neutro e informativo, curto e direto (até 6 frases), só com base nos dados dados abaixo.",
+    "Se os dados não bastarem para responder, diga o que falta. Não dê conselhos médicos nem financeiros definitivos.",
     "Dados (JSON): " + JSON.stringify(body.context || {}).slice(0, 60000),
     "Pergunta: " + String(body.text || "").slice(0, 600)
   ].join("\n");

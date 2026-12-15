@@ -22,14 +22,14 @@ export function TxForm({ fixedType, defaultDate, onDone }) {
   async function submit(e) {
     e.preventDefault();
     const amount = round2(toNum(f.amount));
-    if (!(amount > 0)) return toast("Indica um valor maior que zero.");
+    if (!(amount > 0)) return toast("Indique um valor maior que zero.");
     const data = { type, date: f.date, month: f.date.slice(0, 7), category, amount, note: f.note.trim() };
     if (type === "out" && f.shared && split > 1) { data.totalAmount = amount; data.splitBy = split; data.amount = round2(amount / split) }
     const autoDebt = d.debts.find(x => !x.closed && x.category && x.category === category);
     if (type === "out" && (f.debtId || autoDebt)) data.debtId = f.debtId || autoDebt.id;
     const id = await d.add("transactions", data);
     if (!id) return;
-    toast(TYPE_LABEL[type] + " de " + money(data.amount) + " registada" + (data.month !== currentMonthKey() ? " em " + monthLabel(data.month) : "") + ".");
+    toast(TYPE_LABEL[type] + " de " + money(data.amount) + " registrada" + (data.month !== currentMonthKey() ? " em " + monthLabel(data.month) : "") + ".");
     setF(s => ({ ...s, amount: "", note: "", shared: false, debtId: "" }));
     onDone && onDone();
   }
@@ -48,7 +48,7 @@ export function TxForm({ fixedType, defaultDate, onDone }) {
         <Field label="Nota"><input type="text" maxLength={80} value={f.note} onChange={e => set("note", e.target.value)} placeholder="ex.: almoço" /></Field>
       </div>
       {type === "out" && split > 1 && (
-        <label className="check"><input type="checkbox" checked={f.shared} onChange={e => set("shared", e.target.checked)} /> Despesa da casa: registar só a minha parte (÷{split})</label>
+        <label className="check"><input type="checkbox" checked={f.shared} onChange={e => set("shared", e.target.checked)} /> Despesa da casa: registrar só a minha parte (÷{split})</label>
       )}
       {type === "out" && debts.length > 0 && (
         <Field label="Conta como prestação de">
@@ -58,7 +58,7 @@ export function TxForm({ fixedType, defaultDate, onDone }) {
           </select>
         </Field>
       )}
-      <div><button className="btn primary" type="submit">Registar {TYPE_LABEL[type].toLowerCase()}</button></div>
+      <div><button className="btn primary" type="submit">Registrar {TYPE_LABEL[type].toLowerCase()}</button></div>
     </form>
   );
 }
@@ -72,14 +72,14 @@ export function WeightForm({ onDone }) {
     <form className="f" onSubmit={async e => {
       e.preventDefault();
       const v = round2(toNum(kg));
-      if (!(v > 20)) return toast("Indica o peso em kg.");
-      if (await d.save("weights/" + date, { date, kg: v })) { toast("Peso guardado: " + num1(v) + " kg."); setKg(""); onDone && onDone() }
+      if (!(v > 20)) return toast("Indique o peso em kg.");
+      if (await d.save("weights/" + date, { date, kg: v })) { toast("Peso salvo: " + num1(v) + " kg."); setKg(""); onDone && onDone() }
     }}>
       <div className="row">
         <Field label="Data"><input type="date" required value={date} onChange={e => setDate(e.target.value)} /></Field>
         <Field label="Peso (kg)"><NumInput step="0.1" min="30" max="250" required value={kg} onChange={setKg} /></Field>
       </div>
-      <div><button className="btn primary" type="submit">Guardar peso</button> <span className="muted small">de manhã, em jejum</span></div>
+      <div><button className="btn primary" type="submit">Salvar peso</button> <span className="muted small">de manhã, em jejum</span></div>
     </form>
   );
 }
@@ -93,14 +93,14 @@ export function SleepForm({ onDone }) {
     <form className="f" onSubmit={async e => {
       e.preventDefault();
       const h = round2(toNum(hours));
-      if (!(h > 0)) return toast("Indica as horas dormidas.");
-      if (await d.save("sleep/" + date, { date, month: date.slice(0, 7), hours: h })) { toast("Sono guardado: " + num1(h) + " h."); setHours(""); onDone && onDone() }
+      if (!(h > 0)) return toast("Indique as horas dormidas.");
+      if (await d.save("sleep/" + date, { date, month: date.slice(0, 7), hours: h })) { toast("Sono salvo: " + num1(h) + " h."); setHours(""); onDone && onDone() }
     }}>
       <div className="row">
-        <Field label="Manhã em que acordaste"><input type="date" required value={date} onChange={e => setDate(e.target.value)} /></Field>
+        <Field label="Manhã em que acordou"><input type="date" required value={date} onChange={e => setDate(e.target.value)} /></Field>
         <Field label="Horas dormidas"><NumInput step="0.25" min="0" max="16" required value={hours} onChange={setHours} placeholder="ex.: 7,25" /></Field>
       </div>
-      <div><button className="btn primary" type="submit">Guardar sono</button></div>
+      <div><button className="btn primary" type="submit">Salvar sono</button></div>
     </form>
   );
 }

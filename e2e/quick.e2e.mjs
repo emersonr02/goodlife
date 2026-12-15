@@ -19,8 +19,8 @@ async function waitValue(input, value) {
   assert.equal(await input.inputValue(), value);
 }
 async function register(page, what) {
-  await page.getByRole("button", { name: "Registar", exact: true }).click();
-  await dialog(page, "Registar").getByRole("button", { name: what, exact: true }).click();
+  await page.getByRole("button", { name: "Registrar", exact: true }).click();
+  await dialog(page, "Registrar").getByRole("button", { name: what, exact: true }).click();
 }
 
 test("quick expense: numpad, category chip, saved transaction and the money ring", async () => {
@@ -37,7 +37,7 @@ test("quick expense: numpad, category chip, saved transaction and the money ring
   await cats.getByRole("button", { name: "Lazer", exact: true }).click();
   assert.equal(await cats.getByRole("button", { name: "Lazer", exact: true }).getAttribute("aria-pressed"), "true");
   await sheet.getByRole("textbox", { name: "Descrição" }).fill("cinema");
-  await sheet.getByRole("button", { name: /^Registar 12,50/ }).click();
+  await sheet.getByRole("button", { name: /^Registrar 12,50/ }).click();
   await page.getByRole("status").filter({ hasText: "em Lazer" }).waitFor();
   assert.equal(await page.getByRole("dialog").count(), 0, "the sheet closes");
 
@@ -57,8 +57,8 @@ test("quick expense: nothing is saved without an amount", async () => {
   const page = await openHoje();
   await register(page, "Gasto");
   const sheet = dialog(page, "Novo gasto");
-  await sheet.getByRole("button", { name: "Registar gasto" }).click();
-  await page.getByRole("status").filter({ hasText: "Escreve o valor." }).waitFor();
+  await sheet.getByRole("button", { name: "Registrar gasto" }).click();
+  await page.getByRole("status").filter({ hasText: "Escreva o valor." }).waitFor();
   await page.waitForTimeout(400);
   assert.equal(docs(await page.evaluate(() => JSON.parse(localStorage.getItem("goodlife-local-db"))), "transactions").length, 0);
   assert.deepEqual(takeErrors(page), []);
@@ -69,7 +69,7 @@ test("food: search the local catalogue, pick a portion, add it", async () => {
   const page = await openHoje();
   await register(page, "Refeição");
   const sheet = dialog(page, "Adicionar comida");
-  assert.equal(await sheet.getByRole("group", { name: "Refeição" }).getByRole("button", { name: "Pequeno-almoço" }).getAttribute("aria-pressed"), "true", "08:30 is breakfast");
+  assert.equal(await sheet.getByRole("group", { name: "Refeição" }).getByRole("button", { name: "Café da manhã" }).getAttribute("aria-pressed"), "true", "08:30 is breakfast");
   await sheet.getByRole("searchbox", { name: "Procurar alimento" }).fill("frango grelhado");
   await sheet.getByRole("button", { name: /^Peito de frango grelhado/ }).click();
   await sheet.getByRole("heading", { name: "Peito de frango grelhado" }).waitFor();
@@ -104,20 +104,20 @@ test("weight and sleep sheets save today's values", async () => {
   await waitValue(kg, "82");
   await kg.fill("80,2");
   await kg.blur();
-  await sheet.getByRole("button", { name: "Guardar 80,2 kg" }).click();
+  await sheet.getByRole("button", { name: "Salvar 80,2 kg" }).click();
   const w = await waitForDb(page, db => db["weights/" + TODAY], { what: "the weight" });
   assert.deepEqual(w, { date: TODAY, kg: 80.2 });
   assert.equal(await page.getByRole("button", { name: "Hoje não: Pesagem da semana" }).count(), 0, "the weigh-in card goes away");
 
   await register(page, "Sono");
-  sheet = dialog(page, "Como dormiste?");
+  sheet = dialog(page, "Como dormiu?");
   assert.equal(await sheet.getByRole("textbox", { name: /Horas de sono/ }).inputValue(), "7,5", "the routine's night is the first guess");
   await sheet.getByRole("group", { name: "Atalhos" }).getByRole("button", { name: "7 h" }).click();
-  await sheet.getByRole("button", { name: "Guardar 7 h" }).click();
+  await sheet.getByRole("button", { name: "Salvar 7 h" }).click();
   const s = await waitForDb(page, db => db["sleep/" + TODAY], { what: "the night of sleep" });
   assert.deepEqual(s, { date: TODAY, month: TODAY.slice(0, 7), hours: 7 });
   await page.getByRole("img", { name: "Sono: 7 h" }).waitFor();
-  assert.equal(await page.getByRole("button", { name: "Hoje não: Como dormiste?" }).count(), 0, "the sleep card goes away");
+  assert.equal(await page.getByRole("button", { name: "Hoje não: Como dormiu?" }).count(), 0, "the sleep card goes away");
   assert.deepEqual(takeErrors(page), []);
   await page.context().close();
 });

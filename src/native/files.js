@@ -17,7 +17,7 @@ export async function saveTextFile(name, text, mime = "text/plain") {
   const { Share } = await import("@capacitor/share");
   const res = await Filesystem.writeFile({ path: name, data: text, directory: Directory.Cache, encoding: Encoding.UTF8 });
   try {
-    await Share.share({ title: name, files: [res.uri], dialogTitle: "Guardar ou abrir " + name });
+    await Share.share({ title: name, files: [res.uri], dialogTitle: "Salvar ou abrir " + name });
     return "shared";
   } catch (e) {
     if (/cancel/i.test(String(e && e.message))) return null;

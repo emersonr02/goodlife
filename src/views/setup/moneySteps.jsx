@@ -38,9 +38,9 @@ function IncomeBody({ a, set }) {
       <Stepper label="Salário líquido" unit="€" value={m.income} onChange={v => set("money.income", v)} min={0} max={50000} step={10} decimals={0} />
       <p className="field-lbl">Em que dia cai o salário?</p>
       <ChipSelect label="Dia do salário" small value={Number(m.salaryDay) || ""} onChange={v => set("money.salaryDay", v)} options={[[1, "dia 1"], [5, "dia 5"], [8, "dia 8"], [15, "dia 15"], [20, "dia 20"], [22, "dia 22"], [25, "dia 25"], [28, "dia 28"]]} />
-      <p className="field-lbl">Em que meses recebes a dobrar?</p>
+      <p className="field-lbl">Em que meses recebe a dobrar?</p>
       <ChipSelect label="Meses com subsídio" multi small value={m.extraMonths || []} onChange={v => set("money.extraMonths", v.slice().sort((x, y) => x - y))} options={MONTHS_SHORT.map((l, k) => [k + 1, l])} />
-      <p className="callout money">Os subsídios de férias e de Natal entram na previsão desses meses. Se os recebes repartidos pelo ano (duodécimos), não marques nenhum mês e põe acima o valor que recebes.</p>
+      <p className="callout money">Os subsídios de férias e de Natal entram na previsão desses meses. Se os recebe repartidos pelo ano (duodécimos), não marque nenhum mês e coloque acima o valor que recebe.</p>
     </>
   );
 }
@@ -59,7 +59,7 @@ function DebtEditor({ debts, onChange }) {
           {d.currency === "BRL" && <label>Quanto dá em euros, por mês<input inputMode="decimal" value={d.amountEur ?? ""} onChange={e => setD(k, { amountEur: e.target.value.replace(",", ".") })} /></label>}
           <div className="row2">
             <label>Prestações em falta<input inputMode="numeric" value={d.left ?? ""} onChange={e => setD(k, { left: e.target.value.replace(/\D/g, "") })} /></label>
-            <label>Já pagas<input inputMode="numeric" value={d.paid ?? ""} onChange={e => setD(k, { paid: e.target.value.replace(/\D/g, "") })} /></label>
+            <label>Já paga<input inputMode="numeric" value={d.paid ?? ""} onChange={e => setD(k, { paid: e.target.value.replace(/\D/g, "") })} /></label>
           </div>
           <div className="row2">
             <label>Dia de pagamento<input inputMode="numeric" value={d.payDay ?? ""} onChange={e => setD(k, { payDay: e.target.value.replace(/\D/g, "").slice(0, 2) })} placeholder="ex.: 10" /></label>
@@ -90,7 +90,7 @@ function AreaCard({ area, ans, setAns, income, debts, setDebts }) {
         <div className="items">
           {area.items.filter(i => on(i.id) || !i.typical).map(i => (
             <div className="item" key={i.id}>
-              <span className="il"><span>{names[i.id] || i.label}</span>{!i.typical && <em>Outra que pagues</em>}</span>
+              <span className="il"><span>{names[i.id] || i.label}</span>{!i.typical && <em>Outra que pague</em>}</span>
               <MoneyInput label={i.label} value={(ans.items || {})[i.id] ?? ""} onChange={v => setItem(i.id, v)} placeholder="0" />
             </div>
           ))}
@@ -131,7 +131,7 @@ function AreaCard({ area, ans, setAns, income, debts, setDebts }) {
         ))}
       </div>
       <button type="button" className="btn ghost small" style={{ justifySelf: "start" }} onClick={() => setAns({ ...ans, custom: [...(ans.custom || []), { label: "Outra despesa", amount: "", fixed: false, own: true }] })}><Ico name="plus" size={18} />Outra despesa</button>
-      {area.shareable && Number(ans.splitBy) > 1 && <p className="muted small">Escreve o total da casa. Contam {money(areaTotal(area, ans))} para ti.</p>}
+      {area.shareable && Number(ans.splitBy) > 1 && <p className="muted small">Escreva o total da casa. Contam {money(areaTotal(area, ans))} para você.</p>}
     </>
   );
 }
@@ -177,7 +177,7 @@ function DeckBody({ a, set, next }) {
 function PayDaysBody({ a, set }) {
   const b = useMemo(() => buildBudget(a.money), [a.money]);
   const fixed = b.lines.filter(l => l.fixed);
-  if (!fixed.length) return <p className="callout">Não tens gastos fixos. Podes continuar.</p>;
+  if (!fixed.length) return <p className="callout">Não tem gastos fixos. Pode continuar.</p>;
   return (
     <div className="items">
       {fixed.map(l => (
@@ -202,12 +202,12 @@ function MoneySummaryBody({ a, set }) {
         <div className="fact"><span>Gastos previstos</span><b className="num">{money(b.spend)}</b></div>
         <div className="fact"><span>Fica livre</span><b className={"num " + (b.free < 0 ? "bad-text" : "good-text")}>{money(b.free)}</b></div>
       </div>
-      {b.free < 0 ? <p className="callout" style={{ background: "var(--alert-soft)" }}>Os gastos passam o salário em <b>{money(-b.free)}</b>. Volta atrás e revê as áreas maiores.</p> : (
+      {b.free < 0 ? <p className="callout" style={{ background: "var(--alert-soft)" }}>Os gastos passam o salário em <b>{money(-b.free)}</b>. Volte atrás e revise as áreas maiores.</p> : (
         <>
-          <p className="field-lbl">Quanto queres pôr de lado por mês?</p>
+          <p className="field-lbl">Quanto quer pôr de lado por mês?</p>
           <Stepper label="Poupança por mês" unit="€" value={target} onChange={v => set("money.savingsTarget", v)} min={0} max={Math.max(0, Math.floor(b.free))} step={10} />
           <p className="callout money">
-            Sugiro <b>{money(b.suggestedSavings)}</b>, 80% do que sobra. O primeiro destino é um fundo de emergência de <b>{money(b.emergencyTarget)}</b>, três meses dos teus gastos essenciais. Depois disso ficam <b>{money(daily)}</b> por mês de margem.
+            Sugiro <b>{money(b.suggestedSavings)}</b>, 80% do que sobra. O primeiro destino é um fundo de emergência de <b>{money(b.emergencyTarget)}</b>, três meses dos seus gastos essenciais. Depois disso ficam <b>{money(daily)}</b> por mês de margem.
           </p>
         </>
       )}
@@ -216,8 +216,8 @@ function MoneySummaryBody({ a, set }) {
 }
 
 export const moneySteps = [
-  { id: "income", title: "Quanto recebes por mês?", hint: "O valor líquido, o que cai na conta.", Body: IncomeBody, valid: a => toNum(a.money.income) > 0 || "Indica o salário." },
-  { id: "areas", title: "Para onde vai o teu dinheiro?", hint: "Uma área de cada vez. Escreve o que gastas num mês normal, mesmo que seja aproximado.", Body: DeckBody, noFoot: true, back: (a, set) => { if ((a.meta.deck || 0) > 0) { set("meta.deck", a.meta.deck - 1); return true } return false } },
-  { id: "paydays", title: "Em que dia pagas cada um?", hint: "Com o dia, a app lembra-te e regista o pagamento com um toque. Podes deixar em branco.", Body: PayDaysBody },
-  { id: "money-sum", title: "O teu mês", Body: MoneySummaryBody, cta: "Fica assim" }
+  { id: "income", title: "Quanto recebe por mês?", hint: "O valor líquido, o que cai na conta.", Body: IncomeBody, valid: a => toNum(a.money.income) > 0 || "Indique o salário." },
+  { id: "areas", title: "Para onde vai o seu dinheiro?", hint: "Uma área de cada vez. Escreva o que gasta num mês normal, mesmo que seja aproximado.", Body: DeckBody, noFoot: true, back: (a, set) => { if ((a.meta.deck || 0) > 0) { set("meta.deck", a.meta.deck - 1); return true } return false } },
+  { id: "paydays", title: "Em que dia paga cada um?", hint: "Com o dia, o app lembra e registra o pagamento com um toque. Pode deixar em branco.", Body: PayDaysBody },
+  { id: "money-sum", title: "O seu mês", Body: MoneySummaryBody, cta: "Fica assim" }
 ];

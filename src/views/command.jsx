@@ -30,7 +30,7 @@ export function CommandBar({ onDone, onFood, autoFocus = false }) {
   async function speak() {
     if (listening) return;
     setListening(true);
-    try { const said = await listenOnce(); if (said) setText(spokenToDigits(said)); else toast("Não ouvi nada. Tenta de novo.") }
+    try { const said = await listenOnce(); if (said) setText(spokenToDigits(said)); else toast("Não ouvi nada. Tente de novo.") }
     catch (e) { toast((e && e.message) || "O microfone não está disponível.") }
     setListening(false);
   }
@@ -45,7 +45,7 @@ export function CommandBar({ onDone, onFood, autoFocus = false }) {
     setBusy(true);
     let ok = false;
     if (r.kind === "expense" || r.kind === "income") {
-      if (!r.category) { setBusy(false); return toast("Cria primeiro as categorias do orçamento no Dinheiro.") }
+      if (!r.category) { setBusy(false); return toast("Crie primeiro as categorias do orçamento no Dinheiro.") }
       const data = { type: r.kind === "income" ? "in" : "out", date: r.date, month: r.date.slice(0, 7), category: r.category, amount: round2(r.amount), note: r.note || "" };
       const debt = (d.debts || []).find(x => !x.closed && x.category === r.category);
       if (debt && data.type === "out") data.debtId = debt.id;
@@ -73,8 +73,8 @@ export function CommandBar({ onDone, onFood, autoFocus = false }) {
     <form className="cmd" onSubmit={run}>
       <label className="cmd-box">
         <Ico name="sparkles" size={20} />
-        <span className="sr-only">Escreve o que queres registar</span>
-        <input type="text" value={text} onChange={e => setText(e.target.value)} autoFocus={autoFocus} enterKeyHint="done" autoComplete="off" placeholder={listening ? "A ouvir…" : "Escreve ou diz: gastei 12 no almoço…"} />
+        <span className="sr-only">Escreva o que quer registrar</span>
+        <input type="text" value={text} onChange={e => setText(e.target.value)} autoFocus={autoFocus} enterKeyHint="done" autoComplete="off" placeholder={listening ? "Ouvindo…" : "Escreva ou diga: gastei 12 no almoço…"} />
         {voiceSupported() && <button type="button" className={"cmd-mic" + (listening ? " on" : "")} onClick={speak} aria-label="Dizer em voz alta" aria-pressed={listening}><Ico name="mic" size={20} /></button>}
       </label>
       {aiConfigured() && looksLikeQuestion(text) && text.trim().split(/\s+/).length >= 2 ? (
@@ -83,7 +83,7 @@ export function CommandBar({ onDone, onFood, autoFocus = false }) {
         <div className={"cmd-preview tone-" + tone}>
           <span className="act-ico"><Ico name={icon} size={20} /></span>
           <span className="cmd-text">{r.text}</span>
-          <button type="submit" className="act-cta" disabled={busy}>{r.kind === "food" ? "Escolher" : "Registar"}</button>
+          <button type="submit" className="act-cta" disabled={busy}>{r.kind === "food" ? "Escolher" : "Registrar"}</button>
         </div>
         {(r.kind === "task" || r.kind === "food") && text.trim().split(/\s+/).length >= 3 && <AiFromText key={text} text={text} onDone={() => { setText(""); onDone && onDone() }} />}
       </>) : text.trim().split(/\s+/).length >= 3 ? (

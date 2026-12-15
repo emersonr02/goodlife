@@ -61,13 +61,13 @@ export function weekSummary(d, weekStart, today = todayKey()) {
   // all done is good; one missed out of four or more is fine; anything else needs attention
   if (planned) {
     const ok = train.done >= planned || (planned >= 4 && train.done === planned - 1);
-    (ok ? good : fix).push(train.done >= planned ? (planned === 1 ? "Fizeste o treino previsto." : "Treinaste todos os " + planned + " dias previstos.") : "Treinaste " + train.done + " de " + planned + (planned === 1 ? " dia previsto." : " dias previstos."));
+    (ok ? good : fix).push(train.done >= planned ? (planned === 1 ? "Fez o treino previsto." : "Treinou todos os " + planned + " dias previstos.") : "Treinou " + train.done + " de " + planned + (planned === 1 ? " dia previsto." : " dias previstos."));
   }
-  if (sleep.nights >= 4) (sleep.avg >= 7 ? good : fix).push("Dormiste em média " + num1(sleep.avg) + " h" + (sleep.short ? " (" + sleep.short + " noites abaixo de 7 h)." : "."));
-  if (varBudget && (money_.spent > 0 || days.length >= 5)) (money_.spent <= weekBudget ? good : fix).push("Gastaste " + money(money_.spent) + " em gastos variáveis, para " + money(weekBudget) + " previstos" + (days.length < 7 ? " até agora." : " na semana.") + (money_.spent > weekBudget && top ? " O maior foi " + top[0] + "." : ""));
+  if (sleep.nights >= 4) (sleep.avg >= 7 ? good : fix).push("Dormiu em média " + num1(sleep.avg) + " h" + (sleep.short ? " (" + sleep.short + " noites abaixo de 7 h)." : "."));
+  if (varBudget && (money_.spent > 0 || days.length >= 5)) (money_.spent <= weekBudget ? good : fix).push("Gastou " + money(money_.spent) + " em gastos variáveis, para " + money(weekBudget) + " previstos" + (days.length < 7 ? " até agora." : " na semana.") + (money_.spent > weekBudget && top ? " O maior foi " + top[0] + "." : ""));
   if (food.days >= 3 && food.proteinTarget) (food.protein >= food.proteinTarget * 0.9 ? good : fix).push("Proteína: média de " + num0(food.protein) + " g para " + food.proteinTarget + " g.");
   if (weight.change !== null && profile && profile.goal === "lose") {
-    if (weight.change < 0) good.push("Perdeste " + num1(-weight.change) + " kg.");
+    if (weight.change < 0) good.push("Perdeu " + num1(-weight.change) + " kg.");
     else if (weight.change === 0) good.push("Peso estável.");
     else fix.push("O peso subiu " + num1(weight.change) + " kg.");
   }
@@ -80,7 +80,7 @@ export function weekSummary(d, weekStart, today = todayKey()) {
   else if (sleep.nights >= 4 && sleep.avg < 7) focus = "Deitar a horas: pelo menos 7 h de sono todas as noites.";
   else if (varBudget && money_.spent > weekBudget * 1.15) focus = "Segurar os gastos variáveis" + (top ? ", sobretudo " + top[0] : "") + ".";
   else if (food.days >= 3 && food.proteinTarget && food.protein < food.proteinTarget * 0.85) focus = "Chegar aos " + food.proteinTarget + " g de proteína por dia.";
-  else if (food.days < 3) focus = "Registar a comida pelo menos 5 dias.";
+  else if (food.days < 3) focus = "Registrar a comida pelo menos 5 dias.";
   else if (tasks.overdue) focus = "Pôr em dia as tarefas atrasadas.";
   else focus = "Manter o ritmo desta semana.";
 

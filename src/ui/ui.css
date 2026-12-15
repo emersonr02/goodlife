@@ -400,3 +400,5 @@
 .slot-chips{display:flex;flex-wrap:wrap;gap:8px}
 .slot-chips button{border:1.5px solid var(--line-2);background:var(--panel);color:var(--ink);border-radius:999px;padding:10px 14px;font-weight:650;min-height:44px;font-variant-numeric:tabular-nums}
 .slot-chips button:hover{border-color:var(--train);background:var(--train-soft)}
+.slot-chips button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+.slot-chips button:disabled{opacity:.45}

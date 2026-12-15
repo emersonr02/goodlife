@@ -18,7 +18,7 @@ import { SummaryStep, DoneStep } from "./summary.jsx";
 import { FULL_GYM } from "../../catalog/exercises.js";
 
 export const SECTIONS = [
-  ["tu", "Tu", "user"], ["corpo", "Corpo", "weight"], ["comida", "Comida", "food"],
+  ["tu", "Você", "user"], ["corpo", "Corpo", "weight"], ["comida", "Comida", "food"],
   ["treino", "Treino", "training"], ["dinheiro", "Dinheiro", "money"], ["rotina", "Rotina", "routine"]
 ];
 const STEPS_BY_SECTION = { tu: youSteps, corpo: bodySteps, comida: foodSteps, treino: trainingSteps, dinheiro: moneySteps, rotina: routineSteps };
@@ -81,7 +81,7 @@ function Flow({ sections, onClose, first = false }) {
   const steps = useMemo(() => {
     const list = [];
     for (const sec of run) for (const st of STEPS_BY_SECTION[sec] || []) list.push({ ...st, section: sec });
-    list.push({ id: "summary", section: "fim", Body: SummaryStep, noFoot: true, title: "Está tudo certo?", hint: "Revê o que vai ficar configurado. Podes voltar atrás e mudar o que quiseres." });
+    list.push({ id: "summary", section: "fim", Body: SummaryStep, noFoot: true, title: "Está tudo certo?", hint: "Revise o que vai ficar configurado. Pode voltar atrás e mudar o que quiser." });
     return list;
   }, [run.join(",")]);
   const visible = steps.filter(st => !st.when || st.when(a, ctx));
@@ -95,7 +95,7 @@ function Flow({ sections, onClose, first = false }) {
 
   function next() {
     const v = step.valid ? step.valid(a, ctx) : true;
-    if (v !== true) { setErr(typeof v === "string" ? v : "Responde para continuar."); return }
+    if (v !== true) { setErr(typeof v === "string" ? v : "Responda para continuar."); return }
     setErr(""); setDir("fwd");
     if (i < visible.length - 1) setI(i + 1);
   }
@@ -140,7 +140,7 @@ function Flow({ sections, onClose, first = false }) {
       if (!ok) { setSaving(false); return }
       setSaved({ goals: chosenGoals.length });
     } catch (e) {
-      toast("Não foi possível guardar. Tenta de novo.");
+      toast("Não foi possível salvar. Tente de novo.");
     }
     setSaving(false);
   }

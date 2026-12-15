@@ -59,9 +59,9 @@ export function ClashResolver({ open, clash, day, onClose }) {
   return (
     <Sheet open={open} onClose={onClose} title="Resolver o choque">
       <div className="sheet-body">
-        <p style={{ margin: 0 }}><b>{clash.item.title}</b> ({clash.item.start}–{clash.item.end}) calha com <b>{name}</b> ({data.block.start}–{data.block.end}){day !== tk ? ", " + fmtShort(day) : ""}.</p>
+        <p style={{ margin: 0 }}><b>{clash.item.title}</b> ({clash.item.start}–{clash.item.end}) coincide com <b>{name}</b> ({data.block.start}–{data.block.end}){day !== tk ? ", " + fmtShort(day) : ""}.</p>
 
-        <p className="food-sec">Mudar {name.toLowerCase()} de sítio</p>
+        <p className="food-sec">Mudar {name.toLowerCase()} de lugar</p>
         {data.blockOpts.length ? <div className="slot-chips">{data.blockOpts.map(o => <button key={o.start} type="button" disabled={busy} onClick={() => moveBlock(o)}>{o.start}–{o.end}</button>)}</div>
           : <p className="muted small" style={{ margin: 0 }}>Não há outro espaço livre com tempo suficiente nesse dia.</p>}
 
@@ -72,12 +72,12 @@ export function ClashResolver({ open, clash, day, onClose }) {
               : <p className="muted small" style={{ margin: 0 }}>Não há outro espaço livre para ele nesse dia.</p>}
           </>
         )}
-        {!local && !task && <p className="muted small" style={{ margin: 0 }}>Este compromisso vem do teu calendário (Google ou telemóvel): para o mudar ou cancelar, faz isso lá.</p>}
+        {!local && !task && <p className="muted small" style={{ margin: 0 }}>Este compromisso vem do seu calendário (Google ou celular): para o mudar ou cancelar, faça isso lá.</p>}
 
         <div className="btn-row">
           <button type="button" className="btn ghost" disabled={busy} onClick={() => moveBlock(null)}>Saltar {name.toLowerCase()} {day === tk ? "hoje" : "nesse dia"}</button>
           {(local || task) && (confirmCancel
-            ? <button type="button" className="btn del-block armed" disabled={busy} onClick={cancel}>Toca outra vez para cancelar</button>
+            ? <button type="button" className="btn del-block armed" disabled={busy} onClick={cancel}>Toque outra vez para cancelar</button>
             : <button type="button" className="btn del-block" disabled={busy} onClick={() => setConfirmCancel(true)}>Cancelar {clash.item.title}</button>)}
         </div>
         <button type="button" className="linklike small" onClick={onClose}>Deixar como está</button>

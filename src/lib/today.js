@@ -56,7 +56,7 @@ export function todayActions(d, now = new Date(), { max = 5, dismissed = [] } = 
   if (cfg.salaryDay && dom >= Math.min(Number(cfg.salaryDay), daysIn(month)) && !d.tx.some(t => t.type === "in" && t.month === month)) {
     const inc = expectedIncome(cfg, month);
     if (inc.total > 0) push({
-      id: "income", kind: "income", prio: 88, title: "Já recebeste o salário?",
+      id: "income", kind: "income", prio: 88, title: "Já recebeu o salário?",
       detail: money(inc.total) + (inc.extras.length ? " com " + inc.extras.map(e => e.label).join(" e ") : ""),
       cta: "Recebi", do: { type: "income", amount: inc.total, category: (cfg.incomeCategories || ["Salário"])[0] }
     });
@@ -69,9 +69,9 @@ export function todayActions(d, now = new Date(), { max = 5, dismissed = [] } = 
   if (mins >= Math.min(wakeMin - 30, 10 * 60) && mins < 13 * 60 && !d.sleep.some(s => s.date === today)) {
     const est = plannedSleep(d.routine, now);
     push({
-      id: "sleep", kind: "sleep", prio: 80, title: "Como dormiste?",
-      detail: est ? "Pela rotina seriam " + numH(est) + " h. Toca para confirmar." : "Regista as horas de sono",
-      cta: est ? numH(est) + " h" : "Registar", do: { type: "sleep", hours: est }
+      id: "sleep", kind: "sleep", prio: 80, title: "Como dormiu?",
+      detail: est ? "Pela rotina seriam " + numH(est) + " h. Toque para confirmar." : "Registre as horas de sono",
+      cta: est ? numH(est) + " h" : "Registrar", do: { type: "sleep", hours: est }
     });
   }
 
@@ -80,7 +80,7 @@ export function todayActions(d, now = new Date(), { max = 5, dismissed = [] } = 
   if (mins < 12 * 60 && (!lastW || lastW.date <= shiftDay(today, -7))) {
     push({
       id: "weight", kind: "weight", prio: 50, title: "Pesagem da semana",
-      detail: lastW ? "Última: " + num1(lastW.kg) + " kg" : "Ainda não há peso registado",
+      detail: lastW ? "Última: " + num1(lastW.kg) + " kg" : "Ainda não há peso registrado",
       cta: "Pesar", do: { type: "weight" }
     });
   }
@@ -123,13 +123,13 @@ export function todayActions(d, now = new Date(), { max = 5, dismissed = [] } = 
     const any = d.foodLog.some(e => e.date === today);
     // Only for someone who logs food: no daily nagging for a habit that was never started.
     const habit = d.foodLog.some(e => e.date < today && e.date >= shiftDay(today, -7));
-    if (!any && habit && mins >= 14 * 60) push({ id: "food-log", kind: "food", prio: 45, title: "Regista o que comeste hoje", detail: "Meta de " + num0(t.kcal) + " kcal e " + t.protein + " g de proteína", cta: "Registar", do: { type: "food" } });
+    if (!any && habit && mins >= 14 * 60) push({ id: "food-log", kind: "food", prio: 45, title: "Registre o que comeu hoje", detail: "Meta de " + num0(t.kcal) + " kcal e " + t.protein + " g de proteína", cta: "Registrar", do: { type: "food" } });
     else if (any && mins >= 17 * 60 && eaten.protein < t.protein * 0.6) {
       const missing = Math.round(t.protein - eaten.protein);
       const best = proteinOptions(Math.min(missing, 45))[0];
       push({
         id: "protein", kind: "food", prio: 55, title: "Faltam " + missing + " g de proteína",
-        detail: best ? "Por exemplo " + best.grams + " g de " + best.food.name.toLowerCase() : "Vê opções para fechar o dia",
+        detail: best ? "Por exemplo " + best.grams + " g de " + best.food.name.toLowerCase() : "Veja opções para fechar o dia",
         cta: "Opções", do: { type: "protein", missing }
       });
     }

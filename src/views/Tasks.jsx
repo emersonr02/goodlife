@@ -42,7 +42,7 @@ export function TaskRow({ task }) {
   }
   return (
     <div className={"task" + (task.done ? " done" : "")}>
-      <button className="taskbox" aria-pressed={!!task.done} aria-label={task.done ? "Marcar como por fazer" : "Concluir " + task.title} onClick={toggle} />
+      <button className="taskbox" aria-pressed={!!task.done} aria-label={task.done ? "Marcar como pendente" : "Concluir " + task.title} onClick={toggle} />
       <button type="button" className="main linkrow" onClick={() => setEdit(task)}>
         <div className="task-title">{task.title}</div>
         <div className="muted small">
@@ -51,7 +51,7 @@ export function TaskRow({ task }) {
           {task.project && <span>, {task.project}</span>}
           {task.notes && <span>, {task.notes}</span>}
         </div>
-        {!task.done && billForTask(task, d.config) && <div className="muted small bill-note">Esta conta já está em Contas do mês, que te lembra dela. Podes apagar esta tarefa.</div>}
+        {!task.done && billForTask(task, d.config) && <div className="muted small bill-note">Esta conta já está em Contas do mês, que lembra você dela. Pode apagar esta tarefa.</div>}
       </button>
       <DeleteButton label={"Apagar " + task.title} onConfirm={() => d.remove("tasks/" + task.id)} />
       <EditSheet item={edit} title="Editar tarefa" onClose={() => setEdit(null)} path={t => "tasks/" + t.id} fields={TASK_FIELDS} deleteText="Apagar tarefa" />
@@ -81,7 +81,7 @@ export function TaskForm({ onDone, defaultProject }) {
   return (
     <form className="f" onSubmit={async e => {
       e.preventDefault();
-      if (!read.title) return toast("Escreve a tarefa.");
+      if (!read.title) return toast("Escreva a tarefa.");
       const task = { title: read.title, due, repeat, project: f.project.trim(), notes: f.notes.trim(), done: false };
       if (time) { task.time = time; task.minutes = read.minutes || 30 }
       const id = await d.add("tasks", task);
@@ -91,7 +91,7 @@ export function TaskForm({ onDone, defaultProject }) {
         <input type="text" maxLength={140} required value={f.line} onChange={e => set("line", e.target.value)} placeholder="ex.: sexta às 10h ligar ao banco" aria-label="Nova tarefa" aria-describedby="task-hint" />
         <button className="btn primary" type="submit">Criar</button>
       </div>
-      <p id="task-hint" className="muted small task-hint" aria-live="polite">{hint ? read.title + ": " + hint : "Escreve a tarefa com o dia e a hora, se tiver."}</p>
+      <p id="task-hint" className="muted small task-hint" aria-live="polite">{hint ? read.title + ": " + hint : "Escreva a tarefa com o dia e a hora, se tiver."}</p>
       <details className="guide">
         <summary>Mais opções</summary>
         <div className="row">
@@ -119,10 +119,10 @@ export function Tasks() {
   const open = list.filter(t => !t.done).length;
   return (
     <>
-      <PageHead title="Tarefas" kicker={open + " por fazer"} />
+      <PageHead title="Tarefas" kicker={open + " pendente"} />
       <Card title="Nova tarefa"><TaskForm defaultProject={project === "all" ? "" : project} /></Card>
       <Chips label="Projeto" value={project} onChange={setProject} options={[["all", "Todas"], ...projects.filter(p => d.tasks.some(t => t.project === p)).map(p => [p, p])]} />
-      {!list.length && <Empty>Sem tarefas. As recorrentes (por exemplo pagar a prestação todos os dias 10) avançam sozinhas para a próxima data quando as concluis.</Empty>}
+      {!list.length && <Empty>Sem tarefas. As recorrentes (por exemplo pagar a prestação todos os dias 10) avançam sozinhas para a próxima data quando as conclui.</Empty>}
       {groups.map(([k, l, items]) => {
         if (!items.length) return null;
         if (k === "done" && !showDone) return <button key={k} className="btn" onClick={() => setShowDone(true)}>{items.length === 1 ? "Mostrar a tarefa feita" : "Mostrar " + items.length + " feitas"}</button>;

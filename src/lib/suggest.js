@@ -100,7 +100,7 @@ export function suggestMeals({ remaining, meal, today, foods = [], leftovers = [
   if (left) {
     const k = left.dose.protein > 0 && budget.protein / left.dose.protein >= 1.6 ? 2 : 1;
     const items = [leftoverEntry(left, k)];
-    out.push(option("leftover", "Sobras de " + left.name.toLowerCase(), items, { note: left.servingsLeft + (left.servingsLeft === 1 ? " dose guardada" : " doses guardadas"), leftoverId: left.id, servings: k }));
+    out.push(option("leftover", "Sobras de " + left.name.toLowerCase(), items, { note: left.servingsLeft + (left.servingsLeft === 1 ? " dose salva" : " doses salvas"), leftoverId: left.id, servings: k }));
   }
 
   const usual = [

@@ -31,7 +31,7 @@ function Scanner({ onCode }) {
   useEffect(() => {
     let stream, stop = false, timer;
     async function run() {
-      if (!("BarcodeDetector" in window)) { setErr("Este browser não lê códigos de barras. Escreve o código à mão."); return }
+      if (!("BarcodeDetector" in window)) { setErr("Este browser não lê códigos de barras. Escreva o código à mão."); return }
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
         video.current.srcObject = stream;
@@ -43,7 +43,7 @@ function Scanner({ onCode }) {
           timer = setTimeout(tick, 250);
         };
         tick();
-      } catch (e) { setErr("Não foi possível abrir a câmara. Dá permissão ou escreve o código à mão.") }
+      } catch (e) { setErr("Não foi possível abrir a câmera. Dá permissão ou escreva o código à mão.") }
     }
     run();
     return () => { stop = true; clearTimeout(timer); if (stream) stream.getTracks().forEach(t => t.stop()) };
@@ -62,7 +62,7 @@ function PortionStep({ food, meal, date, onBack, onDone }) {
   const [m, setM] = useState(meal);
   const n = portion(food.per100, grams);
   async function add() {
-    if (!(grams > 0)) return toast("Indica a quantidade.");
+    if (!(grams > 0)) return toast("Indique a quantidade.");
     const id = await d.add("foodLog", { date, meal: m, name: food.name, brand: food.brand || "", grams, ...n, foodId: foodKey(food) });
     if (!id) return;
     d.save("foods/" + foodKey(food), { name: food.name, brand: food.brand || "", barcode: food.barcode || "", per100: food.per100, servingGrams: food.servingGrams || (portions[0] && portions[0].grams) || null,
@@ -97,7 +97,7 @@ function ManualFood({ onPick }) {
   return (
     <form className="f" onSubmit={e => {
       e.preventDefault();
-      if (!f.name.trim() || !(toNum(f.kcal) >= 0)) return toast("Indica o nome e as calorias.");
+      if (!f.name.trim() || !(toNum(f.kcal) >= 0)) return toast("Indique o nome e as calorias.");
       onPick({ name: f.name.trim(), brand: "", per100: { kcal: Math.round(toNum(f.kcal)), protein: round2(toNum(f.protein)), carbs: round2(toNum(f.carbs)), fat: round2(toNum(f.fat)) }, servingGrams: toNum(f.servingGrams) || null, source: "manual" });
     }}>
       <Field label="Nome" wide><input type="text" required maxLength={80} value={f.name} onChange={e => set("name", e.target.value)} placeholder="ex.: Sopa de legumes da mãe" /></Field>
@@ -151,7 +151,7 @@ export function FoodPicker({ date = todayKey(), meal: initialMeal = mealForHour(
   async function addLeft(l) {
     if (!(await d.add("foodLog", { ...leftoverEntry(l), date, meal }))) return;
     await d.patch("leftovers/" + l.id, { servingsLeft: Math.max(0, l.servingsLeft - 1) });
-    toast("1 dose de " + l.name.toLowerCase() + " registada.");
+    toast("1 dose de " + l.name.toLowerCase() + " registrada.");
     onDone && onDone();
   }
   const recent = useMemo(() => mine.slice().sort((a, b) => (b.favorite - a.favorite) || String(b.lastUsed || "").localeCompare(String(a.lastUsed || "")) || ((b.uses || 0) - (a.uses || 0))).slice(0, 12), [mine]);
@@ -161,8 +161,8 @@ export function FoodPicker({ date = todayKey(), meal: initialMeal = mealForHour(
     const ctrl = new AbortController();
     const tm = setTimeout(async () => {
       setStatus("A procurar mais alimentos…");
-      try { const r = await searchFoods(q.trim(), ctrl.signal); setResults(r); setStatus(r.length ? "" : local.length ? "" : "Nada encontrado. Experimenta outro nome ou cria à mão.") }
-      catch (e) { if (e.name !== "AbortError") setStatus(local.length ? "" : "Sem ligação. Usa os alimentos da lista ou cria à mão.") }
+      try { const r = await searchFoods(q.trim(), ctrl.signal); setResults(r); setStatus(r.length ? "" : local.length ? "" : "Nada encontrado. Experimente outro nome ou crie à mão.") }
+      catch (e) { if (e.name !== "AbortError") setStatus(local.length ? "" : "Sem conexão. Use os alimentos da lista ou crie à mão.") }
     }, 600);
     return () => { clearTimeout(tm); ctrl.abort() };
   }, [q, tab]);
@@ -179,8 +179,8 @@ export function FoodPicker({ date = todayKey(), meal: initialMeal = mealForHour(
     const found = d.foods.find(f => f.barcode === codeStr);
     if (found) { setPicked(found); return }
     setStatus("A procurar o código " + codeStr + "…");
-    try { const f = await foodByBarcode(codeStr); if (f) { setStatus(""); setPicked(f) } else setStatus("Produto não encontrado. Cria-o à mão e fica guardado para a próxima.") }
-    catch (_) { setStatus("Sem ligação. Tenta de novo ou cria à mão.") }
+    try { const f = await foodByBarcode(codeStr); if (f) { setStatus(""); setPicked(f) } else setStatus("Produto não encontrado. Cria-o à mão e fica salvo para a próxima.") }
+    catch (_) { setStatus("Sem conexão. Tente de novo ou crie à mão.") }
   }
 
   if (picked) {
@@ -239,8 +239,8 @@ export function FoodPicker({ date = todayKey(), meal: initialMeal = mealForHour(
                 </>
               )}
               {myRecipes.length > 0 && <><p className="food-sec">Receitas (1 dose)</p><div className="food-list">{myRecipes.map(r => <button key={r.id} type="button" className="food-row" onClick={() => addRecipe(r)}><span className="main">{r.name}</span><span className="muted small num">{recipeEntry(r).kcal} kcal</span></button>)}</div></>}
-              {recent.length > 0 && <><p className="food-sec">Os teus alimentos</p><div className="food-list">{recent.map(f => <Row key={f.id} f={f} />)}</div></>}
-              {!recent.length && !templates.length && <p className="muted small">Escreve o nome do alimento. A lista portuguesa responde logo, mesmo sem rede.</p>}
+              {recent.length > 0 && <><p className="food-sec">Os seus alimentos</p><div className="food-list">{recent.map(f => <Row key={f.id} f={f} />)}</div></>}
+              {!recent.length && !templates.length && <p className="muted small">Escreva o nome do alimento. A lista portuguesa responde logo, mesmo sem rede.</p>}
             </>
           ) : (
             <>
@@ -248,7 +248,7 @@ export function FoodPicker({ date = todayKey(), meal: initialMeal = mealForHour(
               {local.length > 0 && <div className="food-list">{local.map(f => <Row key={f.id} f={f} />)}</div>}
               {status && <p className="muted small">{status}</p>}
               {local.some(f => f.source === "br") && <p className="muted small" style={{ margin: 0 }}>BR: Tabela Brasileira de Composição de Alimentos (TACO), NEPA-UNICAMP, 4.ª edição.</p>}
-              {results.length > 0 && <><p className="food-sec">Marcas e produtos (Open Food Facts)</p><div className="food-list">{results.map((f, i) => <Row key={(f.barcode || f.name) + i} f={f} />)}</div></>}
+              {results.length > 0 && <><p className="food-sec">Marca e produtos (Open Food Facts)</p><div className="food-list">{results.map((f, i) => <Row key={(f.barcode || f.name) + i} f={f} />)}</div></>}
             </>
           )}
         </>
@@ -257,7 +257,7 @@ export function FoodPicker({ date = todayKey(), meal: initialMeal = mealForHour(
         <>
           <Scanner onCode={c => { setCode(c); lookup(c) }} />
           <form className="inline-form" onSubmit={e => { e.preventDefault(); lookup(code) }}>
-            <input type="text" inputMode="numeric" value={code} onChange={e => setCode(e.target.value)} placeholder="ou escreve o código" aria-label="Código de barras" />
+            <input type="text" inputMode="numeric" value={code} onChange={e => setCode(e.target.value)} placeholder="ou escreva o código" aria-label="Código de barras" />
             <button className="btn" type="submit">Procurar</button>
           </form>
           {status && <p className="muted small">{status}</p>}
@@ -307,8 +307,8 @@ function Shopping() {
     } catch (_) { /* closed */ }
   }
   return (
-    <Card title="Lista de compras da semana" aside={<button className="linklike small" onClick={share}>partilhar</button>}>
-      <p className="muted small" style={{ margin: 0 }}>Do que comeste em pelo menos dois dias nas últimas duas semanas, para 7 dias.</p>
+    <Card title="Lista de compras da semana" aside={<button className="linklike small" onClick={share}>compartilhar</button>}>
+      <p className="muted small" style={{ margin: 0 }}>Do que comeu em pelo menos dois dias nas últimas duas semanas, para 7 dias.</p>
       <ul className="shop">
         {list.map(x => (
           <li key={x.name} className={got.includes(x.name) ? "got" : ""}>
@@ -355,8 +355,8 @@ export function Nutrition() {
 
       {!t && (
         <div className="setup-invite">
-          <h2>Falta a tua meta diária</h2>
-          <p>Com a idade, a altura, o peso e o objetivo, a app calcula as calorias, a proteína e a água de cada dia.</p>
+          <h2>Falta a sua meta diária</h2>
+          <p>Com a idade, a altura, o peso e o objetivo, o app calcula as calorias, a proteína e a água de cada dia.</p>
           <a className="btn" href="#configurar/tu,corpo,comida">Calcular as minhas metas</a>
         </div>
       )}
@@ -421,9 +421,9 @@ export function Nutrition() {
         </Card>
       )}
 
-      <EditSheet item={editFood} title="Editar registo" onClose={() => setEditFood(null)} path={e => "foodLog/" + e.id} deleteText="Apagar registo" fields={[
+      <EditSheet item={editFood} title="Editar registro" onClose={() => setEditFood(null)} path={e => "foodLog/" + e.id} deleteText="Apagar registro" fields={[
         { k: "name", label: "Alimento", required: true },
-        { k: "grams", label: "Quantidade (g)", type: "number", step: "1", hint: "Se só mudares a quantidade, os valores acompanham." },
+        { k: "grams", label: "Quantidade (g)", type: "number", step: "1", hint: "Se mudar só a quantidade, os valores acompanham." },
         { k: "meal", label: "Refeição", type: "select", options: MEALS.map(([k, l]) => [k, l]) },
         { k: "date", label: "Dia", type: "date", required: true },
         { k: "kcal", label: "kcal", type: "number", step: "1" },

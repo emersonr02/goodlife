@@ -75,7 +75,7 @@ export function ClashResolver({ open, clash, day, onClose }) {
         {!local && !task && <p className="muted small" style={{ margin: 0 }}>Este compromisso vem do seu calendário (Google ou celular): para o mudar ou cancelar, faça isso lá.</p>}
 
         <div className="btn-row">
-          <button type="button" className="btn ghost" disabled={busy} onClick={() => moveBlock(null)}>Saltar {name.toLowerCase()} {day === tk ? "hoje" : "nesse dia"}</button>
+          <button type="button" className="btn ghost" disabled={busy} onClick={() => moveBlock(null)}>Pular {name.toLowerCase()} {day === tk ? "hoje" : "nesse dia"}</button>
           {(local || task) && (confirmCancel
             ? <button type="button" className="btn del-block armed" disabled={busy} onClick={cancel}>Toque outra vez para cancelar</button>
             : <button type="button" className="btn del-block" disabled={busy} onClick={() => setConfirmCancel(true)}>Cancelar {clash.item.title}</button>)}

@@ -50,10 +50,10 @@ export const SCREENS = [
   { id: "hoje", label: "Hoje", icon: "today", main: true, C: Today },
   { id: "financas", label: "Dinheiro", icon: "money", main: true, C: Finance },
   { id: "nutricao", label: "Comida", icon: "food", main: true, C: Nutrition },
-  { id: "saude", label: "Treino", icon: "training", main: true, C: Health },
+  { id: "rotina", label: "Rotina", icon: "routine", main: true, C: RoutineView },
+  { id: "saude", label: "Treino", icon: "training", group: "Planejar", C: Health },
   { id: "agenda", label: "Agenda", icon: "calendar", group: "Planejar", C: Agenda },
   { id: "tarefas", label: "Tarefas", icon: "tasks", group: "Planejar", C: Tasks },
-  { id: "rotina", label: "Rotina", icon: "routine", group: "Planejar", C: RoutineView },
   { id: "metas", label: "Metas", icon: "goals", group: "Planejar", C: Goals },
   { id: "prazos", label: "Prazos", icon: "deadline", group: "Planejar", C: Deadlines },
   { id: "vida", label: "Vida", icon: "habits", group: "Planejar", C: Life },
@@ -62,13 +62,13 @@ export const SCREENS = [
   { id: "estudos", label: "Estudos", icon: "study", group: "Aprender", C: Study },
   { id: "idiomas", label: "Idiomas", icon: "language", group: "Aprender", C: Languages },
   { id: "biblioteca", label: "Biblioteca", icon: "library", group: "Aprender", C: Library },
-  { id: "rever", label: "Rever", icon: "timeline", group: "Rever", C: () => <Review /> },
-  { id: "ajustes", label: "Ajustes", icon: "settings", group: "Rever", C: Settings },
+  { id: "rever", label: "Revisar", icon: "timeline", group: "Revisar", C: () => <Review /> },
+  { id: "ajustes", label: "Ajustes", icon: "settings", group: "Revisar", C: Settings },
   // the four ways of looking back now live in Rever; their old links open the right tab
-  { id: "semana", label: "Rever", icon: "timeline", hidden: true, C: () => <Review initial="semana" /> },
-  { id: "relatorio", label: "Rever", icon: "timeline", hidden: true, C: () => <Review initial="relatorio" /> },
-  { id: "consistencia", label: "Rever", icon: "timeline", hidden: true, C: () => <Review initial="consistencia" /> },
-  { id: "ano", label: "Rever", icon: "timeline", hidden: true, C: () => <Review initial="ano" /> },
+  { id: "semana", label: "Revisar", icon: "timeline", hidden: true, C: () => <Review initial="semana" /> },
+  { id: "relatorio", label: "Revisar", icon: "timeline", hidden: true, C: () => <Review initial="relatorio" /> },
+  { id: "consistencia", label: "Revisar", icon: "timeline", hidden: true, C: () => <Review initial="consistencia" /> },
+  { id: "ano", label: "Revisar", icon: "timeline", hidden: true, C: () => <Review initial="ano" /> },
   { id: "refazer", label: "Refazer com perguntas", icon: "sparkles", hidden: true, C: () => <><PageHead title="Refazer com perguntas" /><GuidedSetup /></> },
   { id: "mais", label: "Mais", icon: "more", C: More, hidden: true }
 ];
@@ -217,7 +217,7 @@ function Shell({ onSignOut, account }) {
           <button type="button" className="btn primary log-btn" onClick={() => setQuick("menu")}><Ico name="plus" size={20} />Registrar</button>
           {SCREENS.filter(s => !s.hidden).map((s, k, all) => (
             <span key={s.id} style={{ display: "contents" }}>
-              {s.group && s.group !== (all[k - 1] && all[k - 1].group) && <span className="nav-group">{s.group === "Rever" ? "" : s.group}</span>}
+              {s.group && s.group !== (all[k - 1] && all[k - 1].group) && <span className="nav-group">{s.group === "Revisar" ? "" : s.group}</span>}
               <a href={"#" + s.id} aria-current={screenId === s.id || (s.id === "rever" && REVIEW_IDS.includes(screenId)) ? "page" : undefined}><Ico name={s.icon} size={20} />{s.label}</a>
             </span>
           ))}

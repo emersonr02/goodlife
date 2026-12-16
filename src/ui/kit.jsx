@@ -13,13 +13,22 @@ export function Card({ title, aside, children, className = "", style }) {
   );
 }
 
-export function PageHead({ kicker, title, children }) {
+/** Screen title, an optional status line under it, and actions on the right. */
+export function PageHead({ kicker, title, sub, children }) {
   return (
     <div className="pagehead">
-      <div>{kicker && <p className="muted small kicker">{kicker}</p>}<h1>{title}</h1></div>
+      <div>{kicker && <p className="muted small kicker">{kicker}</p>}<h1>{title}</h1>{sub && <p className="pagehead-sub">{sub}</p>}</div>
       {children}
     </div>
   );
+}
+
+/** The main action of an area screen: wide, in the area's colour (food, money, train, sleep). */
+export function AreaAction({ tone, icon = "plus", onClick, href, children }) {
+  const inner = <><Ico name={icon} size={20} />{children}</>;
+  return href
+    ? <a className={"btn lg block area-cta " + tone} href={href}>{inner}</a>
+    : <button type="button" className={"btn lg block area-cta " + tone} onClick={onClick}>{inner}</button>;
 }
 
 export function Tile({ label, value, sub, tone = "", children }) {

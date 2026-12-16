@@ -239,7 +239,7 @@ export function Health() {
 
   return (
     <>
-      <PageHead title="Treino"><MonthNav value={month} onChange={setMonth} /></PageHead>
+      <PageHead title="Treino" sub={d.workouts.some(w => w.date === todayKey()) ? "Treino de hoje feito" : (() => { const p = (d.config && d.config.workoutPlan) || []; return p.length ? "Próximo: " + p[Math.max(0, nextPlanDay(p, d.workouts))].name : null })()}><MonthNav value={month} onChange={setMonth} /></PageHead>
       <div className="tiles">
         <Tile label="Peso atual" value={cur ? num1(cur.kg) + " kg" : "–"} sub={cur ? fmtDate(cur.date) + (goalKg ? ", meta " + num1(goalKg) + " kg" : "") : null} />
         {fc && fc.eta && <Tile label="Meta prevista" value={fmtShort(fc.eta)} sub={num1(Math.abs(fc.perWeek)) + " kg por semana"} />}

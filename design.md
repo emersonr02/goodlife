@@ -35,7 +35,7 @@ Os nomes das variáveis estão em inglês, como no código. Cada área da vida t
 
 | Área | Cor | Suave | Texto | Sobre a cor |
 |---|---|---|---|---|
-| Treino | `--train` `#14915b` | `#d5f2e3` | `#0b6a41` | branco |
+| Treino | `--train` `#14915b` | `#d5f2e3` | `#0b6a41` | branco, sobre `--train-solid` `#0f7a4d` |
 | Comida | `--food` `#ff6a3d` | `#ffe1d4` | `#b03c10` | `--ink` |
 | Dinheiro | `--money` `#ffc53d` | `#fff0c4` | `#875600` | `--ink` |
 | Sono e descanso | `--sleep` `#6e4fd6` | `#ebe5fd` | `#4a2fa6` | branco |
@@ -44,6 +44,7 @@ Os nomes das variáveis estão em inglês, como no código. Cada área da vida t
 Regras:
 - A cor cheia vai em pouca área (anel, barra, um botão). Fundos de área usam a versão **suave**, e texto colorido usa a versão **texto** (`-ink`), que passa no contraste AA.
 - Vermelho (`--alert`) só para erro, atraso ou exclusão. Nunca decorativo.
+- Botão verde com texto branco usa `--train-solid` (`#0f7a4d`, 5,4:1). O verde vivo `--train` com branco dá só 4,0:1 e fica para anéis e barras.
 - Os apelidos `--good`, `--warn`, `--bad`, `--calm` apontam para treino, dinheiro, alerta e sono; use-os quando o sentido for "bom/atenção/ruim", não a área.
 
 ### Tema escuro
@@ -58,6 +59,7 @@ Segue o tema do sistema (`prefers-color-scheme`); `data-theme="light"` ou `"dark
 | Todo o resto | **Figtree** (variável), 400–700 | texto, botões, campos, `h3` |
 
 - Corpo 16 px, `line-height 1.5`. Títulos com `line-height 1.12` e `text-wrap: balance`.
+- Escala: título de tela 30 px (27 px no celular) em Unbounded; número de destaque 34 px em Unbounded 800; título de cartão 16 px Figtree 650; texto 16 px; apoio 14–15 px; rótulo pequeno 12–13 px.
 - Números sempre com `tabular-nums` (já está no `body`): valores não "pulam" quando mudam.
 - `h3` é Figtree 16 px / 650, para títulos de cartão não competirem com a página.
 - Sem caixa alta em rótulos e sem itálico para destacar palavra.
@@ -82,7 +84,8 @@ Todos em `src/ui/kit.jsx` e `src/ui/controls.jsx`. Antes de criar um novo, procu
 
 | Componente | Para quê |
 |---|---|
-| `PageHead` | título da tela + ações à direita |
+| `PageHead` | título da tela, linha de situação (`sub`) e ações à direita |
+| `AreaAction` | ação principal da tela, larga e na cor da área (`food`, `money`, `train`, `sleep`) |
 | `Card` | bloco de conteúdo com título e `aside` (valor ou ação curta) |
 | `Tile` | número com rótulo, em grade |
 | `Bar` | progresso com rótulo e valor à direita; `tone` muda a cor |
@@ -109,6 +112,12 @@ Todos em `src/ui/kit.jsx` e `src/ui/controls.jsx`. Antes de criar um novo, procu
 
 ### Padrões de tela
 
+- **Cabeçalho:** título, uma linha de situação curta ("Gasto hoje: 12,50 €", "Hoje, meta de 2100 kcal", "8 blocos hoje, agora: trabalho") e, à direita, só navegação de data quando houver.
+- **Ação principal da área:** um `AreaAction` logo abaixo do resumo ("Adicionar gasto", "Registrar refeição"). O + do meio da barra continua sendo o registro rápido de qualquer coisa.
+- **Resumo de área:** número grande, % da meta numa pílula, barra e quadrinhos de detalhe (ex.: proteína, carboidratos, gordura com "de X g").
+- **Listas de blocos (Rotina, Hoje):** cartão por item com ícone, nome e horário; o atual tem contorno e "Agora", e mostra a ação dele (Iniciar trabalho, Começar treino). Tocar edita.
+- **Folha de edição:** valor em destaque, poucas opções viram chips, "Apagar" em vermelho suave ao lado de "Salvar".
+- **Barra de baixo:** Hoje, Dinheiro, +, Comida, Rotina. O resto fica em Mais.
 - **Hoje** mostra o que pede ação agora; o resto fica nas telas de cada área.
 - Pendências viram `ActionCard` com **um** botão que resolve (ex.: "Paguei", "7,5 h").
 - Formulários longos vão numa `Sheet`; campos de configuração longos ficam dentro de `details` fechados (`Fold`).
@@ -118,7 +127,7 @@ Todos em `src/ui/kit.jsx` e `src/ui/controls.jsx`. Antes de criar um novo, procu
 
 - Respeitar `prefers-reduced-motion`: animações só dentro de `@media (prefers-reduced-motion: no-preference)`.
 - Movimento só em resposta a ação: folha que sobe, toast que entra, número que conta (`CountUp`). Nada animando sozinho em loop.
-- Duração curta: 0,18–0,25 s, curva `cubic-bezier(.2,.8,.2,1)`.
+- Duração curta: 180 ms para mudança de estado, 250 ms para painel que entra e 180 ms para o que sai, curva `cubic-bezier(.2,.8,.2,1)`.
 
 ## Acessibilidade
 
@@ -136,7 +145,7 @@ O app fala **português do Brasil**, num tom **neutro e informativo**.
 - Botões dizem a ação com verbo: "Salvar", "Iniciar trabalho", "Apagar dados de dinheiro". A confirmação usa o mesmo verbo: "Salvo.", "Trabalho iniciado às 08:10.".
 - Erro diz o que aconteceu e o que fazer: "Não foi possível salvar. Tente de novo."
 - Números com vírgula decimal e espaço antes da unidade: "1,5 h", "12,50 €", "30 min". Horas em 24 h: "08:10".
-- Vocabulário do Brasil: tela, celular, salvar, registrar, arquivo, café da manhã, carboidratos, usuário. O dinheiro segue em euro.
+- Vocabulário do Brasil: tela, celular, salvar, registrar, arquivo, café da manhã, carboidratos (C nas abreviações), guardado, saque, pular, próximo, usuário. O dinheiro segue em euro.
 - Nomes de arquivos, código, variáveis e coleções do banco em **inglês**.
 
 ## Marca

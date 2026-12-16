@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { useData } from "../data/DataContext.jsx";
 import { useMonthTx } from "../data/hooks.js";
 import { useToast } from "../ui/Toast.jsx";
-import { Bar, Card, DeleteButton, Empty, Field, MonthNav, NumInput, PageHead, Pill, Sheet, Tile } from "../ui/kit.jsx";
+import { AreaAction, Bar, Card, DeleteBlock, DeleteButton, Empty, Field, MonthNav, NumInput, PageHead, Pill, Sheet, Tile } from "../ui/kit.jsx";
 import { TxForm } from "./forms.jsx";
 import { TYPE_LABEL, budgetAmount, budgetClass, debtStatus, missingFixed, sums, wishSaved, wishPlan } from "../lib/finance.js";
 import { currentMonthKey, daysIn, fmtDate, fmtShort, monthLabel, monthName, shiftDay, shiftMonth, todayKey, pad } from "../lib/dates.js";
@@ -37,18 +37,23 @@ function TxEdit({ tx, onClose }) {
     if (tx.splitBy > 1) { upd.totalAmount = round2(v); upd.amount = round2(v / tx.splitBy) } else upd.amount = round2(v);
     const debt = tx.type === "out" ? (d.debts || []).find(x => !x.closed && x.category === f.category) : null;
     upd.debtId = debt ? debt.id : null;
-    if (await d.patch("transactions/" + tx.id, upd)) { toast("Movimento corrigido."); onClose() }
+    if (await d.patch("transactions/" + tx.id, upd)) { toast("Movimento salvo."); onClose() }
   }
   return (
-    <Sheet open onClose={onClose} title="Corrigir movimento">
-      <form className="f" onSubmit={save}>
-        <div className="row">
-          <Field label={tx.splitBy > 1 ? "Valor total (a sua parte é ÷ " + tx.splitBy + ")" : "Valor (€)"}><input inputMode="decimal" value={f.amount} onChange={e => set("amount", e.target.value)} required /></Field>
-          <Field label="Data"><input type="date" value={f.date} onChange={e => set("date", e.target.value)} required /></Field>
+    <Sheet open onClose={onClose} title="Editar movimento">
+      <form className="sheet-body" onSubmit={save}>
+        <Field label={tx.splitBy > 1 ? "Valor total (a sua parte é ÷ " + tx.splitBy + ")" : "Valor (€)"} wide><input className="big-input" inputMode="decimal" value={f.amount} onChange={e => set("amount", e.target.value)} required /></Field>
+        <div className="fld wide"><span>Categoria</span>
+          <div className="slot-chips" role="radiogroup" aria-label="Categoria">{(cats.includes(f.category) ? cats : [f.category, ...cats]).map(c => <button key={c} type="button" role="radio" aria-checked={f.category === c} aria-pressed={f.category === c} onClick={() => set("category", c)}>{c}</button>)}</div>
         </div>
-        <Field label="Categoria" wide><select value={f.category} onChange={e => set("category", e.target.value)}>{cats.map(c => <option key={c} value={c}>{c}</option>)}</select></Field>
-        <Field label="Nota" wide><input type="text" maxLength={60} value={f.note} onChange={e => set("note", e.target.value)} /></Field>
-        <div><button className="btn primary" type="submit">Salvar</button></div>
+        <div className="row">
+          <Field label="Data"><input type="date" value={f.date} onChange={e => set("date", e.target.value)} required /></Field>
+          <Field label="Descrição"><input type="text" maxLength={60} value={f.note} onChange={e => set("note", e.target.value)} /></Field>
+        </div>
+        <div className="edit-actions">
+          <DeleteBlock onConfirm={async () => { if (await d.remove("transactions/" + tx.id)) { toast("Movimento apagado."); onClose() } }} />
+          <button className="btn primary lg" type="submit">Salvar</button>
+        </div>
       </form>
     </Sheet>
   );
@@ -204,7 +209,7 @@ function ForecastCard({ month, carried }) {
       <div className="card-head"><h2>{f.cycle && f.cycle.salary ? "Previsão até " + fmtShort(f.cycle.end) : "Previsão para o fim de " + monthName(month)}</h2></div>
       <div className="spend-top">
         <div><div className="lbl muted small">{f.free >= 0 ? "Devem sobrar este mês" : "Vão faltar este mês"}</div><div className={"big num" + (f.free < 0 ? " bad-text" : "")} style={{ fontSize: 34 }}>{money(Math.abs(f.free))}</div></div>
-        {f.savingsTarget > 0 && <div style={{ textAlign: "right" }}><div className="muted small">Posto de parte</div><b className="num">{money(f.invested)} / {money(f.savingsTarget)}</b></div>}
+        {f.savingsTarget > 0 && <div style={{ textAlign: "right" }}><div className="muted small">Guardado</div><b className="num">{money(f.invested)} / {money(f.savingsTarget)}</b></div>}
       </div>
       <div className="list">
         {rows.map(([l, v, sub]) => <div className="li" key={l}><div className="main">{l}{sub && <div className="muted small">{sub}</div>}</div><span className="num">{v < 0 ? "−" : ""}{money(Math.abs(v))}</span></div>)}
@@ -467,6 +472,7 @@ const cycleLabel = c => (c.salary ? fmtShort(c.start) + " a " + fmtShort(c.end) 
 export function Finance() {
   const [editing, setEditing] = useState(null);
   const [importing, setImporting] = useState(false);
+  const [addingTx, setAddingTx] = useState(false);
   const d = useData();
   const tk = todayKey();
   const [tab, setTabState] = useState(() => { try { return localStorage.getItem("goodlife-fin-tab") || "resumo" } catch { return "resumo" } });
@@ -489,13 +495,13 @@ export function Finance() {
   const defDate = current ? tk : cycle.start;
 
   function exportCsv() {
-    const rows = [["data", "tipo", "categoria", "valor", "nota"]].concat(tx.map(t => [t.date, t.withdraw ? "Levantamento" : TYPE_LABEL[t.type], t.category, String(t.amount).replace(".", ","), t.note || ""]));
+    const rows = [["data", "tipo", "categoria", "valor", "nota"]].concat(tx.map(t => [t.date, t.withdraw ? "Saque" : TYPE_LABEL[t.type], t.category, String(t.amount).replace(".", ","), t.note || ""]));
     downloadText("goodlife-" + cycle.start + ".csv", rows.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(";")).join("\n"), "text/csv");
   }
 
   return (
     <>
-      <PageHead title="Dinheiro">
+      <PageHead title="Dinheiro" sub={current ? "Gasto hoje: " + money(d.tx.filter(x => x.date === tk && x.type === "out").reduce((a, x) => a + (Number(x.amount) || 0), 0)) : cycleLabel(cycle)}>
         <div className="monthnav">
           <button className="btn icon" onClick={() => setBack(back + 1)} aria-label="Período anterior">‹</button>
           <strong style={{ textTransform: "none" }}>{cycleLabel(cycle)}</strong>
@@ -506,12 +512,15 @@ export function Finance() {
         {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>)}
       </div>
 
+      {(tab === "resumo" || tab === "movimentos") && current && <AreaAction tone="money" onClick={() => setAddingTx(true)}>Adicionar gasto</AreaAction>}
+      <Sheet open={addingTx} onClose={() => setAddingTx(false)} title="Novo registro">{addingTx && <TxForm defaultDate={tk} onDone={() => setAddingTx(false)} />}</Sheet>
+
       {tab === "resumo" && <>
         {current && <AccountsCard />}
         <div className="tiles">
           <Tile label="Entrou" value={money(s.in)} />
           <Tile label="Saiu" value={money(s.out)} />
-          <Tile label="Posto de parte" value={money(s.invest)} sub={target ? "meta " + money(target) : null} />
+          <Tile label="Guardado" value={money(s.invest)} sub={target ? "meta " + money(target) : null} />
           <Tile label={current ? "Resultado até hoje" : "Resultado do período"} value={(result > 0 ? "+" : "") + money(result)} tone={result < 0 ? "bad" : ""} sub={carried !== null ? "vinha " + money(carried) + " de antes" : null} />
         </div>
         {current && <ForecastCard month={month} carried={carried} />}

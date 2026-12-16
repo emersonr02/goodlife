@@ -259,7 +259,7 @@ export function Today({ onQuick, account }) {
     const sk = streak(ofLang(d.langSessions, lg.id, d.config), tk);
     agActions.push({ id, kind: "word", title: due + (due === 1 ? " palavra" : " palavras") + " de " + lg.name.toLowerCase() + " para rever",
       detail: "Cerca de " + Math.max(1, Math.round(due * 8 / 60)) + " min." + (sk.days && !sk.today ? " Mantenha os " + sk.days + " dias seguidos." : ""),
-      cta: "Rever", do: { type: "lang", id: lg.id } });
+      cta: "Revisar", do: { type: "lang", id: lg.id } });
   }
   // A new money cycle: what the last one left, to the reserve or covered from it.
   const closing = closeLastCycle(d.config, d.tx, tk);

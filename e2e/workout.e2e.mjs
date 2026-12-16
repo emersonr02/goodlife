@@ -72,11 +72,11 @@ test("workout mode: start, sets, rest, swap, reload, finish and save", async () 
 
   // ---- next exercise, one set, finish early ----
   const second = plan[0].exercises[1];
-  await wo2.getByRole("button", { name: "Seguinte: " + second.name }).click();
+  await wo2.getByRole("button", { name: "Próximo: " + second.name }).click();
   await wo2.getByRole("heading", { name: second.name }).waitFor();
   await wo2.getByRole("textbox", { name: "Carga da série 1" }).fill("30");
   await wo2.getByRole("button", { name: "Marcar série 1" }).click();
-  await wo2.getByRole("button", { name: "Terminar já" }).click();
+  await wo2.getByRole("button", { name: "Encerrar agora" }).click();
   await wo2.getByRole("heading", { name: "Treino feito" }).waitFor();
   await wo2.getByText("Primeira vez:", { exact: false }).waitFor();
   await wo2.getByRole("button", { name: "Salvar treino" }).click();

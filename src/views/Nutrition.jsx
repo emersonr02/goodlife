@@ -3,14 +3,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useData } from "../data/DataContext.jsx";
 import { useDayNutrition } from "../data/hooks.js";
 import { useToast } from "../ui/Toast.jsx";
-import { Bar, Card, Chips, DeleteButton, Empty, Field, NumInput, PageHead, Sheet, Tile } from "../ui/kit.jsx";
+import { AreaAction, Bar, Card, Chips, DeleteButton, Empty, Field, NumInput, PageHead, Sheet, Tile } from "../ui/kit.jsx";
 import { ChipSelect, Stepper } from "../ui/controls.jsx";
 import { Ico } from "../ui/icons.jsx";
 import { FOODS, searchLocalFoods, proteinOptions } from "../catalog/foods.js";
 import { FOODS_BR } from "../catalog/foodsBr.js";
 import { baseRecipes } from "../catalog/recipesBase.js";
 import { mealTemplates, lastMeal, shoppingList } from "../lib/meals.js";
-import { Ring } from "../ui/charts.jsx";
 import { WaterButtons } from "./forms.jsx";
 import { MEALS, mealForHour, mealLabel, portion, searchFoods, foodByBarcode, dailyTargets, totals } from "../lib/nutrition.js";
 import { WEEKDAYS_LONG, WEEKDAYS_SHORT, MONTHS, parseDay, shiftDay, todayKey } from "../lib/dates.js";
@@ -348,7 +347,7 @@ export function Nutrition() {
 
   return (
     <>
-      <PageHead kicker={WEEKDAYS_LONG[dt.getDay()]} title={date === todayKey() ? "Hoje" : dt.getDate() + " de " + MONTHS[dt.getMonth()]}>
+      <PageHead title="Comida" sub={(date === todayKey() ? "Hoje" : WEEKDAYS_LONG[dt.getDay()] + ", " + dt.getDate() + " de " + MONTHS[dt.getMonth()]) + (t ? ", meta de " + num0(t.kcal) + " kcal" : "")}>
         <div className="monthnav">
           <button className="btn icon" onClick={() => setDate(shiftDay(date, -1))} aria-label="Dia anterior">‹</button>
           {date !== todayKey() && <button className="btn" onClick={() => setDate(todayKey())}>Hoje</button>}
@@ -365,17 +364,21 @@ export function Nutrition() {
       )}
 
       <Card>
-        <div className="ring-row">
-          <Ring value={nut.eaten.kcal} max={t ? t.kcal : 0} label={t ? num0(Math.abs(t.kcal - nut.eaten.kcal)) : num0(nut.eaten.kcal)} sub={!t ? "kcal comidas" : nut.eaten.kcal > t.kcal ? "kcal acima da meta" : "kcal restantes"} size={140} />
-          <div className="bars" style={{ flex: 1, minWidth: 200 }}>
-            <Bar label="Proteína" right={num0(nut.eaten.protein) + (t ? " / " + t.protein : "") + " g"} value={nut.eaten.protein} max={t ? t.protein : 1} tone="good" />
-            <Bar label="Carboidratos" right={num0(nut.eaten.carbs) + (t ? " / " + t.carbs : "") + " g"} value={nut.eaten.carbs} max={t ? t.carbs : 1} tone={t && nut.eaten.carbs > t.carbs ? "bad" : "warn"} />
-            <Bar label="Gordura" right={num0(nut.eaten.fat) + (t ? " / " + t.fat : "") + " g"} value={nut.eaten.fat} max={t ? t.fat : 1} tone="accent" />
+        <div className="kcal-head">
+          <div>
+            <p className="big kcal-big num">{num0(nut.eaten.kcal)} kcal</p>
+            <p className="muted">{!t ? "comidas" + (date === todayKey() ? " hoje" : "") : nut.eaten.kcal > t.kcal ? num0(nut.eaten.kcal - t.kcal) + " kcal acima da meta" : "Restam " + num0(t.kcal - nut.eaten.kcal) + " kcal" + (date === todayKey() ? " hoje" : "")}</p>
           </div>
+          {t && <span className={"pill " + (nut.eaten.kcal > t.kcal ? "bad" : "food")}>{Math.round((nut.eaten.kcal / t.kcal) * 100)}%</span>}
+        </div>
+        {t && <div className={"kcal-bar" + (nut.eaten.kcal > t.kcal ? " over" : "")} role="img" aria-label={num0(nut.eaten.kcal) + " de " + num0(t.kcal) + " kcal"}><span style={{ width: Math.min(100, (nut.eaten.kcal / t.kcal) * 100) + "%" }} /></div>}
+        <div className="macro-tiles">
+          {[["Proteína", nut.eaten.protein, t && t.protein, false], ["Carboidratos", nut.eaten.carbs, t && t.carbs, true], ["Gordura", nut.eaten.fat, t && t.fat, true]].map(([l, v, goal, cap]) => (
+            <div key={l} className={"macro" + (cap && goal && v > goal ? " over" : "")}><span>{l}</span><b>{num0(v)} g</b>{goal ? <small>de {goal} g</small> : null}</div>
+          ))}
         </div>
         {t && (
           <div className="tiles">
-            <Tile label="Comido" value={num0(nut.eaten.kcal) + " kcal"} />
             <Tile label="Gasto estimado" value={num0(t.burn) + " kcal"} sub={nut.trainKcal ? "base " + num0(t.base) + " + treino " + num0(nut.trainKcal) : null} />
             {nut.entries.length
               ? <Tile label="Balanço" tone={balance <= -200 ? "good" : balance > 0 ? "bad" : "warn"} value={(balance > 0 ? "+" : "") + num0(balance) + " kcal"} sub={"meta: −" + num0(t.deficit)} />
@@ -384,6 +387,8 @@ export function Nutrition() {
         )}
         <WaterButtons date={date} target={t && t.waterMl} />
       </Card>
+
+      <AreaAction tone="food" onClick={() => setAdding(mealForHour())}>Registrar refeição</AreaAction>
 
       {/* meals with food get their own card; the empty ones share one compact list */}
       {MEALS.map(([k, l]) => {
@@ -395,7 +400,7 @@ export function Nutrition() {
             <div className="list">
               {items.map(e => (
                 <div className="li" key={e.id}>
-                  <button type="button" className="main linkrow" onClick={() => setEditFood(e)}><div>{e.name}{e.brand && <span className="muted small">, {e.brand}</span>}</div><div className="muted small num">{num0(e.grams)} g, P {num1(e.protein)}, H {num1(e.carbs)}, G {num1(e.fat)}</div></button>
+                  <button type="button" className="main linkrow" onClick={() => setEditFood(e)}><div>{e.name}{e.brand && <span className="muted small">, {e.brand}</span>}</div><div className="muted small num">{num0(e.grams)} g, P {num1(e.protein)}, C {num1(e.carbs)}, G {num1(e.fat)}</div></button>
                   <span className="inline-form"><span className="num">{num0(e.kcal)} kcal</span><DeleteButton label={"Apagar " + e.name} onConfirm={() => d.remove("foodLog/" + e.id)} /></span>
                 </div>
               ))}

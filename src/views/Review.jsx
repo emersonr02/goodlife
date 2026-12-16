@@ -13,7 +13,7 @@ export function Review({ initial = "semana" }) {
   const Cur = (REVIEW_TABS.find(t => t[0] === tab) || REVIEW_TABS[0])[2];
   return (
     <>
-      <div className="tabs-bar" role="tablist" aria-label="Rever">
+      <div className="tabs-bar" role="tablist" aria-label="Revisar">
         {REVIEW_TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => { setTab(k); history.replaceState(null, "", "#" + k) }}>{l}</button>)}
       </div>
       <Cur key={tab} />

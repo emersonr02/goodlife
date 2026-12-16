@@ -414,3 +414,9 @@
 .lock-modes button{display:grid;gap:4px;text-align:left;padding:14px;border-radius:var(--r-md);border:1.5px solid var(--line-2);background:var(--panel);color:var(--ink)}
 .lock-modes button span{color:var(--muted);font-size:.9rem;line-height:1.35}
 .lock-modes button[aria-checked="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+/* Edit sheet: Apagar beside Salvar */
+.edit-actions{display:flex;gap:10px;align-items:stretch}
+.edit-actions .btn.primary{flex:1}
+.edit-actions .del-block{width:auto;flex:0 0 auto;min-height:54px;border-radius:16px;padding:0 18px;background:var(--alert-soft);border-color:transparent}
+.edit-actions .del-block.armed{flex:1;background:var(--alert);color:#fff}
+.big-input{font-family:var(--font-display);font-size:26px !important;font-weight:700}

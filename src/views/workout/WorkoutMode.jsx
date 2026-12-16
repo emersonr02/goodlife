@@ -356,18 +356,18 @@ export function WorkoutMode({ arg, onClose }) {
             <Ring value={restLeft > 0 ? restLeft / rest.total : 1} tone="train" size={48} stroke={12} />
             <div className="rest-t"><b className="num">{restLeft > 0 ? mmss(restLeft) : "Já"}</b><span>{restLeft > 0 ? "Descanso" : "Próxima série"}</span></div>
             {restLeft > 0 && <button type="button" onClick={() => patch({ rest: { ...rest, until: rest.until + 30000, total: rest.total + 30 } })}>+30 s</button>}
-            <button type="button" onClick={() => patch({ rest: null })} aria-label="Fechar descanso">{restLeft > 0 ? "Saltar" : "OK"}</button>
+            <button type="button" onClick={() => patch({ rest: null })} aria-label="Fechar descanso">{restLeft > 0 ? "Pular" : "OK"}</button>
           </div>
         )}
         {phase === "run" && session && (
           <div className="wo-nav">
             <button type="button" className="btn soft lg" disabled={cur === 0} onClick={() => patch({ cur: cur - 1 })} aria-label="Exercício anterior"><Ico name="back" /></button>
             {cur < session.exercises.length - 1
-              ? <button type="button" className={"btn lg " + (ex.sets.every(x => x.done) ? "primary" : "soft")} onClick={() => patch({ cur: cur + 1 })}>Seguinte: {session.exercises[cur + 1].name}</button>
+              ? <button type="button" className={"btn lg " + (ex.sets.every(x => x.done) ? "primary" : "soft")} onClick={() => patch({ cur: cur + 1 })}>Próximo: {session.exercises[cur + 1].name}</button>
               : <button type="button" className="btn train lg" onClick={finish}>Terminar treino</button>}
           </div>
         )}
-        {phase === "run" && session && cur < session.exercises.length - 1 && doneSets > 0 && <button type="button" className="btn ghost small" onClick={finish}>Terminar já</button>}
+        {phase === "run" && session && cur < session.exercises.length - 1 && doneSets > 0 && <button type="button" className="btn ghost small" onClick={finish}>Encerrar agora</button>}
         {phase === "summary" && (
           <>
             <button type="button" className="btn train lg block" disabled={saving} onClick={save}>{saving ? "Salvando…" : "Salvar treino"}</button>

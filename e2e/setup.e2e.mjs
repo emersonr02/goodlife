@@ -95,7 +95,7 @@ test("first run: welcome, the whole guided setup, summary, saved data and a read
 
   await step(page, "Para onde vai o seu dinheiro?");
   const card = page.locator(".deck-card");
-  const deckNext = () => card.getByRole("button", { name: "Seguinte" }).click();
+  const deckNext = () => card.getByRole("button", { name: "Próximo" }).click();
   await card.getByRole("heading", { name: "Casa" }).waitFor();
   await card.getByRole("textbox", { name: "Renda ou prestação da casa" }).fill("700");
   await card.getByRole("textbox", { name: "Luz" }).fill("45");
@@ -249,12 +249,12 @@ test("redo one section: Finanças starts pre-filled and keeps the budget names",
   // The shared home line: the household total, split by two.
   await card.getByText("Dividido por 2 pessoas").waitFor();
   assert.equal(await card.getByRole("textbox", { name: "Casa e contas" }).inputValue(), "800");
-  await card.getByRole("button", { name: "Seguinte" }).click();
+  await card.getByRole("button", { name: "Próximo" }).click();
   await card.getByRole("heading", { name: "Transporte" }).waitFor();
   assert.equal(await card.getByRole("textbox", { name: "Combustível", exact: true }).inputValue(), "120");
   // Walk the remaining cards without touching them.
   for (const area of ["Alimentação", "Saúde", "Assinaturas", "Lazer", "Pessoal", "Dívidas e prestações", "Imprevistos"]) {
-    await card.getByRole("button", { name: "Seguinte" }).click();
+    await card.getByRole("button", { name: "Próximo" }).click();
     await card.getByRole("heading", { name: area }).waitFor();
   }
   await card.getByRole("heading", { name: "Imprevistos" }).waitFor();

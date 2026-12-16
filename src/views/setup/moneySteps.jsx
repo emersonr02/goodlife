@@ -165,7 +165,7 @@ function DeckBody({ a, set, next }) {
           <AreaCard area={area} ans={ans} setAns={setAns} income={m.income} debts={m.debts || []} setDebts={v => set("money.debts", v)} />
           <div className="deck-actions">
             <button type="button" className="btn soft" onClick={none}>Não tenho</button>
-            <button type="button" className="btn primary" onClick={() => go(1)}>{k === FINANCE_AREAS.length - 1 ? "Ver o resumo" : "Seguinte"}</button>
+            <button type="button" className="btn primary" onClick={() => go(1)}>{k === FINANCE_AREAS.length - 1 ? "Ver o resumo" : "Próximo"}</button>
           </div>
         </div>
         <span className="deck-shadow" /><span className="deck-shadow two" />

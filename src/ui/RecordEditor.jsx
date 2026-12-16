@@ -41,14 +41,23 @@ export function RecordEditor({ path, doc, fields, onDone, transform, deleteText 
         );
         if (x.type === "check") return <label key={x.k} className="check"><input type="checkbox" checked={!!v} onChange={e => set(x.k, e.target.checked)} /> {x.label}</label>;
         let input;
-        if (x.type === "number") input = <NumInput min={x.min ?? "0"} step={x.step || "any"} value={v ?? ""} onChange={val => set(x.k, val)} />;
+        if (x.type === "number") input = <NumInput className={x.big ? "big-input" : undefined} min={x.min ?? "0"} step={x.step || "any"} value={v ?? ""} onChange={val => set(x.k, val)} />;
+        // a few options read better as chips than as a dropdown
+        else if (x.type === "select" && x.options.length <= 5) return (
+          <div key={x.k} className="fld wide"><span>{x.label}</span>
+            <div className="slot-chips" role="radiogroup" aria-label={x.label}>{x.options.map(([o, l]) => <button key={o} type="button" role="radio" aria-checked={v === o} aria-pressed={v === o} onClick={() => set(x.k, o)}>{l}</button>)}</div>
+            {x.hint && <span className="hint">{x.hint}</span>}
+          </div>
+        );
         else if (x.type === "select") input = <select value={v} onChange={e => set(x.k, e.target.value)}>{x.options.map(([o, l]) => <option key={o} value={o}>{l}</option>)}</select>;
         else if (x.type === "textarea") input = <textarea rows={4} maxLength={x.max || 2000} value={v} onChange={e => set(x.k, e.target.value)} placeholder={x.placeholder} />;
         else input = <input type={x.type || "text"} maxLength={x.type ? undefined : (x.max || 140)} value={v} onChange={e => set(x.k, e.target.value)} placeholder={x.placeholder} />;
         return <Field key={x.k} label={x.label} hint={x.hint} wide={x.wide || x.type === "textarea" || !x.type || x.type === "text"}>{input}</Field>;
       })}
-      <button type="submit" className="btn primary lg block">Salvar</button>
-      {canDelete && <DeleteBlock text={deleteText} onConfirm={async () => { if (await d.remove(path)) { onDeleted ? onDeleted() : onDone && onDone() } }} />}
+      <div className="edit-actions">
+        {canDelete && <DeleteBlock text={deleteText} onConfirm={async () => { if (await d.remove(path)) { onDeleted ? onDeleted() : onDone && onDone() } }} />}
+        <button type="submit" className="btn primary lg">Salvar</button>
+      </div>
     </form>
   );
 }

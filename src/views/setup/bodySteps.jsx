@@ -96,7 +96,7 @@ function TargetsBody({ a }) {
         <div className="target main"><span className="lbl">Para comer por dia</span><span className="big num"><CountUp value={s.kcal} /> kcal</span><span className="sub">Gasta cerca de {num0(s.base)} kcal num dia sem treino. Nos dias de treino a meta sobe sozinha.</span></div>
         <div className="target"><span className="lbl">Proteína</span><span className="big num"><CountUp value={s.protein} /> g</span><span className="sub muted">{s.proteinPerMeal} g por refeição</span></div>
         <div className="target"><span className="lbl">Água</span><span className="big num">{num1(s.waterMl / 1000)} L</span><span className="sub muted">ao longo do dia</span></div>
-        <div className="target"><span className="lbl">Hidratos</span><span className="big num"><CountUp value={s.carbs} /> g</span></div>
+        <div className="target"><span className="lbl">Carboidratos</span><span className="big num"><CountUp value={s.carbs} /> g</span></div>
         <div className="target"><span className="lbl">Gordura</span><span className="big num"><CountUp value={s.fat} /> g</span></div>
       </div>
       {ideas.length > 0 && (
@@ -124,6 +124,6 @@ export const bodySteps = [
 ];
 
 export const foodSteps = [
-  { id: "diet", title: "Como gosta de comer?", hint: "Mude a divisão entre hidratos e gordura. A proteína fica sempre alta.", Body: DietBody },
+  { id: "diet", title: "Como gosta de comer?", hint: "Mude a divisão entre carboidratos e gordura. A proteína fica sempre alta.", Body: DietBody },
   { id: "targets", title: "As suas metas diárias", hint: "Calculadas com o seu metabolismo, a atividade e o objetivo.", Body: TargetsBody, cta: "Faz sentido" }
 ];

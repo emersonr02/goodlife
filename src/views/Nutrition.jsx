@@ -82,7 +82,7 @@ function PortionStep({ food, meal, date, onBack, onDone }) {
         </div>
       )}
       <Stepper label="Quantidade" unit="g" value={grams} onChange={setGrams} min={1} max={2000} step={grams >= 100 ? 10 : 5} />
-      <div className="macro-line"><span><b className="num">{n.kcal}</b> kcal</span><span><b className="num">{num1(n.protein)}</b> g proteína</span><span><b className="num">{num1(n.carbs)}</b> g hidratos</span><span><b className="num">{num1(n.fat)}</b> g gordura</span></div>
+      <div className="macro-line"><span><b className="num">{n.kcal}</b> kcal</span><span><b className="num">{num1(n.protein)}</b> g proteína</span><span><b className="num">{num1(n.carbs)}</b> g carboidratos</span><span><b className="num">{num1(n.fat)}</b> g gordura</span></div>
       <ChipSelect label="Refeição" small value={m} onChange={setM} options={MEALS.map(([k, l]) => [k, l])} />
       <button type="button" className="btn food lg block" onClick={add}>Adicionar</button>
       <button type="button" className="btn ghost" onClick={onBack}>Escolher outro</button>
@@ -105,7 +105,7 @@ function ManualFood({ onPick }) {
       <div className="row">
         <Field label="kcal"><NumInput step="1" min="0" required value={f.kcal} onChange={v => set("kcal", v)} /></Field>
         <Field label="Proteína (g)"><NumInput step="0.1" min="0" value={f.protein} onChange={v => set("protein", v)} /></Field>
-        <Field label="Hidratos (g)"><NumInput step="0.1" min="0" value={f.carbs} onChange={v => set("carbs", v)} /></Field>
+        <Field label="Carboidratos (g)"><NumInput step="0.1" min="0" value={f.carbs} onChange={v => set("carbs", v)} /></Field>
         <Field label="Gordura (g)"><NumInput step="0.1" min="0" value={f.fat} onChange={v => set("fat", v)} /></Field>
       </div>
       <Field label="Porção habitual (g)"><NumInput step="1" min="1" value={f.servingGrams} onChange={v => set("servingGrams", v)} /></Field>
@@ -115,6 +115,9 @@ function ManualFood({ onPick }) {
 }
 
 /** Food search: the user's foods and the Portuguese catalogue first (instant, offline), then Open Food Facts. */
+/** "Adicionar ao almoço", "Adicionar aos extras". */
+const addTo = l => "Adicionar " + (/s$/.test(l) ? "aos " : "ao ") + l.toLowerCase();
+
 export function FoodPicker({ date = todayKey(), meal: initialMeal = mealForHour(), onDone, prefill = null }) {
   const d = useData();
   const toast = useToast();
@@ -366,7 +369,7 @@ export function Nutrition() {
           <Ring value={nut.eaten.kcal} max={t ? t.kcal : 0} label={t ? num0(Math.abs(t.kcal - nut.eaten.kcal)) : num0(nut.eaten.kcal)} sub={!t ? "kcal comidas" : nut.eaten.kcal > t.kcal ? "kcal acima da meta" : "kcal restantes"} size={140} />
           <div className="bars" style={{ flex: 1, minWidth: 200 }}>
             <Bar label="Proteína" right={num0(nut.eaten.protein) + (t ? " / " + t.protein : "") + " g"} value={nut.eaten.protein} max={t ? t.protein : 1} tone="good" />
-            <Bar label="Hidratos" right={num0(nut.eaten.carbs) + (t ? " / " + t.carbs : "") + " g"} value={nut.eaten.carbs} max={t ? t.carbs : 1} tone={t && nut.eaten.carbs > t.carbs ? "bad" : "warn"} />
+            <Bar label="Carboidratos" right={num0(nut.eaten.carbs) + (t ? " / " + t.carbs : "") + " g"} value={nut.eaten.carbs} max={t ? t.carbs : 1} tone={t && nut.eaten.carbs > t.carbs ? "bad" : "warn"} />
             <Bar label="Gordura" right={num0(nut.eaten.fat) + (t ? " / " + t.fat : "") + " g"} value={nut.eaten.fat} max={t ? t.fat : 1} tone="accent" />
           </div>
         </div>
@@ -397,7 +400,7 @@ export function Nutrition() {
                 </div>
               ))}
             </div>
-            <div className="inline-form"><button className="btn small" onClick={() => setAdding(k)}>Adicionar a {l.toLowerCase()}</button><SaveMeal meal={k} entries={items} /></div>
+            <div className="inline-form"><button className="btn small" onClick={() => setAdding(k)}>{addTo(l)}</button><SaveMeal meal={k} entries={items} /></div>
           </Card>
         );
       })}
@@ -412,7 +415,7 @@ export function Nutrition() {
                   <span>{l}</span>
                   <span className="inline-form">
                     {ySame && <button className="btn small" onClick={() => copyMeal(k)}>Como ontem</button>}
-                    <button className="btn small primary" onClick={() => setAdding(k)} aria-label={"Adicionar a " + l.toLowerCase()}><Ico name="plus" size={16} /> Adicionar</button>
+                    <button className="btn small primary" onClick={() => setAdding(k)} aria-label={addTo(l)}><Ico name="plus" size={16} /> Adicionar</button>
                   </span>
                 </li>
               );
@@ -428,7 +431,7 @@ export function Nutrition() {
         { k: "date", label: "Dia", type: "date", required: true },
         { k: "kcal", label: "kcal", type: "number", step: "1" },
         { k: "protein", label: "Proteína (g)", type: "number", step: "0.1" },
-        { k: "carbs", label: "Hidratos (g)", type: "number", step: "0.1" },
+        { k: "carbs", label: "Carboidratos (g)", type: "number", step: "0.1" },
         { k: "fat", label: "Gordura (g)", type: "number", step: "0.1" }
       ]} transform={(p, e) => {
         const same = ["kcal", "protein", "carbs", "fat"].every(k => Number(p[k]) === Number(e[k]));
@@ -458,13 +461,13 @@ export function Nutrition() {
         { k: "servingGrams", label: "Porção habitual (g)", type: "number", step: "1" },
         { k: "kcal100", label: "kcal por 100 g", type: "number", step: "1" },
         { k: "p100", label: "Proteína por 100 g", type: "number", step: "0.1" },
-        { k: "c100", label: "Hidratos por 100 g", type: "number", step: "0.1" },
+        { k: "c100", label: "Carboidratos por 100 g", type: "number", step: "0.1" },
         { k: "f100", label: "Gordura por 100 g", type: "number", step: "0.1" }
       ]} transform={p => ({ name: p.name, brand: p.brand || "", servingGrams: p.servingGrams || null, per100: { kcal: Math.round(p.kcal100 || 0), protein: round2(p.p100 || 0), carbs: round2(p.c100 || 0), fat: round2(p.f100 || 0) } })} />
       <Card title="Últimos 7 dias" aside={t ? "meta de hoje " + num0(t.kcal) + " kcal" : null}><WeekChart date={date} /></Card>
       <Shopping />
 
-      <Sheet open={!!adding} onClose={() => setAdding(null)} title={"Adicionar ao " + (adding ? mealLabel(adding).toLowerCase() : "")}>
+      <Sheet open={!!adding} onClose={() => setAdding(null)} title={adding ? addTo(mealLabel(adding)) : ""}>
         {adding && <FoodPicker date={date} meal={adding} onDone={() => setAdding(null)} />}
       </Sheet>
     </>

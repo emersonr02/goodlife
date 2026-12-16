@@ -58,7 +58,7 @@ test("first run: welcome, the whole guided setup, summary, saved data and a read
 
   // ---- food ----
   await step(page, "Como gosta de comer?");
-  await page.getByRole("radio", { name: /Menos hidratos/ }).click();
+  await page.getByRole("radio", { name: /Menos carboidratos/ }).click();
   await page.getByRole("button", { name: "4", exact: true }).click();
   await cont(page);
   await step(page, "As suas metas diárias");

@@ -56,7 +56,7 @@ export function RecipeEditor({ recipe, onDone }) {
       )}
       <input className="input" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Juntar ingrediente: carne picada, massa…" aria-label="Procurar ingrediente" />
       {found.length > 0 && <div className="food-list">{found.map(f => <button key={f.id} type="button" className="food-row" onClick={() => addFood(f)}><span className="main">{f.name}</span><span className="muted small num">{f.per100.kcal} kcal</span></button>)}</div>}
-      {clean.items.length > 0 && <p className="macro-line"><span>Por dose: <b className="num">{dose.kcal}</b> kcal</span><span><b className="num">{num0(dose.protein)}</b> g proteína</span><span><b className="num">{num0(dose.carbs)}</b> g hidratos</span><span><b className="num">{num0(dose.grams)}</b> g</span></p>}
+      {clean.items.length > 0 && <p className="macro-line"><span>Por dose: <b className="num">{dose.kcal}</b> kcal</span><span><b className="num">{num0(dose.protein)}</b> g proteína</span><span><b className="num">{num0(dose.carbs)}</b> g carboidratos</span><span><b className="num">{num0(dose.grams)}</b> g</span></p>}
       <button type="button" className="btn primary lg block" onClick={save}>Salvar receita</button>
       {recipe && recipe.id && <DeleteBlock text="Apagar receita" onConfirm={async () => { await d.remove("recipes/" + recipe.id); onDone && onDone() }} />}
     </div>

@@ -14,7 +14,7 @@ export const PACES = {
 };
 export const DIET_STYLES = [
   ["balanced", "Equilibrada", "De tudo um pouco", 0.45],
-  ["moderate", "Menos hidratos", "Cortar farinhas e açúcares", 0.3],
+  ["moderate", "Menos carboidratos", "Cortar farinhas e açúcares", 0.3],
   ["lowcarb", "Pouco hidrato", "Low-carb, sem ser keto", 0.2],
   ["vegetarian", "Vegetariana", "Sem carne nem peixe", 0.45]
 ];

@@ -21,7 +21,7 @@ export function nextEmptyMeal(entries, hour = new Date().getHours()) {
 function gapText(b) {
   const parts = [];
   if (b.protein >= 5) parts.push(num0(b.protein) + " g de proteína");
-  if (b.carbs >= 5) parts.push(num0(b.carbs) + " g de hidratos");
+  if (b.carbs >= 5) parts.push(num0(b.carbs) + " g de carboidratos");
   parts.push(num0(b.kcal) + " kcal");
   return parts.length > 1 ? parts.slice(0, -1).join(", ") + " e " + parts[parts.length - 1] : parts[0];
 }

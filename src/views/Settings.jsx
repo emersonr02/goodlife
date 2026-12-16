@@ -272,7 +272,7 @@ function Calendars() {
 }
 
 const DEFICITS = [[0, "Manter o peso"], [250, "Perder devagar (~0,25 kg/semana)"], [500, "Perder (~0,5 kg/semana)"], [750, "Perder depressa (~0,75 kg/semana)"]];
-const CARBS = [[0.2, "Baixo em hidratos (20%)"], [0.3, "Moderado (30%)"], [0.45, "Normal (45%)"]];
+const CARBS = [[0.2, "Baixo em carboidratos (20%)"], [0.3, "Moderado (30%)"], [0.45, "Normal (45%)"]];
 
 function ListField({ label, value, onChange }) {
   const [text, setText] = useState((value || []).join(", "));
@@ -295,10 +295,10 @@ function Profile({ c, set }) {
       <div className="row">
         <Field label="Atividade no dia a dia (sem o treino)"><select value={p.activity || 1.35} onChange={e => setP("activity", Number(e.target.value))}>{ACTIVITY.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
         <Field label="Objetivo"><select value={p.deficit ?? 500} onChange={e => setP("deficit", Number(e.target.value))}>{(DEFICITS.some(([v]) => v === Number(p.deficit ?? 500)) ? DEFICITS : [...DEFICITS, [Number(p.deficit), (p.deficit < 0 ? "Ganhar peso (" + -p.deficit : "Perder peso (" + p.deficit) + " kcal por dia, da configuração guiada)"]].sort((a, b) => a[0] - b[0])).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
-        <Field label="Hidratos"><select value={p.carbShare ?? 0.3} onChange={e => setP("carbShare", Number(e.target.value))}>{CARBS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
+        <Field label="Carboidratos"><select value={p.carbShare ?? 0.3} onChange={e => setP("carbShare", Number(e.target.value))}>{CARBS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
         <Field label="Proteína (g por kg)"><NumInput step="0.1" min="1" max="3" value={p.proteinPerKg ?? 2} onChange={v => setP("proteinPerKg", v)} /></Field>
       </div>
-      {t ? <p className="sumline good" style={{ margin: 0 }}>Com {w.kg} kg: metabolismo em repouso {num0(t.bmr)} kcal, gasto sem treino {num0(t.base)} kcal. Meta num dia sem treino: <strong>{num0(t.kcal)} kcal</strong>, proteína {t.protein} g, hidratos {t.carbs} g, gordura {t.fat} g, água {(t.waterMl / 1000).toFixed(1).replace(".", ",")} L. Nos dias de treino a meta sobe com as calorias do treino.</p>
+      {t ? <p className="sumline good" style={{ margin: 0 }}>Com {w.kg} kg: metabolismo em repouso {num0(t.bmr)} kcal, gasto sem treino {num0(t.base)} kcal. Meta num dia sem treino: <strong>{num0(t.kcal)} kcal</strong>, proteína {t.protein} g, carboidratos {t.carbs} g, gordura {t.fat} g, água {(t.waterMl / 1000).toFixed(1).replace(".", ",")} L. Nos dias de treino a meta sobe com as calorias do treino.</p>
         : <p className="muted small" style={{ margin: 0 }}>Preencha a data de nascimento e a altura, e registre um peso em Saúde, para ver a sua meta.</p>}
     </Card>
   );

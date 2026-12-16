@@ -420,3 +420,4 @@
 .edit-actions .del-block{width:auto;flex:0 0 auto;min-height:54px;border-radius:16px;padding:0 18px;background:var(--alert-soft);border-color:transparent}
 .edit-actions .del-block.armed{flex:1;background:var(--alert);color:#fff}
 .big-input{font-family:var(--font-display);font-size:26px !important;font-weight:700}
+.update-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.update-line span{flex:1 1 220px}

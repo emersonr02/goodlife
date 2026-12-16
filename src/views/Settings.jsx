@@ -1,4 +1,4 @@
-import { APP_VERSION } from "../native/liveUpdate.js";
+import { APP_VERSION, applyUpdateNow, checkForUpdate, lastUpdateCheck } from "../native/liveUpdate.js";
 import { aiConfigured } from "../data/ai.js";
 import { getAuth } from "firebase/auth";
 import { useEffect, useState } from "react";
@@ -76,6 +76,28 @@ function Notifications({ c, set }) {
         ))}
       </div>
     </Card>
+  );
+}
+
+/** Last update check and a button to check now (only in the Android app). */
+function UpdateLine() {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const [last, setLast] = useState(lastUpdateCheck());
+  const when = last && new Date(last.at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  async function run() {
+    setBusy(true);
+    try {
+      const v = await checkForUpdate({ loud: true });
+      if (v) { toast("Versão " + v + " baixada. Aplicando…"); await applyUpdateNow() } else toast("Esta já é a versão mais recente.");
+    } catch (e) { toast(e.message) }
+    setLast(lastUpdateCheck()); setBusy(false);
+  }
+  return (
+    <div className="update-line">
+      <span className="muted small">{!last ? "Atualização ainda não verificada." : last.state === "error" ? "Última verificação (" + when + "): " + last.error : last.state === "ready" ? "Versão " + last.version + " baixada (" + when + "), entra ao reabrir." : "Atualizada (verificado " + when + ")."}</span>
+      <button type="button" className="btn small" disabled={busy} onClick={run}>{busy ? "Procurando…" : "Procurar atualização"}</button>
+    </div>
   );
 }
 
@@ -475,6 +497,7 @@ export function Settings({ onSignOut, account }) {
     <>
       <PageHead title="Ajustes" />
       <p className="muted small" style={{ margin: 0 }}>Versão {APP_VERSION}{apk ? ", APK " + apk : ""}</p>
+      {apk && <UpdateLine />}
       <GuidedSetup />
       <p className="muted small settings-note">Para mudanças grandes usa a configuração guiada. Aqui embaixo pode afinar cada valor à mão.</p>
       <Fold title="Perfil e metas" hint="peso, altura, objetivo, calorias"><Profile c={draft} set={set} /></Fold>

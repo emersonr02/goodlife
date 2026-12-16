@@ -17,21 +17,55 @@ export async function markAppReady() {
   try { await (await mod()).CapacitorUpdater.notifyAppReady() } catch (_) { /* nothing to confirm */ }
 }
 
-/** Looks for a newer version; downloads it and sets it for the next start. Returns its version or null. */
-export async function checkForUpdate() {
+/** The last check, kept to show in Ajustes: { at, version, state: "up-to-date" | "ready" | "error", error }. */
+export function lastUpdateCheck() {
+  try { return JSON.parse(localStorage.getItem("avida-update-check") || "null") } catch (_) { return null }
+}
+function remember(x) { try { localStorage.setItem("avida-update-check", JSON.stringify({ at: Date.now(), ...x })) } catch (_) { /* no storage */ } }
+
+/**
+ * Looks for a newer version; downloads it and sets it for the next start. Returns its version or
+ * null. With { loud: true } it throws the reason instead of hiding it (for the button in Ajustes).
+ */
+export async function checkForUpdate({ loud = false } = {}) {
   if (!Capacitor.isNativePlatform() || APP_VERSION === "dev") return null;
+  let step = "ler a versão publicada";
   try {
     const r = await fetch(BASE + "latest.json?t=" + Date.now(), { cache: "no-store" });
-    if (!r.ok) return null;
+    if (!r.ok) throw new Error("servidor respondeu " + r.status);
     const latest = await r.json();
-    if (!latest || !latest.version || !latest.file || latest.version === APP_VERSION) return null;
+    if (!latest || !latest.version || !latest.file) throw new Error("resposta sem versão");
+    if (latest.version === APP_VERSION) { remember({ state: "up-to-date", version: latest.version }); return null }
+    step = "abrir o atualizador";
     const U = (await mod()).CapacitorUpdater;
     const list = await U.list().catch(() => ({ bundles: [] }));
     let bundle = (list.bundles || []).find(b => b.version === latest.version && b.status !== "error");
+    step = "baixar a versão " + latest.version;
     if (!bundle) bundle = await U.download({ url: BASE + latest.file, version: latest.version });
+    step = "preparar a versão " + latest.version;
     await U.next({ id: bundle.id });
+    remember({ state: "ready", version: latest.version });
     return latest.version;
-  } catch (_) { return null }
+  } catch (e) {
+    const error = "Falhou ao " + step + ": " + ((e && e.message) || String(e));
+    remember({ state: "error", error });
+    if (loud) throw new Error(error);
+    return null;
+  }
+}
+
+/**
+ * At start: a version downloaded earlier but not switched to yet is applied now (the plugin only
+ * switches on its own when the app goes to the background, which can take days).
+ */
+export async function applyPendingUpdate() {
+  if (!Capacitor.isNativePlatform()) return false;
+  try {
+    const U = (await mod()).CapacitorUpdater;
+    const next = await U.getNextBundle().catch(() => null);
+    if (next && next.id && next.version && next.version !== APP_VERSION && next.status !== "error") { await U.set({ id: next.id }); return true }
+  } catch (_) { /* keep this version */ }
+  return false;
 }
 
 /** Switches to the downloaded version now (reloads the app). */

@@ -42,7 +42,7 @@ import { publishFeed } from "./data/calendarFeed.js";
 import { onNotificationAction } from "./native/bridge.js";
 import { handleNotificationAction } from "./native/notifActions.js";
 import { useToast } from "./ui/Toast.jsx";
-import { applyUpdateNow, checkForUpdate, markAppReady } from "./native/liveUpdate.js";
+import { applyPendingUpdate, applyUpdateNow, checkForUpdate, markAppReady } from "./native/liveUpdate.js";
 import { CloseDay } from "./views/CloseDay.jsx";
 
 /* Every screen, its hash and where it shows in the navigation. */
@@ -120,8 +120,9 @@ function Shell({ onSignOut, account }) {
   // This version started fine; then look for a newer one (also when the app comes back).
   useEffect(() => {
     markAppReady();
+    applyPendingUpdate();
     let off = () => {};
-    const check = async () => { autoHealth(dataRef.current); const v = await checkForUpdate(); if (v) shellToast("Há uma versão nova da Avida. Entra na próxima vez que abrir.", { label: "Atualizar já", run: applyUpdateNow }) };
+    const check = async () => { autoHealth(dataRef.current); const v = await checkForUpdate(); if (v) shellToast("Versão nova da Avida baixada. Entra ao reabrir o app.", { label: "Atualizar já", run: applyUpdateNow }) };
     check();
     import("@capacitor/app").then(m => m.App.addListener("resume", check)).then(h => { off = () => h.remove() }).catch(() => {});
     return () => off();

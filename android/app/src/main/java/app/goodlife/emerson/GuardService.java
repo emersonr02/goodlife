@@ -185,16 +185,24 @@ public class GuardService extends AccessibilityService {
 
     private boolean isSettings(String pkg) { return pkg.contains("settings") || pkg.equals("com.android.settings"); }
 
-    /** Settings pages, app info or the uninstall dialog that mention Avida. */
+    /**
+     * Settings pages, app info or the uninstall dialog that mention Avida. The installer is only
+     * blocked when it is uninstalling: installing an update of Avida must always go through.
+     */
     private boolean guardsItself(String pkg) {
-        boolean risky = isSettings(pkg) || pkg.contains("packageinstaller") || pkg.contains("permissioncontroller");
+        boolean installer = pkg.contains("packageinstaller");
+        boolean risky = isSettings(pkg) || installer || pkg.contains("permissioncontroller");
         if (!risky) return false;
         try {
             AccessibilityNodeInfo root = getRootInActiveWindow();
-            if (root == null) return false;
-            List<AccessibilityNodeInfo> n = root.findAccessibilityNodeInfosByText("Avida");
-            return n != null && !n.isEmpty();
+            if (root == null || !has(root, "Avida")) return false;
+            return !installer || has(root, "desinstalar") || has(root, "Desinstalar") || has(root, "uninstall") || has(root, "Uninstall");
         } catch (Exception e) { return false; }
+    }
+
+    private static boolean has(AccessibilityNodeInfo root, String text) {
+        List<AccessibilityNodeInfo> n = root.findAccessibilityNodeInfosByText(text);
+        return n != null && !n.isEmpty();
     }
 
     private long lastLeave = 0;

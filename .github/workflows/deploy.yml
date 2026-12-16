@@ -31,7 +31,9 @@ jobs:
         run: |
           mkdir -p dist/update
           (cd dist && zip -qr "update/bundle-$VITE_APP_VERSION.zip" . -x 'update/*')
-          printf '{"version":"%s","file":"bundle-%s.zip"}\n' "$VITE_APP_VERSION" "$VITE_APP_VERSION" > dist/update/latest.json
+          # the updater refuses a download without the SHA-256 of the zip
+          SUM=$(sha256sum "dist/update/bundle-$VITE_APP_VERSION.zip" | cut -d' ' -f1)
+          printf '{"version":"%s","file":"bundle-%s.zip","checksum":"%s"}\n' "$VITE_APP_VERSION" "$VITE_APP_VERSION" "$SUM" > dist/update/latest.json
       - name: Deploy hosting and Firestore rules
         if: ${{ env.HAS_SA == 'true' }}
         run: |

@@ -41,13 +41,14 @@ export async function checkForUpdate({ loud = false } = {}) {
     const list = await U.list().catch(() => ({ bundles: [] }));
     let bundle = (list.bundles || []).find(b => b.version === latest.version && b.status !== "error");
     step = "baixar a versão " + latest.version;
-    if (!bundle) bundle = await U.download({ url: BASE + latest.file, version: latest.version });
+    if (!bundle) bundle = await U.download({ url: BASE + latest.file, version: latest.version, checksum: latest.checksum || "" });
     step = "preparar a versão " + latest.version;
     await U.next({ id: bundle.id });
     remember({ state: "ready", version: latest.version });
     return latest.version;
   } catch (e) {
-    const error = "Falhou ao " + step + ": " + ((e && e.message) || String(e));
+    const extra = e && e.data && (e.data.message || e.data.error) ? " (" + (e.data.message || e.data.error) + ")" : "";
+    const error = "Falhou ao " + step + ": " + ((e && e.message) || String(e)) + extra;
     remember({ state: "error", error });
     if (loud) throw new Error(error);
     return null;

@@ -15,10 +15,6 @@
 .min-chips button:disabled{opacity:.4}
 .focus-apps{display:flex;flex-wrap:wrap;gap:6px}
 .lock-state{margin:0;padding:10px 12px;border-radius:var(--r-md);background:var(--panel-2)}
-.lock-modes{display:grid;gap:8px}
-.lock-modes button{display:grid;gap:4px;text-align:left;padding:14px;border-radius:var(--r-md);border:1.5px solid var(--line-2);background:var(--panel);color:var(--ink)}
-.lock-modes button span{color:var(--muted);font-size:.9rem;line-height:1.35}
-.lock-modes button[aria-checked="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .screen-days{list-style:none;margin:0;padding:0;display:grid}
 .screen-day{display:grid;grid-template-columns:6.2em 1fr auto;align-items:center;gap:10px;width:100%;min-height:44px;background:none;border:0;padding:4px 0;color:var(--ink);font:inherit;text-align:left}
 .sd-date{font-size:.9rem;color:var(--ink-2)}

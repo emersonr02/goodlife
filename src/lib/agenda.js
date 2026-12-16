@@ -114,7 +114,10 @@ export function dayAgenda({ routine, events = [], tasks = [], config = {} }, day
   const sleep = blocks.find(b => isSleep(b));
   const wake = (() => {
     const prev = routineItems(routine, shiftDay(day, -1)).find(b => isSleep(b));
-    return prev ? toMin(prev.end) : 7 * 60;
+    const planned = prev ? toMin(prev.end) : 7 * 60;
+    // up earlier than planned (a morning workout): the day starts with the first block
+    const first = blocks.filter(b => !isSleep(b)).reduce((m, b) => Math.min(m, b.startMin), planned);
+    return first;
   })();
   const bed = sleep ? toMin(sleep.start) : 23 * 60;
   const items = [...blocks.filter(b => b !== sleep), ...hard].sort((a, b) => a.startMin - b.startMin || (a.hard ? -1 : 1));

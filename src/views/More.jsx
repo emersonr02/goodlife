@@ -23,7 +23,7 @@ export function More() {
                 {s.id === "tarefas" && pending > 0 && <span className="badge">{pending}</span>}
               </a>
             ))}
-            {g === "Rever" && <a href="#configurar" className="more-item"><Ico name="sparkles" /><span>Refazer com perguntas</span></a>}
+            {g === "Rever" && <a href="#refazer" className="more-item"><Ico name="sparkles" /><span>Refazer com perguntas</span></a>}
           </div>
         </section>
       ))}

@@ -1,5 +1,6 @@
 import { EditSheet } from "../ui/RecordEditor.jsx";
 import { ClashResolver, gymClashes } from "../ui/ClashResolver.jsx";
+import { BlockEdit } from "../ui/BlockEdit.jsx";
 import { TASK_FIELDS } from "./Tasks.jsx";
 import { useMemo, useRef, useState } from "react";
 import { useData } from "../data/DataContext.jsx";
@@ -38,7 +39,7 @@ function WeekRow({ load, day, today, onPick }) {
   );
 }
 
-function Timeline({ ag, isToday, onMove, onDone, onEdit }) {
+function Timeline({ ag, isToday, onMove, onDone, onEdit, onBlock }) {
   const nowMin = isToday ? new Date().getHours() * 60 + new Date().getMinutes() : null;
   const clashOf = new Map(ag.clashes.filter(c => c.kind === "gym" || c.kind === "sleep").map(c => [c.item.kind + c.item.id, c]));
   const rows = [
@@ -62,7 +63,7 @@ function Timeline({ ag, isToday, onMove, onDone, onEdit }) {
         if (r.row === "block") return (
           <li key={"b" + i} className={"tl-row block k-" + (r.block || "home") + (past ? " past" : "") + (now ? " now" : "")}>
             <span className="t num">{r.start}<span>{r.end}</span></span>
-            <span className="what">{r.label}<span>{r.moved ? "Mudado só hoje" : BLOCK_NAME[r.block] ? "Rotina" : ""}</span></span>
+            <span className="what"><button type="button" className="linkrow tl-title" onClick={() => onBlock && onBlock(r)}>{r.label}</button><span>{r.moved ? "Ajustado neste dia" : BLOCK_NAME[r.block] ? "Rotina" : ""}</span></span>
           </li>
         );
         return (
@@ -144,6 +145,7 @@ export function Agenda() {
   }
 
   const [resolve, setResolve] = useState(null);
+  const [editBlock, setEditBlock] = useState(null);
   function onMove(c) { setResolve(c) }
 
   async function onDone(t) {
@@ -200,7 +202,7 @@ export function Agenda() {
       <p className="muted small ag-hint">A barra de cada dia mostra o tempo ocupado com compromissos.</p>
 
       {ag.allDay.length > 0 && <div className="ag-allday">{ag.allDay.map(e => <span key={e.id} className="pill">{e.title}</span>)}</div>}
-      <Timeline ag={ag} isToday={day === tk} onMove={onMove} onDone={onDone} onEdit={r => r.kind === "task" ? setEditTask(r.task) : setEditEv(d.events.find(e => e.id === r.id) || null)} />
+      <Timeline ag={ag} isToday={day === tk} onMove={onMove} onDone={onDone} onBlock={r => setEditBlock({ label: r.label, start: r.start, end: r.end, kind: r.block })} onEdit={r => r.kind === "task" ? setEditTask(r.task) : setEditEv(d.events.find(e => e.id === r.id) || null)} />
       <EditSheet item={editTask} title="Editar tarefa" onClose={() => setEditTask(null)} path={t => "tasks/" + t.id} fields={TASK_FIELDS} deleteText="Apagar tarefa" />
       <EditSheet item={editEv && { ...editEv, day: editEv.start.slice(0, 10), time: editEv.start.slice(11, 16), minutes: Math.max(5, Math.round((new Date(editEv.end) - new Date(editEv.start)) / 60000)) || 60 }} title="Editar compromisso" onClose={() => setEditEv(null)} path={e => "events/" + e.id} deleteText="Apagar compromisso" fields={[
         { k: "title", label: "O quê", required: true },
@@ -237,6 +239,7 @@ export function Agenda() {
       </section>
 
       <NewEvent key={day + adding} open={adding} onClose={() => setAdding(false)} day={day} onClash={(c, dd) => setResolve({ ...c, day: dd })} />
+      {editBlock && <BlockEdit block={editBlock} day={day} onClose={() => setEditBlock(null)} />}
       <ClashResolver open={!!resolve} clash={resolve} day={(resolve && resolve.day) || day} onClose={() => setResolve(null)} />
     </div>
   );

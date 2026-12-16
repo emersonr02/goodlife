@@ -36,10 +36,14 @@ export function setIn(obj, path, value) {
   return out;
 }
 
-function initialAnswers(d) {
+function initialAnswers(d, fresh = []) {
   const has = !!d.config;
-  const base = answersFromExisting({ config: d.config || {}, weights: d.weights, debts: d.debts });
-  const routine = routineAnswersFromDoc(d.routine);
+  const saved = answersFromExisting({ config: d.config || {}, weights: d.weights, debts: d.debts });
+  const blank = answersFromExisting({ config: {}, weights: [], debts: [] });
+  // "Começar do zero": the chosen sections start from blank answers, the others from what is saved
+  const pick = (sec, key) => (fresh.includes(sec) ? blank[key] : saved[key]);
+  const base = { you: pick("tu", "you"), body: pick("corpo", "body"), food: pick("comida", "food"), training: pick("treino", "training"), money: pick("dinheiro", "money") };
+  const routine = fresh.includes("rotina") ? routineAnswersFromDoc(null) : routineAnswersFromDoc(d.routine);
   return {
     you: { name: "", sex: "", birthDate: "", heightCm: 175, ...clean(base.you) },
     body: { weightKg: 75, goal: "", targetKg: "", pace: "normal", activity: 1.35, ...clean(base.body), weightTouched: false },
@@ -64,11 +68,11 @@ export function SetupFlow(props) {
   return <Flow {...props} />;
 }
 
-function Flow({ sections, onClose, first = false }) {
+function Flow({ sections, onClose, first = false, fresh = false }) {
   const d = useData();
   const toast = useToast();
   const run = sections && sections.length ? sections : SECTIONS.map(s => s[0]);
-  const [a, setA] = useState(() => initialAnswers(d));
+  const [a, setA] = useState(() => initialAnswers(d, fresh && sections ? sections : []));
   const [i, setI] = useState(0);
   const [dir, setDir] = useState("fwd");
   const [err, setErr] = useState("");
@@ -127,7 +131,7 @@ function Flow({ sections, onClose, first = false }) {
       const config = { ...r.config, setupVersion: 2, setupAt: new Date().toISOString() };
       if (config.profile && config.profile.targetKg) config.profile.goalWeight = config.profile.targetKg;
       let ok = await d.save("config/main", config);
-      if (ok && r.routine) ok = await d.save("config/routine", r.routine);
+      if (ok && r.routine) ok = await d.save("config/routine", { ...r.routine, ...(d.routine && d.routine.buffer ? { buffer: d.routine.buffer } : {}) });
       else if (ok && !d.routine && !run.includes("rotina")) ok = await d.save("config/routine", DEFAULT_ROUTINE);
       const weighed = run.includes("corpo") && (a.body.weightTouched || !d.weights.length);
       if (ok && r.weight && weighed) ok = await d.save("weights/" + r.weight.date, r.weight);

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BUFFER_OPTIONS, bufferOf } from "../lib/dayFlow.js";
 import { useData } from "../data/DataContext.jsx";
 import { useToast } from "../ui/Toast.jsx";
 import { Card, Chips, Empty, Field, PageHead } from "../ui/kit.jsx";
@@ -99,6 +100,11 @@ export function RoutineView() {
           <div className="days3">
             {DAYS.map(([dk, dl]) => <Card key={dk} title={dl}><Blocks list={(sel.blocks && sel.blocks[dk]) || []} highlight={sel === active && (dk === "weekday" ? wd >= 1 && wd <= 5 : dk === "saturday" ? wd === 6 : wd === 0)} />{dk === "weekday" && sel.weekdayNote && <p className="muted small" style={{ margin: 0 }}>{sel.weekdayNote}</p>}</Card>)}
           </div>
+          <Card title="Dia real">
+            <p className="muted small" style={{ margin: 0 }}>Ao começar um treino, o ginásio do dia passa para a hora real. Depois dele fica uma folga para banho e deslocamento, e o trabalho é calculado a partir daí. O resto do dia se ajusta.</p>
+            <p className="food-sec">Folga depois do treino</p>
+            <div className="slot-chips">{BUFFER_OPTIONS.map(m => <button key={m} type="button" aria-pressed={bufferOf(d.routine) === m} onClick={async () => { if (await d.patch("config/routine", { buffer: m })) toast("Folga de " + m + " min depois do treino.") }}>{m} min</button>)}</div>
+          </Card>
         </>
       )}
     </>

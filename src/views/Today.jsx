@@ -1,5 +1,6 @@
 import { MealShadow } from "../ui/MealShadow.jsx";
 import { ClashResolver } from "../ui/ClashResolver.jsx";
+import { WorkButton } from "../ui/WorkTimes.jsx";
 import { DeadlinesMini } from "./Deadlines.jsx";
 import { LifeMini } from "./Life.jsx";
 import { useEffect, useMemo, useState } from "react";
@@ -66,7 +67,8 @@ function NowCard({ routine, now, marks }) {
   const gone = cur ? dur(cur.start, hm) : 0;
   const left = cur ? Math.max(0, total - gone) : 0;
   return (
-    <a className="nowcard" href="#rotina" style={{ textDecoration: "none", color: "inherit" }}>
+    <div className="nowcard">
+    <a className="nowcard-link" href="#rotina" style={{ textDecoration: "none", color: "inherit" }}>
       <DayStrip blocks={blocks} hm={hm} marks={marks} />
       <div className="now-line">
         <div className="now-what"><span className="lbl">Agora</span><span className="what">{cur ? cur.label : "Tempo livre"}</span></div>
@@ -75,6 +77,8 @@ function NowCard({ routine, now, marks }) {
       {cur && <div className="blockbar"><span style={{ width: Math.min(100, (gone / Math.max(1, total)) * 100) + "%" }} /></div>}
       {next && <div className="now-next">Depois, às <b className="num">{next.start}</b>: {next.label}</div>}
     </a>
+    <WorkButton routine={routine} />
+    </div>
   );
 }
 

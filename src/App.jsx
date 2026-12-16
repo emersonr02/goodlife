@@ -22,7 +22,8 @@ import { Tasks } from "./views/Tasks.jsx";
 import { Library } from "./views/Library.jsx";
 import { Goals } from "./views/Goals.jsx";
 import { RoutineView } from "./views/Routine.jsx";
-import { Settings } from "./views/Settings.jsx";
+import { GuidedSetup, Settings } from "./views/Settings.jsx";
+import { PageHead } from "./ui/kit.jsx";
 import { More } from "./views/More.jsx";
 import { SetupFlow, SECTIONS } from "./views/setup/SetupFlow.jsx";
 import { WorkoutMode } from "./views/workout/WorkoutMode.jsx";
@@ -68,6 +69,7 @@ export const SCREENS = [
   { id: "relatorio", label: "Rever", icon: "timeline", hidden: true, C: () => <Review initial="relatorio" /> },
   { id: "consistencia", label: "Rever", icon: "timeline", hidden: true, C: () => <Review initial="consistencia" /> },
   { id: "ano", label: "Rever", icon: "timeline", hidden: true, C: () => <Review initial="ano" /> },
+  { id: "refazer", label: "Refazer com perguntas", icon: "sparkles", hidden: true, C: () => <><PageHead title="Refazer com perguntas" /><GuidedSetup /></> },
   { id: "mais", label: "Mais", icon: "more", C: More, hidden: true }
 ];
 const OVERLAYS = ["configurar", "treinar", "fechar"];
@@ -194,7 +196,7 @@ function Shell({ onSignOut, account }) {
   // configured one, so it can show its closing screen instead of starting again.
   if (route.id === "configurar" && firstRun.current === null) firstRun.current = needsSetup;
   if (route.id !== "configurar") firstRun.current = null;
-  const setup = route.id === "configurar" && <SetupFlow key="setup" first={!!firstRun.current} sections={firstRun.current ? null : sections} onClose={firstRun.current ? () => navigate("hoje") : closeOverlay} />;
+  const setup = route.id === "configurar" && <SetupFlow key="setup" first={!!firstRun.current} sections={firstRun.current ? null : sections} fresh={!!(route.arg && route.arg.split(",").includes("zero"))} onClose={firstRun.current ? () => navigate("hoje") : closeOverlay} />;
 
   if (needsSetup || (firstRun.current && route.id === "configurar")) {
     return <>{route.id === "configurar" ? null : <Welcome onStart={() => navigate("configurar")} account={account} onSignOut={onSignOut} />}{setup}</>;

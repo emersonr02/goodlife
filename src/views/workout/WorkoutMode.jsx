@@ -1,5 +1,7 @@
 // Workout mode: full screen, one exercise at a time, sets pre-filled with the suggested load,
 // a rest timer that vibrates, and a summary with records. The session survives closing the app.
+import { actualPatch } from "../../lib/dayFlow.js";
+import { blocksFor } from "../../lib/routine.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./workout.css";
 import { useData } from "../../data/DataContext.jsx";
@@ -212,10 +214,18 @@ export function WorkoutMode({ arg, onClose }) {
     beep();
   }
 
+  /** The gym block of today follows the real workout (start now, end when saved). */
+  function markGym(field, when) {
+    const now = when || new Date();
+    if (!d.routine || !blocksFor(d.routine, now).some(b => b.kind === "gym")) return;
+    const hm = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+    d.patch("config/routine", actualPatch(d.routine, todayKey(), "gym", field, hm));
+  }
   function begin() {
     const s = startSession(day, dayIdx, d.workouts, new Date(), { light, week });
     setSession({ ...s, cur: 0, atHome, rest: null });
     setPhase("run");
+    markGym("start");
   }
   const patch = p => setSession(s => ({ ...s, ...p }));
   function setSetValue(j, field, v) {
@@ -254,6 +264,7 @@ export function WorkoutMode({ arg, onClose }) {
     setSaving(false);
     if (!id) return;
     store(key, null);
+    if (w.date === todayKey()) markGym("end", new Date(new Date(session.startedAt).getTime() + w.durationMin * 60000));
     setSession(null);
     toast("Treino salvo.");
     onClose();

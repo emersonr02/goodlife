@@ -402,3 +402,15 @@
 .slot-chips button:hover{border-color:var(--train);background:var(--train-soft)}
 .slot-chips button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
 .slot-chips button:disabled{opacity:.45}
+.redo-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.redo-pick .btn{display:grid;gap:4px;text-align:left;justify-items:start;padding:12px 14px;height:auto;white-space:normal}
+.redo-pick .btn span{font-weight:400;font-size:.85rem;color:var(--muted);line-height:1.3}
+.more-item[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+@media (max-width:380px){.redo-pick{grid-template-columns:1fr}}
+.nowcard-link{display:grid;gap:12px}
+.work-btn{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:48px}
+.work-btn .muted{font-weight:400;font-size:.85rem}
+.lock-modes{display:grid;gap:8px}
+.lock-modes button{display:grid;gap:4px;text-align:left;padding:14px;border-radius:var(--r-md);border:1.5px solid var(--line-2);background:var(--panel);color:var(--ink)}
+.lock-modes button span{color:var(--muted);font-size:.9rem;line-height:1.35}
+.lock-modes button[aria-checked="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}

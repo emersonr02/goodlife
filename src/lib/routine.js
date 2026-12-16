@@ -1,4 +1,5 @@
 import { dayKey, nowHM } from "./dates.js";
+import { bufferOf, reflowDay } from "./dayFlow.js";
 
 /**
  * The routine document holds one or more periods, each valid between two dates.
@@ -27,7 +28,9 @@ export function blocksFor(routineDoc, date) {
   const wd = date.getDay();
   const base = wd === 6 ? p.blocks.saturday || [] : wd === 0 ? p.blocks.sunday || [] : p.blocks.weekday || [];
   const moves = (routineDoc && routineDoc.overrides && routineDoc.overrides[key]) || [];
-  return moves.length ? applyMoves(base, moves) : base;
+  const planned = moves.length ? applyMoves(base, moves) : base;
+  const act = routineDoc && routineDoc.actuals && routineDoc.actuals[key];
+  return act ? reflowDay(planned, act, { buffer: bufferOf(routineDoc) }) : planned;
 }
 
 /**

@@ -10,6 +10,7 @@ import { WEEKDAYS_SHORT } from "../lib/dates.js";
 import { clone, money, num0, round2, toNum } from "../lib/format.js";
 import { ACTIVITY, dailyTargets } from "../lib/nutrition.js";
 import { downloadJson, exportAll, importAll } from "../lib/backup.js";
+import { wipeMoney } from "../lib/wipeMoney.js";
 import { markExported } from "../ui/TestModeBar.jsx";
 import { MoveTestData } from "./Setup.jsx";
 import { NOTIFICATION_KINDS, notificationPrefs } from "../native/notifications.js";
@@ -78,13 +79,58 @@ function Notifications({ c, set }) {
   );
 }
 
-function GuidedSetup() {
+/** Clears the money records after a backup file and typing APAGAR. */
+function WipeMoney() {
+  const d = useData();
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [word, setWord] = useState("");
+  const [busy, setBusy] = useState("");
+  async function run() {
+    setBusy("Criando o backup…");
+    try {
+      const data = await exportAll(d.db);
+      await downloadJson("avida-backup-antes-de-apagar-dinheiro-" + new Date().toISOString().slice(0, 10) + ".json", data);
+      markExported();
+    } catch (_) { setBusy(""); toast("Não foi possível criar o backup. Nada foi apagado."); return }
+    setBusy("Apagando…");
+    try {
+      const n = await wipeMoney(d.db, d.config, (k, t) => setBusy("Apagando " + k + " de " + t + "…"));
+      toast("Dados de dinheiro apagados (" + n + " registros). O backup foi baixado.");
+      setOpen(false); setWord("");
+    } catch (_) { toast("A exclusão parou no meio. Tente de novo.") }
+    setBusy("");
+  }
   return (
-    <Card title="Refazer com perguntas" aside="pré-preenchida com o que já tem">
-      <p className="muted small">Responda de novo só à parte que mudou. O app recalcula metas, plano, orçamento ou rotina.</p>
+    <Card title="Apagar dados de dinheiro">
+      <p className="muted small" style={{ margin: 0 }}>Apaga movimentos, dívidas, reservas, metas de dinheiro, outras contas, orçamento, salário e meta de poupança. A lista de desejos fica. Antes, um backup completo é baixado.</p>
+      {!open ? <div><button type="button" className="btn" onClick={() => setOpen(true)}>Apagar dados de dinheiro</button></div> : busy ? <p className="muted" role="status">{busy}</p> : (
+        <div className="inline-form">
+          <label className="fld">Digite APAGAR para confirmar<input type="text" autoCapitalize="characters" value={word} onChange={e => setWord(e.target.value)} /></label>
+          <button type="button" className="btn danger" disabled={word.trim().toUpperCase() !== "APAGAR"} onClick={run}>Apagar</button>
+          <button type="button" className="btn ghost" onClick={() => { setOpen(false); setWord("") }}>Cancelar</button>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+/** Redo the questions of one section: review the saved answers or start blank. */
+export function GuidedSetup() {
+  const [sel, setSel] = useState(null);
+  const cur = SECTIONS.find(x => x[0] === sel);
+  return (
+    <Card title="Refazer com perguntas">
+      <p className="muted small" style={{ margin: 0 }}>Responda de novo só a parte que mudou. O app recalcula metas, plano, orçamento ou rotina.</p>
       <div className="more-grid">
-        {SECTIONS.map(([id, label, icon]) => <a key={id} className="more-item" href={"#configurar/" + id}><Ico name={icon} />{label}</a>)}
+        {SECTIONS.map(([id, label, icon]) => <button key={id} type="button" className="more-item" aria-pressed={sel === id} onClick={() => setSel(sel === id ? null : id)}><Ico name={icon} /><span>{label}</span></button>)}
       </div>
+      {cur && (
+        <div className="redo-pick">
+          <a className="btn" href={"#configurar/" + cur[0]}><b>Revisar respostas</b><span>As perguntas vêm com o que já está salvo.</span></a>
+          <a className="btn" href={"#configurar/" + cur[0] + ",zero"}><b>Começar do zero</b><span>Perguntas em branco. Só muda o que for salvo no fim.</span></a>
+        </div>
+      )}
     </Card>
   );
 }
@@ -442,6 +488,7 @@ export function Settings({ onSignOut, account }) {
       <AiSetup />
       <Notifications c={draft} set={set} />
       <AndroidApp account={account} />
+      <WipeMoney />
       <Card title="Conta e cópias de segurança">
         <p className="muted small" style={{ margin: 0 }}>Sessão iniciada como <strong>{d.user && (d.user.email || d.user.name)}</strong>.</p>
         {busy ? <p className="muted">{busy}</p> : (

@@ -2,7 +2,7 @@
 // four daily rings shown on Hoje. Pure functions, so they are easy to test and cheap to run.
 import { daysIn, parseDay, shiftDay, todayKey, moneyCycle } from "./dates.js";
 import { budgetAmount, fixedCats } from "./finance.js";
-import { dailyTargets, totals } from "./nutrition.js";
+import { dayActivity, dailyTargets, totals } from "./nutrition.js";
 import { workoutKcal } from "./training.js";
 import { bedtimeFor } from "./body.js";
 import { money, num0, num1 } from "./format.js";
@@ -33,8 +33,9 @@ export function dailyRings(d, today = todayKey()) {
   const isGymDay = gymDays.includes(date.getDay());
   const profile = d.config && d.config.profile;
   const w = latestWeight(d.weights, today);
-  const trainKcal = sum(d.workouts.filter(x => x.date === today), workoutKcal);
-  const t = profile && w ? dailyTargets(profile, w.kg, trainKcal) : null;
+  const act = dayActivity(d, today, w && w.kg, workoutKcal);
+  const trainKcal = act.trainKcal;
+  const t = profile && w ? dailyTargets(profile, w.kg, trainKcal, { stepsKcal: act.stepsKcal, partial: true }) : null;
   const eaten = totals(d.foodLog.filter(e => e.date === today));
   const pace = moneyPace(d.config, d.tx, today);
   const slept = d.sleep.find(s => s.date === today);

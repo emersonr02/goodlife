@@ -4,8 +4,8 @@ import { dayKey, daysIn, mondayOf, shiftDay } from "./dates.js";
 import { blocksFor, isSleep } from "./routine.js";
 import { billForTask } from "./bills.js";
 import { duePayments, expectedIncome } from "./forecast.js";
-import { nextPlanDay } from "./training.js";
-import { dailyTargets, totals } from "./nutrition.js";
+import { nextPlanDay, workoutKcal } from "./training.js";
+import { dayActivity, dailyTargets, totals } from "./nutrition.js";
 import { proteinOptions } from "../catalog/foods.js";
 import { money, num0, num1, numH } from "./format.js";
 
@@ -117,7 +117,8 @@ export function todayActions(d, now = new Date(), { max = 5, dismissed = [] } = 
   // Food: a nudge to log, then the protein gap late in the day.
   const profile = cfg.profile;
   const w = lastW;
-  const t = profile && w ? dailyTargets(profile, w.kg) : null;
+  const act = dayActivity(d, today, w && w.kg, workoutKcal);
+  const t = profile && w ? dailyTargets(profile, w.kg, act.trainKcal, { stepsKcal: act.stepsKcal, partial: true }) : null;
   if (t) {
     const eaten = totals(d.foodLog.filter(e => e.date === today));
     const any = d.foodLog.some(e => e.date === today);

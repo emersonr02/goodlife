@@ -379,7 +379,7 @@ export function Nutrition() {
         </div>
         {t && (
           <div className="tiles">
-            <Tile label="Gasto estimado" value={num0(t.burn) + " kcal"} sub={nut.trainKcal ? "base " + num0(t.base) + " + treino " + num0(nut.trainKcal) : null} />
+            <Tile label="Gasto estimado" value={num0(t.burn) + " kcal"} sub={t.fromSteps ? "base " + num0(t.still) + " + passos " + num0(t.stepsKcal) + (nut.steps ? " (" + num0(nut.steps) + ")" : "") + (nut.trainKcal ? " + treino " + num0(nut.trainKcal) : "") : (nut.trainKcal ? "dia normal " + num0(t.base) + " + treino " + num0(nut.trainKcal) : "dia normal (sem passos" + (date === todayKey() && nut.steps != null ? " suficientes ainda" : "") + ")")} />
             {nut.entries.length
               ? <Tile label="Balanço" tone={balance <= -200 ? "good" : balance > 0 ? "bad" : "warn"} value={(balance > 0 ? "+" : "") + num0(balance) + " kcal"} sub={"meta: −" + num0(t.deficit)} />
               : <Tile label="Balanço" value="–" sub="aparece com a primeira refeição" />}

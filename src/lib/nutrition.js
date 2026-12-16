@@ -35,16 +35,39 @@ export const ACTIVITY = [
   [1.7, "Trabalho físico pesado"]
 ];
 
+/** Calories of walking: about 0.0005 kcal per step and per kg (0.04 kcal a step at 80 kg). */
+export const KCAL_PER_STEP_PER_KG = 0.0005;
+export const stepsKcal = (steps, kg) => Math.round((Number(steps) || 0) * KCAL_PER_STEP_PER_KG * (Number(kg) || 70));
+const WALKING = /caminh|corrid|correr|trilh|passeio|hike|walk|run/i;
+
 /**
- * Daily targets. Daily burn = resting energy × activity of the day (without training)
- * + the kcal of the workouts logged that day. Intake target = burn − planned deficit.
+ * What the burn of a day is made of: the workouts logged and the steps from the watch. A walk or
+ * run logged as a workout already counts its kcal, so that much is taken off the steps.
  */
-export function dailyTargets(profile, weightKg, trainingKcal = 0) {
+export function dayActivity({ workouts = [], steps = [] }, date, kg, workoutKcal) {
+  const day = workouts.filter(w => w.date === date);
+  const trainKcal = day.reduce((a, w) => a + workoutKcal(w), 0);
+  const walkKcal = day.filter(w => WALKING.test(String(w.name || "") + " " + String(w.note || ""))).reduce((a, w) => a + workoutKcal(w), 0);
+  const rec = steps.find(x => x.date === date);
+  const n = rec ? Number(rec.steps) || 0 : null;
+  return { trainKcal, steps: n, stepsKcal: n == null ? null : Math.max(0, stepsKcal(n, kg) - walkKcal) };
+}
+
+/**
+ * Daily targets. Without steps: resting energy × the activity factor chosen in setup, plus the
+ * workouts. With steps: resting energy × 1.2 (a still day) + the kcal of the steps + the workouts;
+ * while the day is still going (partial), never below the estimate with the chosen factor.
+ * Intake target = burn − planned deficit.
+ */
+export function dailyTargets(profile, weightKg, trainingKcal = 0, { stepsKcal: walk = null, partial = false } = {}) {
   if (!profile) return null;
   const b = bmr(profile, weightKg);
   if (!b) return null;
   const factor = Number(profile.activity) || 1.35;
-  const base = Math.round(b * factor);
+  const fixed = Math.round(b * factor);
+  const still = Math.round(b * 1.2);
+  const withSteps = walk == null ? null : still + Math.round(walk);
+  const base = withSteps == null ? fixed : partial ? Math.max(fixed, withSteps) : withSteps;
   const burn = base + Math.round(trainingKcal || 0);
   const deficit = Number(profile.deficit ?? 500);
   const kcal = Math.max(Math.round(b * 1.1), burn - deficit);
@@ -54,7 +77,7 @@ export function dailyTargets(profile, weightKg, trainingKcal = 0) {
   const carbs = Math.round((kcal * carbShare) / 4);
   const fat = Math.max(0, Math.round((kcal - protein * 4 - carbs * 4) / 9));
   const waterMl = Math.round((w * 35) / 250) * 250;
-  return { bmr: b, base, burn, kcal, protein, carbs, fat, waterMl, deficit };
+  return { bmr: b, base, burn, kcal, protein, carbs, fat, waterMl, deficit, still, stepsKcal: walk == null ? null : Math.round(walk), fromSteps: withSteps != null && base === withSteps };
 }
 
 /** Nutrients for a portion, from values per 100 g. */

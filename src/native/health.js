@@ -38,13 +38,23 @@ async function readAll(H, type, startTime, endTime) {
   return out;
 }
 
-/** Reads the last `days` days and saves what changed. Returns { nights, steps, weights, written }. */
-export async function syncHealth(d, days = 14) {
+/**
+ * Reads the last `days` days and saves what changed. Returns { nights, steps, weights, written }.
+ * Steps are read one day at a time: watch apps write one record per minute, and reading two
+ * weeks at once ran past the page limit and lost the most recent minutes.
+ */
+export async function syncHealth(d, days = 14, stepDays = days) {
   const H = (await mod()).HealthConnect;
   const endTime = new Date();
   const startTime = new Date(endTime.getTime() - days * 864e5);
-  const safe = async type => { try { return await readAll(H, type, startTime, endTime) } catch (_) { return [] } };
-  const data = { nights: nightsFrom(await safe("SleepSession")), steps: stepsFrom(await safe("Steps")), weights: weightsFrom(await safe("Weight")) };
+  const safe = async (type, a = startTime, b = endTime) => { try { return await readAll(H, type, a, b) } catch (_) { return [] } };
+  const stepRecords = [];
+  for (let i = stepDays - 1; i >= 0; i--) {
+    const a = new Date(endTime.getFullYear(), endTime.getMonth(), endTime.getDate() - i);
+    const b = i === 0 ? endTime : new Date(a.getFullYear(), a.getMonth(), a.getDate() + 1);
+    stepRecords.push(...(await safe("Steps", a, b)));
+  }
+  const data = { nights: nightsFrom(await safe("SleepSession")), steps: stepsFrom(stepRecords), weights: weightsFrom(await safe("Weight")) };
   const writes = healthWrites(data, { sleep: d.sleep, steps: d.steps, weights: d.weights });
   await Promise.all(writes.map(([path, doc]) => d.save(path, doc)));
   setHealthPrefs({ last: new Date().toISOString() });
@@ -52,12 +62,26 @@ export async function syncHealth(d, days = 14) {
 }
 
 let running = false;
-/** On opening the app (at most every 30 minutes). */
-export async function autoHealth(d, minMinutes = 30) {
+/**
+ * On opening the app and every 15 minutes while it is open: today, yesterday and the day before
+ * (yesterday's last steps arrive after midnight). The full two weeks once a day.
+ */
+export async function autoHealth(d, minMinutes = 15) {
   if (running || !d.loaded || !isNative()) return;
   const p = healthPrefs();
   if (!p.on || (p.last && Date.now() - new Date(p.last).getTime() < minMinutes * 60000)) return;
   running = true;
-  try { await syncHealth(d) } catch (_) { /* permission removed: try next time */ }
+  const full = !p.lastFull || Date.now() - new Date(p.lastFull).getTime() > 20 * 3600000;
+  try {
+    await syncHealth(d, full ? 14 : 3, full ? 14 : 3);
+    if (full) setHealthPrefs({ lastFull: new Date().toISOString() });
+  } catch (_) { /* permission removed: try next time */ }
   running = false;
+}
+
+/** "Sincronizar agora": the last 3 days right away. */
+export async function syncHealthNow(d) {
+  if (running) return null;
+  running = true;
+  try { return await syncHealth(d, 3, 3) } finally { running = false }
 }

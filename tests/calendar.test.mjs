@@ -222,3 +222,15 @@ test("study: upcoming, stats and agenda events", () => {
   const w = ev.find(e => e.id === "st-a");
   assert.equal(w.allDay, true); assert.equal(w.end, "2027-03-13");
 });
+
+test("steps: one app per day (no double counting) and records split at midnight", async () => {
+  const { stepsFrom } = await import("../src/lib/healthSync.js");
+  const L = (d, h, m = 0) => new Date(2027, 0, d, h, m);
+  const watch = { metadata: { dataOrigin: "com.mi.health" } }, phone = { metadata: { dataOrigin: "com.google.android.apps.fitness" } };
+  const s = stepsFrom([
+    { ...watch, startTime: L(12, 8), endTime: L(12, 9), count: 5000 },
+    { ...phone, startTime: L(12, 8), endTime: L(12, 9), count: 3000 },
+    { ...watch, startTime: L(12, 23, 50), endTime: L(13, 0, 10), count: 200 }
+  ]);
+  assert.deepEqual(s.map(x => [x.date, x.steps, x.origin]), [["2027-01-12", 5100, "com.mi.health"], ["2027-01-13", 100, "com.mi.health"]]);
+});

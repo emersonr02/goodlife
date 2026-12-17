@@ -141,6 +141,11 @@ function Shell({ onSignOut, account }) {
       data.save("transactions/" + id, { ...tx, amount: bill.amount, note: note ? tx.note + ", " + note : tx.note, createdAt: new Date().toISOString() });
     });
   }, [data.loaded, data.ready, data.config, data.tx.length]);
+  // the watch keeps counting: read it again every 15 minutes while the app is open
+  useEffect(() => {
+    const t = setInterval(() => { if (document.visibilityState === "visible") autoHealth(dataRef.current) }, 15 * 60000);
+    return () => clearInterval(t);
+  }, []);
   useEffect(() => {
     const on = () => { if (document.visibilityState === "visible") { autoSync(dataRef.current); autoHealth(dataRef.current); collectPayments(dataRef.current.tx) } };
     document.addEventListener("visibilitychange", on);

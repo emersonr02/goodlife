@@ -1,4 +1,5 @@
 import { EditSheet } from "../ui/RecordEditor.jsx";
+import { HealthSyncButton } from "../ui/HealthSyncButton.jsx";
 import { useMemo, useState } from "react";
 import { useData } from "../data/DataContext.jsx";
 import { useLatestWeight } from "../data/hooks.js";
@@ -248,6 +249,7 @@ export function Health() {
         <Tile label="Sono médio" value={avgSleep == null ? "–" : num1(avgSleep) + " h"} sub={monthSleep.length ? monthSleep.length + " noites" : null} />
         {stepsAvg != null && <Tile label="Passos por dia" tone={stepsAvg >= 8000 ? "good" : ""} value={num0(stepsAvg)} sub={"média de 7 dias" + (stepsToday != null ? ", hoje " + num0(stepsToday) : "")} />}
       </div>
+        <HealthSyncButton />
       <Chips label="Seção" value={tab} onChange={setTab} options={[["treino", "Treino"], ["peso", "Peso"], ["sono", "Sono"]]} />
       {tab === "treino" && (
         <>

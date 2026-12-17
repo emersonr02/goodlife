@@ -33,15 +33,35 @@ export function nightsFrom(records) {
   })).sort((a, b) => a.date.localeCompare(b.date));
 }
 
-/** Steps per local day. { date, steps, source } */
+/**
+ * Steps per local day. { date, steps, source, origin }
+ * - Several apps can write steps (the phone and the watch app): adding them up counts the same
+ *   walk twice, so each day takes the app with the most steps, which is what the watch shows.
+ * - A record that crosses midnight is split between the two days by time.
+ */
 export function stepsFrom(records) {
-  const byDay = new Map();
+  const byDay = new Map(); // day -> Map(origin -> steps)
+  const add = (day, origin, n) => {
+    if (!byDay.has(day)) byDay.set(day, new Map());
+    const m = byDay.get(day);
+    m.set(origin, (m.get(origin) || 0) + n);
+  };
   for (const r of records || []) {
     if (!r || !r.startTime) continue;
-    const day = dayKey(at(r.startTime));
-    byDay.set(day, (byDay.get(day) || 0) + (Number(r.count) || 0));
+    const count = Number(r.count) || 0;
+    const origin = (r.metadata && r.metadata.dataOrigin) || "?";
+    const s = at(r.startTime), e = r.endTime ? at(r.endTime) : s;
+    const midnight = new Date(s.getFullYear(), s.getMonth(), s.getDate() + 1);
+    if (e > midnight && e > s) {
+      const first = Math.round((count * (midnight - s)) / (e - s));
+      add(dayKey(s), origin, first);
+      add(dayKey(midnight), origin, count - first);
+    } else add(dayKey(s), origin, count);
   }
-  return [...byDay.entries()].map(([date, steps]) => ({ date, steps, source: "health-connect" })).sort((a, b) => a.date.localeCompare(b.date));
+  return [...byDay.entries()].map(([date, m]) => {
+    const [origin, steps] = [...m.entries()].sort((a, b) => b[1] - a[1])[0];
+    return { date, steps: Math.round(steps), source: "health-connect", origin };
+  }).sort((a, b) => a.date.localeCompare(b.date));
 }
 
 /** The last weight of each day, in kg. { date, kg, source } */
@@ -66,7 +86,7 @@ export function healthWrites({ nights, steps, weights }, existing) {
   const manual = (list, date) => (list || []).some(x => x.date === date && x.source !== "health-connect");
   const same = (list, date, k, v) => (list || []).some(x => x.date === date && x[k] === v);
   for (const n of nights) if (!manual(existing.sleep, n.date) && !same(existing.sleep, n.date, "hours", n.hours)) out.push(["sleep/" + n.date, n]);
-  for (const s of steps) if (!same(existing.steps, s.date, "steps", s.steps)) out.push(["steps/" + s.date, s]);
+  for (const s of steps) if (!same(existing.steps, s.date, "steps", s.steps)) out.push(["steps/" + s.date, { ...s, syncedAt: new Date().toISOString() }]);
   for (const w of weights) if (!manual(existing.weights, w.date) && !same(existing.weights, w.date, "kg", w.kg)) out.push(["weights/" + w.date, w]);
   return out;
 }

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useData } from "../data/DataContext.jsx";
 import { useDayNutrition } from "../data/hooks.js";
 import { useToast } from "../ui/Toast.jsx";
+import { HealthSyncButton } from "../ui/HealthSyncButton.jsx";
 import { AreaAction, Bar, Card, Chips, DeleteButton, Empty, Field, NumInput, PageHead, Sheet, Tile } from "../ui/kit.jsx";
 import { ChipSelect, Stepper } from "../ui/controls.jsx";
 import { Ico } from "../ui/icons.jsx";
@@ -385,6 +386,7 @@ export function Nutrition() {
               : <Tile label="Balanço" value="–" sub="aparece com a primeira refeição" />}
           </div>
         )}
+        {date === todayKey() && <HealthSyncButton />}
         <WaterButtons date={date} target={t && t.waterMl} />
       </Card>
 

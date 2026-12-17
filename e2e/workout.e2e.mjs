@@ -49,7 +49,7 @@ test("workout mode: start, sets, rest, swap, reload, finish and save", async () 
   // ---- swap the exercise: done sets stay, open ones lose the old load ----
   await wo.getByRole("button", { name: "Trocar" }).click();
   const sheet = dialog(page, "Trocar " + first.name);
-  const alt = sheet.getByRole("button").filter({ hasNot: page.getByLabel("Fechar") }).nth(1);
+  const alt = sheet.locator(".swap-list button").first();
   const altName = (await alt.evaluate(b => b.firstChild.textContent)).trim();
   assert.ok(altName && altName !== first.name);
   await alt.click();

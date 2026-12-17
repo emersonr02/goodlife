@@ -12,7 +12,7 @@
 //   MODEL           optional, tried before the list below
 //   APP_ORIGINS     optional, comma-separated origins for CORS (default: the app's sites)
 const PROJECT = "goodlife-49327";
-const VERSION = "2026-12-15e";
+const VERSION = "2026-12-17a";
 // Tried in order until one answers: the MODEL variable first, then aliases that Google keeps
 // pointing at a current model (so a retired model name never breaks the app).
 const MODELS = ["gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-2.5-flash"];
@@ -70,7 +70,22 @@ const SCHEMAS = {
     },
     required: ["kind", "food", "expenses", "store"]
   },
-  ask: { type: "object", properties: { answer: { type: "string" } }, required: ["answer"] }
+  ask: { type: "object", properties: { answer: { type: "string" } }, required: ["answer"] },
+  coach: {
+    type: "object",
+    properties: {
+      headline: { type: "string" },
+      good: { type: "array", items: { type: "string" } },
+      watch: { type: "array", items: { type: "string" } },
+      next: { type: "array", items: { type: "string" } }
+    },
+    required: ["headline", "good", "watch", "next"]
+  }
+};
+
+const COACH = {
+  nutri: "Você é o nutri do app Avida: analisa só alimentação (kcal contra a meta, proteína, carboidratos, gordura, água, regularidade dos registros) e a relação com o peso.",
+  personal: "Você é o personal do app Avida: analisa só treino e movimento (frequência, volume, evolução de cargas por exercício, passos, descanso) e a relação com o sono."
 };
 
 function prompt(body) {
@@ -90,6 +105,13 @@ function prompt(body) {
     "Você vê uma foto. Se for um prato de comida: lista os alimentos visíveis com gramas estimadas e os valores dessa quantidade (kind = meal).",
     "Se for um recibo de compras: lista as linhas agrupadas por categoria desta lista: " + cats + ", com o total de cada uma, e a loja (kind = receipt).",
     "Senão kind = other. Português do Brasil. Estimativas prudentes."
+  ].join("\n");
+  if (body.kind === "coach") return [
+    COACH[body.role === "personal" ? "personal" : "nutri"],
+    "Escreva em português do Brasil, tom neutro e informativo, sem exclamações nem elogios vazios. Use só os números dados; não calcule valores novos nem invente dados.",
+    "headline: uma frase que resume a semana. good: até 3 pontos que foram bem, com o número. watch: até 3 pontos de atenção, com o número. next: 1 ou 2 ações concretas e pequenas para a próxima semana.",
+    "Não dê diagnóstico, dieta fechada, medicação nem nada sobre doenças. Se houver poucos dados, diga isso no headline e deixe as listas curtas.",
+    "Dados da semana (JSON): " + JSON.stringify(body.context || {}).slice(0, 30000)
   ].join("\n");
   return [
     "Você é o assistente do app Avida. Responda em português do Brasil, em tom neutro e informativo, curto e direto (até 6 frases), só com base nos dados dados abaixo.",

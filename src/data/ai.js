@@ -66,3 +66,6 @@ export async function imageForAi(file, max = 1280) {
     return { mime: "image/jpeg", data };
   } finally { URL.revokeObjectURL(url) }
 }
+
+/** Weekly review by the nutri or the personal: { headline, good[], watch[], next[] }. */
+export const aiCoach = (role, context) => call({ kind: "coach", role, context });

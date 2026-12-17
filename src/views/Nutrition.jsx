@@ -4,6 +4,7 @@ import { useData } from "../data/DataContext.jsx";
 import { useDayNutrition } from "../data/hooks.js";
 import { useToast } from "../ui/Toast.jsx";
 import { HealthSyncButton } from "../ui/HealthSyncButton.jsx";
+import { CoachCard } from "../ui/CoachCard.jsx";
 import { AreaAction, Bar, Card, Chips, DeleteButton, Empty, Field, NumInput, PageHead, Sheet, Tile } from "../ui/kit.jsx";
 import { ChipSelect, Stepper } from "../ui/controls.jsx";
 import { Ico } from "../ui/icons.jsx";
@@ -391,6 +392,7 @@ export function Nutrition() {
       </Card>
 
       <AreaAction tone="food" onClick={() => setAdding(mealForHour())}>Registrar refeição</AreaAction>
+      {date === todayKey() && <CoachCard role="nutri" />}
 
       {/* meals with food get their own card; the empty ones share one compact list */}
       {MEALS.map(([k, l]) => {

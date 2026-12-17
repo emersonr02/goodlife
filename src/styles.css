@@ -630,3 +630,9 @@ details.fold .fold-body > .card{box-shadow:none;margin:0}
 .tb.done{opacity:.72}
 .tb.done .tb-main > svg{color:var(--train-ink)}
 .tb-act{justify-self:start}
+/* Nutri / Personal */
+.coach{display:grid;gap:8px}
+.coach-head{margin:0;font-weight:650;font-size:17px;line-height:1.35}
+.coach-list{margin:0;padding-left:20px;display:grid;gap:4px}
+.coach.food .coach-head{color:var(--food-ink)}
+.coach.train .coach-head{color:var(--train-ink)}

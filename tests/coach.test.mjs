@@ -1,0 +1,34 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { strengthKcal } from "../src/lib/workoutSession.js";
+import { coachContext, weekRange } from "../src/lib/coachWeek.js";
+import { swapOptions } from "../src/lib/program.js";
+import { FULL_GYM } from "../src/catalog/exercises.js";
+
+test("workout kcal grow with heavy compound work and body weight", () => {
+  const legs = [{ name: "Leg press", log: Array(5).fill({ kg: 150, reps: 10 }) }];
+  const arms = [{ name: "Rosca direta com barra", log: Array(5).fill({ kg: 20, reps: 10 }) }];
+  assert.ok(strengthKcal(legs, 50, 80) > strengthKcal(arms, 50, 80));
+  assert.ok(strengthKcal(arms, 50, 90) > strengthKcal(arms, 50, 70));
+  assert.ok(strengthKcal([], 60, 80) > 150);
+});
+
+test("coach context: last 7 full days, sums done by the app", () => {
+  const r = weekRange("2026-12-17");
+  assert.deepEqual([r.from, r.to], ["2026-12-10", "2026-12-16"]);
+  const d = { config: { profile: { sex: "m", birthDate: "1995-01-01", heightCm: 178, activity: 1.35, deficit: 500 }, gymDays: [1, 3, 5] }, weights: [{ date: "2026-12-01", kg: 80 }],
+    foodLog: [{ date: "2026-12-15", kcal: 2000, protein: 150, carbs: 150, fat: 70 }], workouts: [{ date: "2026-12-14", name: "A", durationMin: 60, volume: 5000, exercises: [{ name: "Supino reto com barra", kg: 70, reps: 8 }] }, { date: "2026-12-07", name: "A", exercises: [{ name: "Supino reto com barra", kg: 67.5, reps: 8 }] }], steps: [], sleep: [], water: [] };
+  const n = coachContext(d, "nutri", "2026-12-17");
+  assert.equal(n.thisWeek.daysLogged, 1);
+  assert.equal(n.thisWeek.avgKcal, 2000);
+  const p = coachContext(d, "personal", "2026-12-17");
+  assert.equal(p.thisWeek.workouts, 1);
+  assert.deepEqual(p.loads, [{ exercise: "Supino reto com barra", now: 70, before: 67.5 }]);
+});
+
+test("swap: same movement first, then the same muscles", () => {
+  const o = swapOptions("bench-bb", { equipment: FULL_GYM });
+  assert.ok(o.same.some(e => e.id === "bench-db"));
+  assert.ok(o.same.length + o.muscle.length > 8);
+  assert.ok(!o.same.some(e => e.id === "bench-bb"));
+});

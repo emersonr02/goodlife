@@ -13,8 +13,8 @@ import { pushBack } from "../../native/bridge.js";
 import { nextPlanDay, suggestFor, readiness, cycleWeek, adjustForWeek } from "../../lib/training.js";
 import { todayKey } from "../../lib/dates.js";
 import { startSession, completeSet, nextOpenSet, sessionToWorkout, newRecords } from "../../lib/workoutSession.js";
-import { adaptDay, alternatives } from "../../lib/program.js";
-import { EQUIPMENT, FULL_GYM, findExerciseByName, EXERCISE_BY_ID, SLOTS } from "../../catalog/exercises.js";
+import { adaptDay, swapOptions } from "../../lib/program.js";
+import { EQUIPMENT, EXERCISES, FULL_GYM, findExerciseByName, EXERCISE_BY_ID, SLOTS } from "../../catalog/exercises.js";
 import { num0, num1 } from "../../lib/format.js";
 import { scheduleRestEnd } from "../../native/notifications.js";
 
@@ -170,6 +170,7 @@ export function WorkoutMode({ arg, onClose }) {
   const cw = cycleWeek(d.config, todayKey());
   const [week, setWeek] = useState(cw.type);
   const [swapOpen, setSwapOpen] = useState(false);
+  const [swapQ, setSwapQ] = useState("");
   const [result, setResult] = useState(null);
   const [saving, setSaving] = useState(false);
   const buzzed = useRef(false);
@@ -248,11 +249,23 @@ export function WorkoutMode({ arg, onClose }) {
     setSession(s => ({ ...s, exercises: s.exercises.map((e, i) => { if (i !== cur || e.sets.length <= 1) return e; const k = e.sets.map(x => x.done).lastIndexOf(false); if (k < 0) return e; return { ...e, sets: e.sets.filter((_, j) => j !== k) } }) }));
   }
   function swapTo(alt) {
-    setSession(s => ({ ...s, exercises: s.exercises.map((e, i) => i !== cur ? e : { ...e, name: alt.name, id: alt.id, hint: "Trocado: era " + e.name, up: false, last: null, sets: e.sets.map(x => (x.done ? x : { ...x, kg: "" })) }) }));
+    setSession(s => ({ ...s, exercises: s.exercises.map((e, i) => i !== cur ? e : { ...e, name: alt.name, id: alt.id || null, hint: "Trocado: era " + e.name, up: false, last: null, sets: e.sets.map(x => (x.done ? x : { ...x, kg: "" })) }) }));
+    setSwapOpen(false); setSwapQ("");
+  }
+  /** Machine taken: this exercise goes to the end, the next one comes now. */
+  function later() {
+    setSession(s => {
+      const list = s.exercises.slice();
+      const [moved] = list.splice(cur, 1);
+      list.push({ ...moved, hint: "Deixado para o fim" });
+      return { ...s, exercises: list };
+    });
     setSwapOpen(false);
+    toast(ex.name + " vai para o fim.");
   }
   function finish() {
-    const w = sessionToWorkout(session);
+    const lastKg = (d.weights || []).slice().sort((a, b) => b.date.localeCompare(a.date))[0];
+    const w = sessionToWorkout(session, new Date(), lastKg ? Number(lastKg.kg) : 75);
     if (!w.exercises.length) { toast("Ainda não marcou nenhuma série."); return }
     setResult({ w, rec: newRecords(w, d.workouts) });
     setPhase("summary");
@@ -277,7 +290,11 @@ export function WorkoutMode({ arg, onClose }) {
   const doneSets = session ? session.exercises.reduce((a, e) => a + e.sets.filter(x => x.done).length, 0) : 0;
   const totalSets = session ? session.exercises.reduce((a, e) => a + e.sets.length, 0) : 0;
   const cat = ex ? catalogOf(ex) : null;
-  const alts = ex && cat ? alternatives(cat.id, { equipment, limitations: tr.limitations || [], exclude: session.exercises.map(e => (catalogOf(e) || {}).id).filter(Boolean) }).slice(0, 8) : [];
+  const inSession = session ? session.exercises.map(e => (catalogOf(e) || {}).id).filter(Boolean) : [];
+  const opts = ex && cat ? swapOptions(cat.id, { equipment, limitations: tr.limitations || [], exclude: inSession }) : { same: [], muscle: [] };
+  const alts = [...opts.same, ...opts.muscle];
+  const qn = swapQ.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const found = qn.length >= 2 ? EXERCISES.filter(e => !inSession.includes(e.id) && e.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(qn)).slice(0, 12) : [];
   const nextIdx = ex ? ex.sets.findIndex(x => !x.done) : -1;
 
   return (
@@ -325,7 +342,7 @@ export function WorkoutMode({ arg, onClose }) {
               <div className="wo-tools">
                 <button type="button" className="btn soft small" onClick={addSet}><Ico name="plus" size={18} />Série</button>
                 {ex.sets.length > 1 && ex.sets.some(x => !x.done) && <button type="button" className="btn soft small" onClick={removeSet}><Ico name="minus" size={18} />Série</button>}
-                {alts.length > 0 && <button type="button" className="btn soft small" onClick={() => setSwapOpen(true)}><Ico name="swap" size={18} />Trocar</button>}
+                <button type="button" className="btn soft small" onClick={() => setSwapOpen(true)}><Ico name="swap" size={18} />Trocar</button>
               </div>
               {cat && cat.tip && <p className="wo-tip">{cat.tip}</p>}
             </>
@@ -378,13 +395,28 @@ export function WorkoutMode({ arg, onClose }) {
           </>
         )}
       </div>
-      <Sheet open={swapOpen} onClose={() => setSwapOpen(false)} title={ex ? "Trocar " + ex.name : ""}>
-        <div className="swap-list">
-          {alts.map(alt => (
-            <button key={alt.id} type="button" onClick={() => swapTo(alt)}>{alt.name}<span>{alt.needs.length ? alt.needs.map(n => (EQUIPMENT.find(q => q.id === n) || {}).label || n).join(", ").replace(/ \(.*?\)/g, "") : "Peso do corpo"}</span></button>
-          ))}
+      <Sheet open={swapOpen} onClose={() => { setSwapOpen(false); setSwapQ("") }} title={ex ? "Trocar " + ex.name : ""}>
+        <div className="sheet-body">
+          {session && cur < session.exercises.length - 1 && <button type="button" className="btn soft block" onClick={later}><Ico name="routine" size={18} />Fazer depois (máquina ocupada)</button>}
+          <input className="input" type="search" value={swapQ} onChange={e => setSwapQ(e.target.value)} placeholder="Buscar ou escrever outro exercício" aria-label="Buscar exercício" />
+          {qn.length >= 2 ? (
+            <div className="swap-list">
+              {found.map(alt => <SwapRow key={alt.id} alt={alt} onPick={swapTo} />)}
+              <button type="button" onClick={() => swapTo({ id: null, name: swapQ.trim() })}>Usar "{swapQ.trim()}"<span>Exercício fora da lista</span></button>
+            </div>
+          ) : (
+            <>
+              {opts.same.length > 0 && <><p className="food-sec">Mesmo movimento</p><div className="swap-list">{opts.same.map(alt => <SwapRow key={alt.id} alt={alt} onPick={swapTo} />)}</div></>}
+              {opts.muscle.length > 0 && <><p className="food-sec">Mesmos músculos</p><div className="swap-list">{opts.muscle.map(alt => <SwapRow key={alt.id} alt={alt} onPick={swapTo} />)}</div></>}
+              {!alts.length && <p className="muted small" style={{ margin: 0 }}>Sem opções com o equipamento marcado. Busque ou escreva o exercício acima.</p>}
+            </>
+          )}
         </div>
       </Sheet>
     </div>
   );
+}
+
+function SwapRow({ alt, onPick }) {
+  return <button type="button" onClick={() => onPick(alt)}>{alt.name}<span>{alt.needs.length ? alt.needs.map(n => (EQUIPMENT.find(q => q.id === n) || {}).label || n).join(", ").replace(/ \(.*?\)/g, "") : "Peso do corpo"}</span></button>;
 }

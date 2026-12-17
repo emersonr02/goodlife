@@ -216,3 +216,28 @@ export function adaptDay(day, { equipment, limitations = [], level = "intermedia
 export function dayMinutes(day) {
   return Math.round(6 + (day.exercises || []).reduce((a, e) => a + minutesFor({ sets: Number(e.sets) || 3, rest: Number(e.rest) || 90 }), 0));
 }
+
+/** Slots that work the same muscles: the exercise's own, their fallbacks and the slots that fall back to them. */
+function relatedSlots(slots) {
+  const set = new Set(slots);
+  for (const s of slots) { const f = SLOTS[s] && SLOTS[s].fallback; if (f) set.add(f) }
+  for (const [k, v] of Object.entries(SLOTS)) if (v.fallback && slots.includes(v.fallback)) set.add(k);
+  return set;
+}
+
+/**
+ * Everything that can replace an exercise in the middle of a workout (machine taken):
+ * same movement first (shares a slot), then the same muscles (related slots), with the
+ * available equipment. Harder or limitation-unfriendly exercises are left out.
+ */
+export function swapOptions(exerciseId, { equipment, limitations = [], exclude = [] }) {
+  const ex = EXERCISE_BY_ID[exerciseId];
+  if (!ex) return { same: [], muscle: [] };
+  const eq = new Set(equipment), lim = new Set(limitations), skip = new Set([ex.id, ...exclude]);
+  const ok = e => !skip.has(e.id) && available(e, eq, lim);
+  const same = EXERCISES.filter(e => ok(e) && e.slots.some(s => ex.slots.includes(s)));
+  const sameIds = new Set(same.map(e => e.id));
+  const rel = relatedSlots(ex.slots);
+  const muscle = EXERCISES.filter(e => ok(e) && !sameIds.has(e.id) && e.slots.some(s => rel.has(s)));
+  return { same, muscle };
+}

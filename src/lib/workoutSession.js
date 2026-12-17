@@ -105,8 +105,32 @@ const setVolume = log => log.reduce((a, s) => a + (Number(s.kg) || 0) * (Number(
 /** A session left open (minimised and finished hours later) ends ~10 min after its last set. */
 const LAST_SET_GRACE = 10 * 60000;
 
-/** The workout document saved at the end. */
-export function sessionToWorkout(session, now = new Date()) {
+/**
+ * Calories of a strength session, from what was done (not just the clock):
+ * - time under load: about 3 s per rep, at MET 6 for big compound lifts and 4 for isolation;
+ * - the rest of the session (rests, moving around) at MET 2.5;
+ * - kcal per MET-minute = 3.5 × body kg / 200 (the standard formula);
+ * - plus the work of lifting: about 6 kcal per tonne of volume (load × reps).
+ */
+export function strengthKcal(exercises, durationMin, kg = 75) {
+  let workMin = 0, metMin = 0, volume = 0;
+  for (const e of exercises || []) {
+    const cat = findExerciseByName(e.name);
+    const compound = cat ? cat.slots.some(sl => SLOTS[sl] && SLOTS[sl].compound) : false;
+    for (const st of e.log || []) {
+      const m = ((Number(st.reps) || 0) * 3) / 60;
+      workMin += m;
+      metMin += m * (compound ? 6 : 4);
+      volume += (Number(st.kg) || 0) * (Number(st.reps) || 0);
+    }
+  }
+  const restMin = Math.max(0, (Number(durationMin) || 0) - workMin);
+  metMin += restMin * 2.5;
+  return Math.round(metMin * 3.5 * (Number(kg) || 75) / 200 + (volume / 1000) * 6);
+}
+
+/** The workout document saved at the end. `kg` is the person's body weight, for the calories. */
+export function sessionToWorkout(session, now = new Date(), kg = 75) {
   const exercises = session.exercises.map(summarizeExercise).filter(Boolean);
   const started = new Date(session.startedAt);
   const sets = session.exercises.flatMap(e => e.sets || []).filter(s => s.done && s.at)
@@ -116,7 +140,7 @@ export function sessionToWorkout(session, now = new Date()) {
   return {
     date: session.date, planDay: session.planDay, name: session.name, durationMin,
     ...(session.weekType && session.weekType !== "volume" ? { weekType: session.weekType } : {}),
-    kcal: Math.round(durationMin * 5), exercises, createdAt: now.toISOString(),
+    kcal: strengthKcal(exercises, durationMin, kg), exercises, createdAt: now.toISOString(),
     volume: Math.round(exercises.reduce((a, e) => a + setVolume(e.log), 0))
   };
 }

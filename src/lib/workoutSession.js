@@ -4,6 +4,7 @@ import { dayKey } from "./dates.js";
 import { lastEntry, parseTarget, suggestFor, adjustForWeek } from "./training.js";
 import { findExerciseByName, SLOTS } from "../catalog/exercises.js";
 import { bestE1rm, intensityFactor } from "./effort.js";
+import { loadMode } from "./loadMode.js";
 
 const norm = s => String(s || "").trim().toLowerCase();
 
@@ -141,8 +142,7 @@ export function exerciseKcal(name, log, kg = 75, max = null) {
   const [rom, share0] = slot ? SLOT_WORK[slot] : [0.4, 0];
   const bodyOnly = cat && cat.needs.every(n => BODY_GEAR.includes(n));
   const share = bodyOnly && BODY_SHARE[slot] != null ? BODY_SHARE[slot] : share0;
-  const pair = cat && cat.needs.includes("dumbbells") && !cat.uni ? 2 : 1; // one dumbbell is written down, two are lifted
-  const sides = cat && cat.uni ? 2 : 1; // reps are per side
+  const { pair, sides } = loadMode(name); // e.g. one dumbbell written, two lifted; reps per side
   let joules = 0;
   for (const st of log || []) {
     const reps = (Number(st.reps) || 0) * sides;

@@ -15,6 +15,7 @@ import { todayKey } from "../../lib/dates.js";
 import { startSession, completeSet, nextOpenSet, sessionToWorkout, newRecords } from "../../lib/workoutSession.js";
 import { adaptDay, swapOptions } from "../../lib/program.js";
 import { bestE1rm, repsInReserve } from "../../lib/effort.js";
+import { loadMode } from "../../lib/loadMode.js";
 import { EQUIPMENT, EXERCISES, FULL_GYM, findExerciseByName, EXERCISE_BY_ID, SLOTS } from "../../catalog/exercises.js";
 import { num0, num1 } from "../../lib/format.js";
 import { scheduleRestEnd } from "../../native/notifications.js";
@@ -329,6 +330,7 @@ export function WorkoutMode({ arg, onClose }) {
                   {ex.up ? <span className="up"><Ico name="up" size={18} stroke={2.4} />Suba a carga hoje</span> : !ex.last && ex.hint ? <span className="muted">{ex.hint}</span> : null}
                 </div>
               )}
+              {loadMode(ex.name).note && <p className="muted small load-note">Carga: {loadMode(ex.name).note}.</p>}
               <div className="sets">
                 {ex.sets.map((s, j) => (
                   <div key={j} className={"set" + (s.done ? " done" : j === nextIdx ? " next" : "")}>

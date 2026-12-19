@@ -660,3 +660,4 @@ details.fold .fold-body > .card{box-shadow:none;margin:0}
 .fm-list li{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:10px}
 .fm-dot{margin-right:0}
 .effort-line{margin:2px 0 0}
+.load-note{margin:0 0 4px}

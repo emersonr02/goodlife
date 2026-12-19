@@ -105,28 +105,50 @@ const setVolume = log => log.reduce((a, s) => a + (Number(s.kg) || 0) * (Number(
 /** A session left open (minimised and finished hours later) ends ~10 min after its last set. */
 const LAST_SET_GRACE = 10 * 60000;
 
-/**
- * Calories of a strength session, from what was done (not just the clock):
- * - time under load: about 3 s per rep, at MET 6 for big compound lifts and 4 for isolation;
- * - the rest of the session (rests, moving around) at MET 2.5;
- * - kcal per MET-minute = 3.5 × body kg / 200 (the standard formula);
- * - plus the work of lifting: about 6 kcal per tonne of volume (load × reps).
+/*
+ * Calories of a strength session from the work itself, without the clock:
+ * each rep lifts (load + the part of the body that moves) through the exercise's range;
+ * muscles turn about 20% of the energy into lifting, and lowering and holding the weight add
+ * about 30%, so energy = mechanical work × 6.5. That gives ~1 kcal per heavy squat rep and
+ * ~0.5 kcal per bench rep, in line with what is measured for single sets.
+ * Rests and time between sets are not counted.
  */
-export function strengthKcal(exercises, durationMin, kg = 75) {
-  let workMin = 0, metMin = 0, volume = 0;
-  for (const e of exercises || []) {
-    const cat = findExerciseByName(e.name);
-    const compound = cat ? cat.slots.some(sl => SLOTS[sl] && SLOTS[sl].compound) : false;
-    for (const st of e.log || []) {
-      const m = ((Number(st.reps) || 0) * 3) / 60;
-      workMin += m;
-      metMin += m * (compound ? 6 : 4);
-      volume += (Number(st.kg) || 0) * (Number(st.reps) || 0);
-    }
+const EFFORT = 6.5;
+// [range of motion in metres, share of body weight lifted on each rep]
+const SLOT_WORK = {
+  "press-h": [0.45, 0], "press-incline": [0.45, 0], "press-chest2": [0.45, 0], "fly": [0.4, 0],
+  "pull-v": [0.5, 0], "pull-h": [0.4, 0], "pullover": [0.5, 0], "rear-delt": [0.4, 0], "traps": [0.1, 0],
+  "press-v": [0.5, 0], "lateral": [0.45, 0], "front-raise": [0.5, 0],
+  "biceps": [0.4, 0], "biceps-hammer": [0.4, 0], "biceps-incline": [0.4, 0], "triceps": [0.3, 0], "triceps-compound": [0.4, 0],
+  "squat": [0.5, 0.85], "leg-press": [0.5, 0], "hinge": [0.5, 0.5], "lunge": [0.45, 0.85],
+  "quad-iso": [0.35, 0], "ham-iso": [0.3, 0], "glute": [0.25, 0.4], "calves": [0.08, 1], "core": [0.25, 0.35]
+};
+// body-weight versions lift the body itself (push-ups, pull-ups, dips, inverted rows)
+const BODY_SHARE = { "press-h": 0.65, "press-chest2": 0.95, "triceps-compound": 0.95, "pull-v": 1, "pull-h": 0.6 };
+const BODY_GEAR = ["pullupbar", "dipbars", "trx", "bands"];
+
+/** kcal of one exercise from its sets (load × reps), its range of motion and, when it moves the body, the body weight. */
+export function exerciseKcal(name, log, kg = 75) {
+  const cat = findExerciseByName(name);
+  const slot = cat ? cat.slots.find(sl => SLOT_WORK[sl]) : null;
+  if (cat && !slot) return 0; // cardio is counted by time elsewhere
+  const [rom, share0] = slot ? SLOT_WORK[slot] : [0.4, 0];
+  const bodyOnly = cat && cat.needs.every(n => BODY_GEAR.includes(n));
+  const share = bodyOnly && BODY_SHARE[slot] != null ? BODY_SHARE[slot] : share0;
+  const pair = cat && cat.needs.includes("dumbbells") && !cat.uni ? 2 : 1; // one dumbbell is written down, two are lifted
+  const sides = cat && cat.uni ? 2 : 1; // reps are per side
+  let joules = 0;
+  for (const st of log || []) {
+    const reps = (Number(st.reps) || 0) * sides;
+    const load = (Number(st.kg) || 0) * pair + share * (Number(kg) || 75);
+    joules += load * 9.81 * rom * reps * EFFORT;
   }
-  const restMin = Math.max(0, (Number(durationMin) || 0) - workMin);
-  metMin += restMin * 2.5;
-  return Math.round(metMin * 3.5 * (Number(kg) || 75) / 200 + (volume / 1000) * 6);
+  return joules / 4184;
+}
+
+/** kcal of a strength session: the sum of its exercises. `durationMin` is kept for callers but not used. */
+export function strengthKcal(exercises, durationMin, kg = 75) {
+  return Math.round((exercises || []).reduce((a, e) => a + exerciseKcal(e.name, e.log, kg), 0));
 }
 
 /** The workout document saved at the end. `kg` is the person's body weight, for the calories. */

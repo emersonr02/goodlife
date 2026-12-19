@@ -5,12 +5,16 @@ import { coachContext, weekRange } from "../src/lib/coachWeek.js";
 import { swapOptions } from "../src/lib/program.js";
 import { FULL_GYM } from "../src/catalog/exercises.js";
 
-test("workout kcal grow with heavy compound work and body weight", () => {
+test("workout kcal come from load, reps, sets and range, not from the clock", () => {
   const legs = [{ name: "Leg press", log: Array(5).fill({ kg: 150, reps: 10 }) }];
   const arms = [{ name: "Rosca direta com barra", log: Array(5).fill({ kg: 20, reps: 10 }) }];
   assert.ok(strengthKcal(legs, 50, 80) > strengthKcal(arms, 50, 80));
-  assert.ok(strengthKcal(arms, 50, 90) > strengthKcal(arms, 50, 70));
-  assert.ok(strengthKcal([], 60, 80) > 150);
+  assert.equal(strengthKcal(arms, 30, 80), strengthKcal(arms, 90, 80));
+  assert.equal(strengthKcal([], 60, 80), 0);
+  // body weight matters only when the body moves
+  const pull = [{ name: "Elevações", log: Array(3).fill({ kg: 0, reps: 8 }) }];
+  assert.ok(strengthKcal(pull, 0, 90) > strengthKcal(pull, 0, 70));
+  assert.equal(strengthKcal(arms, 0, 90), strengthKcal(arms, 0, 70));
 });
 
 test("coach context: last 7 full days, sums done by the app", () => {

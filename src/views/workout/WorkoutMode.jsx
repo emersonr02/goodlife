@@ -14,6 +14,7 @@ import { nextPlanDay, suggestFor, readiness, cycleWeek, adjustForWeek } from "..
 import { todayKey } from "../../lib/dates.js";
 import { startSession, completeSet, nextOpenSet, sessionToWorkout, newRecords } from "../../lib/workoutSession.js";
 import { adaptDay, swapOptions } from "../../lib/program.js";
+import { bestE1rm, repsInReserve } from "../../lib/effort.js";
 import { EQUIPMENT, EXERCISES, FULL_GYM, findExerciseByName, EXERCISE_BY_ID, SLOTS } from "../../catalog/exercises.js";
 import { num0, num1 } from "../../lib/format.js";
 import { scheduleRestEnd } from "../../native/notifications.js";
@@ -265,7 +266,7 @@ export function WorkoutMode({ arg, onClose }) {
   }
   function finish() {
     const lastKg = (d.weights || []).slice().sort((a, b) => b.date.localeCompare(a.date))[0];
-    const w = sessionToWorkout(session, new Date(), lastKg ? Number(lastKg.kg) : 75);
+    const w = sessionToWorkout(session, new Date(), lastKg ? Number(lastKg.kg) : 75, d.workouts);
     if (!w.exercises.length) { toast("Ainda não marcou nenhuma série."); return }
     setResult({ w, rec: newRecords(w, d.workouts) });
     setPhase("summary");
@@ -338,6 +339,7 @@ export function WorkoutMode({ arg, onClose }) {
                   </div>
                 ))}
               </div>
+              <EffortLine ex={ex} workouts={d.workouts} date={session.date} />
               <LoadNudge ex={ex} nextIdx={nextIdx} onSet={setSetValue} />
               <div className="wo-tools">
                 <button type="button" className="btn soft small" onClick={addSet}><Ico name="plus" size={18} />Série</button>
@@ -419,4 +421,14 @@ export function WorkoutMode({ arg, onClose }) {
 
 function SwapRow({ alt, onPick }) {
   return <button type="button" onClick={() => onPick(alt)}>{alt.name}<span>{alt.needs.length ? alt.needs.map(n => (EQUIPMENT.find(q => q.id === n) || {}).label || n).join(", ").replace(/ \(.*?\)/g, "") : "Peso do corpo"}</span></button>;
+}
+
+/** Estimated max of the exercise (from history and today's sets) and the reserve of the last set done. */
+function EffortLine({ ex, workouts, date }) {
+  const done = ex.sets.filter(x => x.done && Number(x.kg) > 0 && Number(x.reps) > 0);
+  const max = bestE1rm(workouts, ex.name, date, done);
+  if (!max) return null;
+  const last = done[done.length - 1];
+  const rir = last ? repsInReserve(last.kg, last.reps, max) : null;
+  return <p className="muted small effort-line">Máximo estimado: {Math.round(max)} kg{rir != null ? ", última série com ≈ " + rir + (rir === 1 ? " repetição" : " repetições") + " na reserva" : ""}.</p>;
 }

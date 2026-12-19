@@ -1,12 +1,13 @@
 // Muscle fatigue map: how tired each muscle is now, from the sets of the last days.
 // - Each set loads the muscles of its movement: 1 for the main muscle, less for the helpers
 //   (e.g. bench press: chest 1, front shoulders 0.5, triceps 0.5).
-// - A set counts in full when close to failure and less when easy: effort from the reps
-//   compared with the planned range is unknown, so every logged set counts as a hard set.
+// - A set counts in full when close to failure (3 or fewer reps in reserve, estimated from your
+//   best recent max of that exercise) and less when easy, down to 0.25 at 6+ in reserve.
 // - Recovery is linear: big muscles take ~72 h, small ones ~48 h (the usual 48-72 h guidance).
 // - 100% = about the weekly-session dose that leaves a muscle fully worked (8 hard sets for big
 //   muscles, 6 for small ones).
 import { findExerciseByName } from "../catalog/exercises.js";
+import { setWeight, workoutEffort } from "./effort.js";
 
 export const MUSCLES = {
   chest: { label: "Peito", big: true }, frontDelt: { label: "Ombro anterior" }, sideDelt: { label: "Ombro lateral" },
@@ -58,8 +59,8 @@ export function fatigueMap(workouts, now = new Date()) {
     const t = w.createdAt ? new Date(w.createdAt) : new Date(w.date + "T12:00:00");
     const h = (now - t) / 3600000;
     if (h < 0 || h > 96) continue;
-    for (const e of w.exercises || []) {
-      const sets = (e.log && e.log.length) || Number(e.sets) || 0;
+    for (const e of workoutEffort(w, workouts)) {
+      const sets = e.sets.reduce((a, x) => a + setWeight(x.rir), 0);
       if (!sets) continue;
       for (const [m, wgt] of Object.entries(musclesOf(e.name))) {
         const left = Math.max(0, 1 - h / RECOVERY_H(m));

@@ -27,7 +27,7 @@ export function plannedWorkout(d, day, now = new Date()) {
   s.date = day;
   s.exercises = s.exercises.map(ex => ({ ...ex, sets: ex.sets.map(x => ({ ...x, reps: Number(x.reps) || 10, done: true })) }));
   const lastKg = (d.weights || []).slice().sort((a, b) => b.date.localeCompare(a.date))[0];
-  const w = sessionToWorkout(s, now, lastKg ? Number(lastKg.kg) : 75);
+  const w = sessionToWorkout(s, now, lastKg ? Number(lastKg.kg) : 75, d.workouts || []);
   return { ...w, assumed: true };
 }
 

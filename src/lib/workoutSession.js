@@ -3,6 +3,7 @@
 import { dayKey } from "./dates.js";
 import { lastEntry, parseTarget, suggestFor, adjustForWeek } from "./training.js";
 import { findExerciseByName, SLOTS } from "../catalog/exercises.js";
+import { bestE1rm, intensityFactor } from "./effort.js";
 
 const norm = s => String(s || "").trim().toLowerCase();
 
@@ -133,7 +134,7 @@ const BODY_SHARE = { "press-h": 0.65, "press-chest2": 0.95, "triceps-compound": 
 const BODY_GEAR = ["pullupbar", "dipbars", "trx", "bands"];
 
 /** kcal of one exercise from its sets (load × reps), its range of motion and, when it moves the body, the body weight. */
-export function exerciseKcal(name, log, kg = 75) {
+export function exerciseKcal(name, log, kg = 75, max = null) {
   const cat = findExerciseByName(name);
   const slot = cat ? cat.slots.find(sl => SLOT_WORK[sl]) : null;
   if (cat && !slot) return 0; // cardio is counted by time elsewhere
@@ -146,7 +147,7 @@ export function exerciseKcal(name, log, kg = 75) {
   for (const st of log || []) {
     const reps = (Number(st.reps) || 0) * sides;
     const load = (Number(st.kg) || 0) * pair + share * (Number(kg) || 75);
-    joules += load * 9.81 * rom * reps * EFFORT;
+    joules += load * 9.81 * rom * reps * EFFORT * intensityFactor(st.kg, max);
   }
   return joules / 4184;
 }
@@ -155,13 +156,13 @@ export function exerciseKcal(name, log, kg = 75) {
  * kcal of a strength session: the sets plus the recovery each set costs.
  * `durationMin` is kept for callers but not used.
  */
-export function strengthKcal(exercises, durationMin, kg = 75) {
-  const sets = (exercises || []).reduce((a, e) => a + exerciseKcal(e.name, e.log, kg), 0);
+export function strengthKcal(exercises, durationMin, kg = 75, history = [], date = null) {
+  const sets = (exercises || []).reduce((a, e) => a + exerciseKcal(e.name, e.log, kg, date ? bestE1rm(history, e.name, date, e.log || []) : null), 0);
   return Math.round(sets * (1 + RECOVERY));
 }
 
 /** The workout document saved at the end. `kg` is the person's body weight, for the calories. */
-export function sessionToWorkout(session, now = new Date(), kg = 75) {
+export function sessionToWorkout(session, now = new Date(), kg = 75, history = []) {
   const exercises = session.exercises.map(summarizeExercise).filter(Boolean);
   const started = new Date(session.startedAt);
   const sets = session.exercises.flatMap(e => e.sets || []).filter(s => s.done && s.at)
@@ -171,7 +172,7 @@ export function sessionToWorkout(session, now = new Date(), kg = 75) {
   return {
     date: session.date, planDay: session.planDay, name: session.name, durationMin,
     ...(session.weekType && session.weekType !== "volume" ? { weekType: session.weekType } : {}),
-    kcal: strengthKcal(exercises, durationMin, kg), exercises, createdAt: now.toISOString(),
+    kcal: strengthKcal(exercises, durationMin, kg, history, session.date), exercises, createdAt: now.toISOString(),
     volume: Math.round(exercises.reduce((a, e) => a + setVolume(e.log), 0))
   };
 }

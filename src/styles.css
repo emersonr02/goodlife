@@ -636,3 +636,25 @@ details.fold .fold-body > .card{box-shadow:none;margin:0}
 .coach-list{margin:0;padding-left:20px;display:grid;gap:4px}
 .coach.food .coach-head{color:var(--food-ink)}
 .coach.train .coach-head{color:var(--train-ink)}
+/* Muscle fatigue map */
+.fm-figs{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:420px;margin:0 auto;width:100%}
+.fm-fig{margin:0;display:grid;justify-items:center;gap:4px}
+.fm-fig svg{width:100%;max-width:190px;height:auto}
+.fm-fig figcaption{font-size:13px;color:var(--muted)}
+.fm-body > *{fill:var(--panel-2)}
+.fm-m{cursor:pointer;stroke:var(--panel);stroke-width:1;transition:opacity .18s}
+.fm-m.fresh{fill:var(--panel-3)}
+.fm-m.low{fill:var(--money)}
+.fm-m.mid{fill:var(--food)}
+.fm-m.high{fill:var(--alert)}
+.fm-m.sel{stroke:var(--ink);stroke-width:2}
+.fm-sel{margin:0;text-align:center}
+.fm-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;font-size:13px;color:var(--muted)}
+.fm-legend span::before,.fm-dot{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.fm-legend .fresh::before,.fm-dot.fresh{background:var(--panel-3)}
+.fm-legend .low::before,.fm-dot.low{background:var(--money)}
+.fm-legend .mid::before,.fm-dot.mid{background:var(--food)}
+.fm-legend .high::before,.fm-dot.high{background:var(--alert)}
+.fm-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.fm-list li{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:10px}
+.fm-dot{margin-right:0}

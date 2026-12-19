@@ -111,13 +111,14 @@ const LAST_SET_GRACE = 10 * 60000;
  * muscles turn about 20% of the energy into lifting, and lowering and holding the weight add
  * about 30%, so energy = mechanical work × 6.5. That gives ~1 kcal per heavy squat rep and
  * ~0.5 kcal per bench rep, in line with what is measured for single sets.
- * Each set also costs its recovery (breathing and heart rate stay up, the muscle refills its
- * energy): about 75% of the set itself. The whole session adds ~7% afterwards (EPOC).
- * Time on the clock is never used: a long chat between sets does not add calories.
+ * Each set also costs its recovery. Measured per set (Scott et al., 5 lifts, oxygen and lactate),
+ * the total splits into ~18% oxygen during the set, ~31% anaerobic and ~51% oxygen in the
+ * recovery after it (EPOC): the recovery is about as large as the set itself (51/49).
+ * The same studies find the total cost follows the work done (r 0.92 to 0.997), which is why the
+ * calculation starts from load x reps x range. Time on the clock is never used.
  */
 const EFFORT = 6.5;
-const RECOVERY = 0.75;
-const AFTERBURN = 1.07;
+const RECOVERY = 51 / 49;
 // [range of motion in metres, share of body weight lifted on each rep]
 const SLOT_WORK = {
   "press-h": [0.45, 0], "press-incline": [0.45, 0], "press-chest2": [0.45, 0], "fly": [0.4, 0],
@@ -151,12 +152,12 @@ export function exerciseKcal(name, log, kg = 75) {
 }
 
 /**
- * kcal of a strength session: the sets, plus the recovery each set costs, plus the afterburn.
+ * kcal of a strength session: the sets plus the recovery each set costs.
  * `durationMin` is kept for callers but not used.
  */
 export function strengthKcal(exercises, durationMin, kg = 75) {
   const sets = (exercises || []).reduce((a, e) => a + exerciseKcal(e.name, e.log, kg), 0);
-  return Math.round(sets * (1 + RECOVERY) * AFTERBURN);
+  return Math.round(sets * (1 + RECOVERY));
 }
 
 /** The workout document saved at the end. `kg` is the person's body weight, for the calories. */

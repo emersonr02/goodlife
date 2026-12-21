@@ -78,7 +78,7 @@ test("the sleep card logs the routine's night in one tap", async () => {
   await sleep.getByText(/Pela rotina seriam 7,5 h/).waitFor();
   await sleep.getByRole("button", { name: "7,5 h" }).click();
   const s = await waitForDb(page, db => db["sleep/" + TODAY], { what: "the night" });
-  assert.deepEqual(s, { date: TODAY, month: TODAY.slice(0, 7), hours: 7.5 });
+  assert.deepEqual(s, { date: TODAY, month: TODAY.slice(0, 7), hours: 7.5, source: "rotina" });
   await page.getByRole("img", { name: "Sono: 7,5 h" }).waitFor();
   assert.deepEqual(takeErrors(page), []);
   await page.context().close();

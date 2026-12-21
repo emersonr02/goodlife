@@ -12,7 +12,7 @@
 //   MODEL           optional, tried before the list below
 //   APP_ORIGINS     optional, comma-separated origins for CORS (default: the app's sites)
 const PROJECT = "goodlife-49327";
-const VERSION = "2026-12-21b";
+const VERSION = "2026-12-21c";
 // Tried in order until one answers: the MODEL variable first, then aliases that Google keeps
 // pointing at a current model (so a retired model name never breaks the app).
 const MODELS = ["gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-2.5-flash"];
@@ -217,20 +217,25 @@ export default {
     }
     const models = [...new Set([env.MODEL, ...MODELS].filter(Boolean))];
     let r, last = { status: 0, message: "" }, used = "";
+    const payload = JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMAS[body.kind], temperature: 0.2, maxOutputTokens: 4096 } });
+    const ask = model => fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
+      method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY || "" }, body: payload
+    });
+    const wait = ms => new Promise(res => setTimeout(res, ms));
     for (const model of models) {
-      r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY || "" },
-        body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMAS[body.kind], temperature: 0.2, maxOutputTokens: 4096 } })
-      });
+      r = await ask(model);
+      // overloaded (503) or a server error: one more try on the same model after a short pause
+      if (r.status === 503 || r.status === 500) { await wait(1200); r = await ask(model) }
       if (r.ok) { used = model; break }
       const err = await r.json().catch(() => ({}));
       last = { status: r.status, message: String((err.error && err.error.message) || "").slice(0, 200) };
-      // a missing or unavailable model: try the next one; anything else (key, quota) stops here
-      if (r.status !== 404 && !(r.status === 400 && /model/i.test(last.message))) break;
+      // Next model when this one is missing, overloaded or out of its own daily quota (the free
+      // quotas are per model); a key problem stops here.
+      const next = r.status === 404 || r.status === 429 || r.status >= 500 || (r.status === 400 && /model/i.test(last.message));
+      if (!next) break;
     }
     if (!used) {
-      const code = !env.GEMINI_API_KEY ? "no-key" : last.status === 429 ? "quota" : last.status === 400 && /api key/i.test(last.message) ? "bad-key" : last.status === 403 ? "key-denied" : "gemini";
+      const code = !env.GEMINI_API_KEY ? "no-key" : last.status === 429 ? "quota" : last.status === 503 ? "busy" : last.status === 400 && /api key/i.test(last.message) ? "bad-key" : last.status === 403 ? "key-denied" : "gemini";
       return json({ ok: false, error: code, status: last.status, detail: last.message }, 502, headers);
     }
     const out = await r.json();

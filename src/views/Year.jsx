@@ -26,7 +26,7 @@ function Retro({ year }) {
   const p = useMemo(() => yearRetro(prev, year - 1), [prev, year]);
   const goals = d.goals.filter(g => Number(g.year) === year);
   const goalsDone = goals.filter(g => { const x = goalProgress(g, d); return x.value >= x.target }).length;
-  if (now.loading) return <Card title={"Retrospectiva de " + year}><p className="muted small" style={{ margin: 0 }}>A ler os registros de {year}…</p></Card>;
+  if (now.loading) return <Card title={"Retrospectiva de " + year}><p className="muted small" style={{ margin: 0 }}>Lendo os registros de {year}…</p></Card>;
   if (r.empty && !goals.length) return <Card title={"Retrospectiva de " + year}><p className="muted small" style={{ margin: 0 }}>Sem registros em {year}.</p></Card>;
   return (
     <>

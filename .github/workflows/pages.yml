@@ -24,7 +24,16 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm test
+      # A version that fails any test (unit or end-to-end) is not published: it would reach the
+      # phone by itself through the live update.
+      - name: Unit tests
+        run: npm test
+        env:
+          TZ: Europe/Lisbon
+      - name: End-to-end tests (Chrome)
+        run: npm run e2e
+        env:
+          TZ: Europe/Lisbon
       - run: npm run build
         env:
           VITE_BASE: /goodlife/

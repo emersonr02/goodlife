@@ -1,6 +1,8 @@
 import { saveTextFile } from "../native/files.js";
-const DOCS = ["config/main", "config/routine"];
-export const COLLECTIONS = ["transactions", "weights", "sleep", "workouts", "media", "wishlist", "reviews", "tasks", "debts", "foodLog", "foods", "goals", "water", "events", "closures", "steps", "subjects", "studyItems", "cards", "langSessions", "recipes", "savedMeals", "leftovers", "deadlines", "funds", "habits", "habitLogs", "people", "projects", "journal", "screen", "games"];
+import { COLLECTIONS } from "../data/collections.js";
+export { COLLECTIONS };
+// config/coach keeps the Nutri and Personal reviews; config/main and config/routine the settings.
+const DOCS = ["config/main", "config/routine", "config/coach"];
 
 export async function exportAll(db) {
   const out = { app: "goodlife", version: 2, exportedAt: new Date().toISOString(), docs: {} };
@@ -17,22 +19,29 @@ export function downloadJson(name, data) {
   return saveTextFile(name, JSON.stringify(data, null, 1), "application/json");
 }
 
-/** Writes every document of a backup file. Returns the number written. */
+/** A backup file made by this app (any version up to the current one), or throws "invalid". */
+export function checkBackup(data) {
+  if (!data || data.app !== "goodlife" || !(Number(data.version) >= 1 && Number(data.version) <= 2) || !data.docs || typeof data.docs !== "object") throw new Error("invalid");
+  return data;
+}
+
+/**
+ * Writes every document of a backup file over what is there: documents with the same id are
+ * replaced, the others are kept (nothing is deleted). Returns the number written.
+ */
 export async function importAll(db, file, onProgress) {
-  const data = JSON.parse(await file.text());
-  return importDocs(db, data && data.docs, onProgress);
+  let data;
+  try { data = JSON.parse(await file.text()) } catch (_) { throw new Error("invalid") }
+  return importDocs(db, checkBackup(data).docs, onProgress);
 }
 
 /** Writes a set of documents (path -> data), as a backup or the test-mode database holds them. */
 export async function importDocs(db, docs, onProgress) {
   if (!docs || typeof docs !== "object") throw new Error("invalid");
-  const paths = Object.keys(docs).filter(p => p.split("/").length === 2);
+  const entries = Object.keys(docs).filter(p => p.split("/").length === 2).map(p => [p, docs[p]]);
+  if (db.setMany) return db.setMany(entries, onProgress);
   let n = 0;
-  for (const p of paths) {
-    await db.doc(p).set(docs[p]);
-    n++;
-    if (onProgress && n % 10 === 0) onProgress(n, paths.length);
-  }
+  for (const [p, v] of entries) { await db.doc(p).set(v); n++; if (onProgress && n % 10 === 0) onProgress(n, entries.length) }
   return n;
 }
 

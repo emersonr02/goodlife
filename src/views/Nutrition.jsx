@@ -201,7 +201,7 @@ export function FoodPicker({ date = todayKey(), meal: initialMeal = mealForHour(
     if (tab !== "search" || q.trim().length < 3) { setResults([]); setStatus(""); return }
     const ctrl = new AbortController();
     const tm = setTimeout(async () => {
-      setStatus("A procurar mais alimentos…");
+      setStatus("Buscando mais alimentos…");
       try { const r = await searchFoods(q.trim(), ctrl.signal); setResults(r); setStatus(r.length ? "" : local.length ? "" : "Nada encontrado. Experimente outro nome ou crie à mão.") }
       catch (e) { if (e.name !== "AbortError") setStatus(local.length ? "" : "Sem conexão. Use os alimentos da lista ou crie à mão.") }
     }, 600);
@@ -219,7 +219,7 @@ export function FoodPicker({ date = todayKey(), meal: initialMeal = mealForHour(
     if (!codeStr) return;
     const found = d.foods.find(f => f.barcode === codeStr);
     if (found) { setPicked(found); return }
-    setStatus("A procurar o código " + codeStr + "…");
+    setStatus("Buscando o código " + codeStr + "…");
     try { const f = await foodByBarcode(codeStr); if (f) { setStatus(""); setPicked(f) } else setStatus("Produto não encontrado. Cria-o à mão e fica salvo para a próxima.") }
     catch (_) { setStatus("Sem conexão. Tente de novo ou crie à mão.") }
   }

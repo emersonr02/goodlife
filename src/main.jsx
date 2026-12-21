@@ -53,7 +53,7 @@ const AUTH_ERRORS = {
   "auth/invalid-credential": "Email ou senha errados.",
   "auth/wrong-password": "Email ou senha errados.",
   "auth/user-not-found": "Não existe conta com esse email.",
-  "auth/too-many-requests": "Demasiadas tentativas. Espera um pouco.",
+  "auth/too-many-requests": "Muitas tentativas. Aguarde um pouco.",
   "auth/network-request-failed": "Sem conexão à internet.",
   "auth/popup-closed-by-user": "A janela do Google foi fechada antes de terminar.",
   "auth/operation-not-allowed": "O login por email ainda não está ativo no Firebase (Authentication → Sign-in method → Email/Password)."
@@ -93,7 +93,7 @@ function Login() {
         )}
         {msg && <p className="small" role="status">{msg}</p>}
         <div className="login-test">
-          <button type="button" className="btn" onClick={() => setTestMode(true)}>Experimentar em modo de teste</button>
+          <button type="button" className="btn" onClick={() => setTestMode(true)}>Usar sem conta (modo de teste)</button>
           <p className="muted small">Sem conta e sem internet: os dados ficam só neste aparelho. Pode importar o seu backup para testar com os seus dados.</p>
         </div>
       </div>

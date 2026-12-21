@@ -177,7 +177,7 @@ export function AiPhotoButton({ date, onDone, label = "Foto do prato ou do recib
   return (
     <div className="ai-photo">
       <input ref={input} type="file" accept="image/*" capture="environment" hidden onChange={pick} />
-      {!state.result && <button type="button" className="btn soft block" disabled={state.busy} onClick={() => input.current.click()}><Ico name="sparkles" size={18} /> {state.busy ? "A ver a foto…" : label}</button>}
+      {!state.result && <button type="button" className="btn soft block" disabled={state.busy} onClick={() => input.current.click()}><Ico name="sparkles" size={18} /> {state.busy ? "Analisando a foto…" : label}</button>}
       {state.err && <p className="muted small">{state.err}</p>}
       {state.result && (state.result.kind === "other" ? <p className="muted small">A IA não reconheceu um prato nem um recibo nesta foto.</p> : <AiProposal result={state.result} date={date} onDone={onDone} />)}
     </div>

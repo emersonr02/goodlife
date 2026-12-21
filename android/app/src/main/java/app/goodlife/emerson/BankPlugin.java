@@ -34,15 +34,29 @@ public class BankPlugin extends Plugin {
         call.resolve();
     }
 
+    /** Packages accepted by hand in Ajustes (a bank missing from the built-in list). */
+    @PluginMethod
+    public void setExtraPackages(PluginCall call) {
+        try {
+            JSArray pk = call.getArray("packages", new JSArray());
+            getContext().getSharedPreferences(BankNotificationService.PREFS, Context.MODE_PRIVATE).edit().putString("extra", pk.toString()).apply();
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("save failed");
+        }
+    }
+
     /** Returns the kept notifications and forgets them. */
     @PluginMethod
     public void take(PluginCall call) {
         try {
             SharedPreferences p = getContext().getSharedPreferences(BankNotificationService.PREFS, Context.MODE_PRIVATE);
             JSONArray list = new JSONArray(p.getString("pending", "[]"));
-            p.edit().putString("pending", "[]").apply();
+            JSONArray skipped = new JSONArray(p.getString("skipped", "[]"));
+            p.edit().putString("pending", "[]").putString("skipped", "[]").apply();
             JSObject ret = new JSObject();
             ret.put("items", new JSArray(list.toString()));
+            ret.put("skipped", new JSArray(skipped.toString()));
             call.resolve(ret);
         } catch (Exception e) {
             call.reject("read failed");

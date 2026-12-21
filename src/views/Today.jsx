@@ -459,7 +459,7 @@ export function Today({ onQuick, account }) {
         </div>
       )}
 
-      {resume && <a className="resume" href="#treinar"><span><Ico name="training" size={20} /> Treino a decorrer</span><span>Continuar</span></a>}
+      {resume && <a className="resume" href="#treinar"><span><Ico name="training" size={20} /> Treino em andamento</span><span>Continuar</span></a>}
 
       <NowCard routine={d.routine} now={now} marks={marks} />
 

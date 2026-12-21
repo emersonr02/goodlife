@@ -76,7 +76,12 @@ export function createLocalDb() {
     });
   }
 
-  return { doc: docRef, collection: colRef };
+  async function setMany(entries, onProgress) {
+    let n = 0;
+    for (const [path, data] of entries) { await docRef(path).set(data); n++; if (onProgress && n % 50 === 0) onProgress(n, entries.length) }
+    return n;
+  }
+  return { doc: docRef, collection: colRef, setMany };
 }
 
 export function clearLocalDb() {

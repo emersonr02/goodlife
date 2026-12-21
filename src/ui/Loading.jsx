@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useData } from "../data/DataContext.jsx";
 
-/** "A carregar os teus dados…", and after a while what is wrong and a way out. */
+/** "Carregando os dados…", and after a while what is wrong and a way out. */
 export function Loading({ className = "empty", style }) {
   const d = useData();
   const [slow, setSlow] = useState(false);

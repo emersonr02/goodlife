@@ -1,7 +1,10 @@
 // Game time: Steam keeps a daily snapshot of the total minutes per game (the difference between
 // two days is what was played), League of Legends keeps one record per match.
 import { call } from "../data/ai.js";
-import { shiftDay, todayKey } from "./dates.js";
+import { dayKey, shiftDay, todayKey } from "./dates.js";
+
+/** The local day a match started on (not the UTC day: a match at 00:30 in summer is that day). */
+export const lolDay = start => dayKey(new Date(start));
 
 /** Fetches from the bridge and saves: a Steam snapshot for today and the new LoL matches. */
 export async function syncGames(d) {
@@ -15,7 +18,7 @@ export async function syncGames(d) {
     await d.save("games/steam-" + tk, { kind: "steam", date: tk, games });
   }
   for (const m of (r.lol && r.lol.matches) || []) {
-    const date = new Date(m.start).toISOString().slice(0, 10);
+    const date = lolDay(m.start);
     await d.save("games/lol-" + m.id, { kind: "lol", date, matchId: m.id, start: m.start, minutes: Math.round(m.seconds / 60), champion: m.champion, win: m.win, kills: m.kills, deaths: m.deaths, assists: m.assists, queue: m.queue, mode: m.mode });
   }
   return { steam: r.steam || {}, lol: r.lol || {} };

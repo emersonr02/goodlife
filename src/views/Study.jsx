@@ -173,7 +173,7 @@ export function Study() {
 
       <div className="tiles">
         <Tile label="Esta semana" value={soon.length} sub={late.length ? late.length + (late.length > 1 ? " atrasadas" : " atrasada") : soon.length ? "a próxima " + when(soon[0].daysLeft) : "nada para entregar"} tone={late.length ? "alert" : ""} />
-        <Tile label="Disciplinas" value={active.length} sub={subjects.length - active.length ? (subjects.length - active.length) + " terminadas" : "a decorrer"} />
+        <Tile label="Disciplinas" value={active.length} sub={subjects.length - active.length ? (subjects.length - active.length) + " terminadas" : "em andamento"} />
         <Tile label="Média" value={avg == null ? "—" : avg.toFixed(1).replace(".", ",")} sub={graded.length ? graded.length + (graded.length > 1 ? " notas" : " nota") : "ainda sem notas"} />
       </div>
 

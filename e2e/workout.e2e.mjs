@@ -115,7 +115,7 @@ test("workout mode: a set without reps is refused, minimise keeps the session", 
   assert.equal(await wo.getByRole("button", { name: "Desmarcar série 1" }).count(), 0);
   await wo.getByRole("button", { name: "Minimizar treino" }).click();
   await page.getByRole("heading", { name: "16 novembro" }).waitFor();
-  await page.getByRole("link", { name: /Treino a decorrer/ }).click();
+  await page.getByRole("link", { name: /Treino em andamento/ }).click();
   await wo.getByRole("textbox", { name: "Repetições da série 1" }).waitFor();
   assert.deepEqual(takeErrors(page), []);
   await page.context().close();

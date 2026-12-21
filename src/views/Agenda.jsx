@@ -155,7 +155,7 @@ export function Agenda() {
 
   async function importFile(file) {
     if (!file) return;
-    setBusy("A ler o calendário…");
+    setBusy("Lendo o calendário…");
     try {
       const text = await file.text();
       const { readICS } = await import("../lib/icsRead.js");

@@ -47,7 +47,7 @@ export function FundsCard() {
           <div className="row">
             <Field label="Valor (€)"><NumInput min="0" step="0.01" value={f.amount} onChange={v => set("amount", v)} /></Field>
             <Field label="Próximo pagamento"><input type="date" value={f.due} onChange={e => set("due", e.target.value)} /></Field>
-            <Field label="Já guardado (€)"><NumInput min="0" step="0.01" value={f.saved} onChange={v => set("saved", v)} /></Field>
+            <Field label="Já poupado (€)"><NumInput min="0" step="0.01" value={f.saved} onChange={v => set("saved", v)} /></Field>
           </div>
           <div className="btn-row"><button className="btn primary" type="submit">Salvar</button><button className="btn ghost" type="button" onClick={() => setAdding(false)}>Cancelar</button></div>
         </form>
@@ -56,7 +56,7 @@ export function FundsCard() {
         { k: "name", label: "Nome", required: true },
         { k: "amount", label: "Valor (€)", type: "number", step: "0.01" },
         { k: "due", label: "Próximo pagamento", type: "date", required: true },
-        { k: "saved", label: "Já guardado (€)", type: "number", step: "0.01" },
+        { k: "saved", label: "Já poupado (€)", type: "number", step: "0.01" },
         { k: "months", label: "Repete", type: "select", options: [[12, "Todos os anos"], [6, "De 6 em 6 meses"], [24, "De 2 em 2 anos"]] }
       ]} transform={p => ({ ...p, months: Number(p.months) || 12, amount: round2(p.amount || 0), saved: round2(p.saved || 0) })} />
     </Card>

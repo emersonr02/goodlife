@@ -1,3 +1,4 @@
+import { shiftDay } from "./dates.js";
 // How hard each set was, from your own history: the best estimated 1-rep max (Epley) of the same
 // exercise in the last 8 weeks (or one of the same movement with the same equipment), and from
 // it how many reps were left in reserve (RIR).
@@ -15,7 +16,7 @@ function kin(name) {
 
 /** Best estimated max of an exercise from workouts before `date` (8 weeks), or null. */
 export function bestE1rm(workouts, name, date, extraSets = []) {
-  const from = new Date(new Date(date + "T12:00:00").getTime() - 56 * 864e5).toISOString().slice(0, 10);
+  const from = shiftDay(date, -56);
   const names = kin(name);
   let own = 0, similar = 0;
   for (const w of workouts || []) {

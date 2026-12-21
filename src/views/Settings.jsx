@@ -11,14 +11,16 @@ import { WEEKDAYS_SHORT } from "../lib/dates.js";
 import { clone, money, num0, round2, toNum } from "../lib/format.js";
 import { ACTIVITY, dailyTargets } from "../lib/nutrition.js";
 import { downloadJson, exportAll, importAll } from "../lib/backup.js";
+import { autoBackup, autoBackupState, backupName } from "../native/autoBackup.js";
 import { wipeMoney } from "../lib/wipeMoney.js";
 import { markExported } from "../ui/TestModeBar.jsx";
 import { MoveTestData } from "./Setup.jsx";
 import { NOTIFICATION_KINDS, notificationPrefs } from "../native/notifications.js";
 import { isNative } from "../native/bridge.js";
+import { BANK_APPS, bankAppOf } from "../lib/bankApps.js";
 import { SECTIONS } from "./setup/SetupFlow.jsx";
 import { Ico } from "../ui/icons.jsx";
-import { bankStatus, openBankSettings } from "../native/bankWatch.js";
+import { bankStatus, openBankSettings, setExtraBankApps, skippedApps } from "../native/bankWatch.js";
 import { iucEstimate, iucSchedule } from "../lib/iuc.js";
 import { healthSupported, healthPrefs, setHealthPrefs, healthAvailability, askHealthAccess, syncHealth, openHealthSettings, sleepStatusText } from "../native/health.js";
 
@@ -124,7 +126,7 @@ function WipeMoney() {
     setBusy("Criando o backup…");
     try {
       const data = await exportAll(d.db);
-      await downloadJson("avida-backup-antes-de-apagar-dinheiro-" + new Date().toISOString().slice(0, 10) + ".json", data);
+      await downloadJson(backupName().replace("avida-backup-", "avida-backup-antes-de-apagar-dinheiro-"), data);
       markExported();
     } catch (_) { setBusy(""); toast("Não foi possível criar o backup. Nada foi apagado."); return }
     setBusy("Apagando…");
@@ -197,7 +199,7 @@ function Watch() {
       if (av !== "Available") { toast(av === "NotInstalled" ? "Instale ou atualize o Health Connect na Play Store e volte a tentar." : "Este celular não suporta o Health Connect."); setBusy(""); return }
       if (!p.on && !(await askHealthAccess())) { toast("Sem permissão. Conceda em Health Connect, Permissões de apps, Avida."); setBusy(""); return }
       setHealthPrefs({ on: true });
-      setBusy("A ler o relógio…");
+      setBusy("Lendo o relógio…");
       const r = await syncHealth(d);
       setP(healthPrefs());
       toast(r.nights + r.steps + r.weights ? sleepStatusText(r.sleep) + " Lido: " + r.nights + " noites, " + r.steps + " dias de passos, " + r.weights + " pesos." : "Ligado, mas o Health Connect ainda não tem dados. Confirme que o app do relógio compartilha com ele.");
@@ -226,7 +228,11 @@ function Watch() {
 
 /** Payments from bank notifications (Android app only, off until allowed in Android settings). */
 function BankNotifications() {
+  const d = useData();
   const [st, setSt] = useState({ supported: false, enabled: false });
+  const extra = (d.config && d.config.bankExtraPkgs) || [];
+  const skipped = skippedApps().filter(p => !extra.includes(p) && bankAppOf(p) === null);
+  async function setExtra(list) { if (await d.patch("config/main", { bankExtraPkgs: list })) setExtraBankApps(list) }
   useEffect(() => {
     bankStatus().then(setSt);
     const on = () => { if (document.visibilityState === "visible") bankStatus().then(setSt) };
@@ -241,6 +247,19 @@ function BankNotifications() {
         <button className="btn primary" onClick={openBankSettings}>{st.enabled ? "Gerenciar acesso" : "Dar acesso às notificações"}</button>
       </div>
       {!st.enabled && <p className="muted small" style={{ margin: 0 }}>Na tela que abre, ative a Avida e confirme. Volte aqui depois.</p>}
+      <p className="muted small" style={{ margin: 0 }}>Só contam os apps de bancos e carteiras ({BANK_APPS.map(([n]) => n).join(", ")}). Mensagens de outros apps, mesmo com "paguei" e um valor, são ignoradas.</p>
+      {skipped.length > 0 && (
+        <div className="stack" style={{ gap: 6 }}>
+          <p className="small" style={{ margin: 0 }}>Apps fora da lista que mostraram algo parecido com um pagamento. Aceite só o do seu banco:</p>
+          {skipped.map(p => <div key={p} className="inline-form"><code className="small">{p}</code><button type="button" className="btn small" onClick={() => setExtra([...extra, p])}>Aceitar</button></div>)}
+        </div>
+      )}
+      {extra.length > 0 && (
+        <div className="stack" style={{ gap: 6 }}>
+          <p className="small" style={{ margin: 0 }}>Aceitos à mão:</p>
+          {extra.map(p => <div key={p} className="inline-form"><code className="small">{p}</code><button type="button" className="btn small ghost" onClick={() => setExtra(extra.filter(x => x !== p))}>Remover</button></div>)}
+        </div>
+      )}
     </Card>
   );
 }
@@ -510,6 +529,45 @@ async function apkBuild() {
   } catch (_) { return "" }
 }
 
+function BackupCard({ busy, setBusy, onSignOut }) {
+  const d = useData();
+  const toast = useToast();
+  const [auto, setAuto] = useState(autoBackupState());
+  const native = isNative();
+  const when = iso => (iso ? new Date(iso).toLocaleDateString("pt-BR", { day: "numeric", month: "short" }) + " às " + new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "");
+  return (
+    <Card title="Conta e cópias de segurança">
+      <p className="muted small" style={{ margin: 0 }}>Sessão iniciada como <strong>{d.user && (d.user.email || d.user.name)}</strong>.</p>
+      {native && (
+        <p className="small" style={{ margin: 0 }}>
+          {auto.at ? <>Última cópia automática: <b>{when(auto.at)}</b>, {auto.count} registros, {auto.where === "app" ? "dentro do app (sem acesso à pasta Documentos)" : "na pasta Documentos/Avida do celular"}.</> : "Ainda sem cópia automática."}
+          {" "}Uma por semana, ficam as últimas 8.{auto.error ? " A última tentativa falhou: " + auto.error : ""}
+        </p>
+      )}
+      {busy ? <p className="muted">{busy}</p> : (
+        <>
+          <MoveTestData />
+          <label className="btn" style={{ cursor: "pointer", alignSelf: "flex-start" }}>Restaurar uma cópia (.json)<input type="file" accept="application/json,.json" style={{ display: "none" }} onChange={async e => {
+            const f = e.target.files[0]; if (!f) return;
+            e.target.value = "";
+            if (!window.confirm("Restaurar esta cópia? Os registros dela substituem os que têm o mesmo id; o que foi criado depois da cópia continua.")) return;
+            setBusy("Importando…");
+            try { const n = await importAll(d.db, f, (k, t) => setBusy("Importando " + k + " de " + t + "…")); toast(n + " registros restaurados.") }
+            catch (err) { toast(err && err.message === "invalid" ? "Esse arquivo não é uma cópia da Avida." : "A restauração parou no meio. Tente de novo: o que já entrou não é duplicado.") }
+            setBusy("");
+          }} /></label>
+          <p className="muted small" style={{ margin: 0 }}>Restaurar junta a cópia com os dados atuais: nada é apagado.</p>
+          <div className="inline-form">
+            <button className="btn" onClick={async () => { setBusy("Preparando a cópia…"); try { const data = await exportAll(d.db); await downloadJson(backupName(), data); markExported(); toast("Cópia criada (" + Object.keys(data.docs).length + " registros).") } catch (_) { toast("Não foi possível criar a cópia.") } setBusy("") }}>Exportar backup</button>
+            {native && <button className="btn ghost" onClick={async () => { setBusy("Salvando em Documentos/Avida…"); const r = await autoBackup(d.db, { force: true }); setAuto(autoBackupState()); setBusy(""); toast(r ? "Cópia salva em " + (r.where === "app" ? "dentro do app" : "Documentos/Avida") + "." : "Não foi possível salvar a cópia.") }}>Salvar cópia agora</button>}
+            {onSignOut && <button className="btn" onClick={onSignOut}>Sair da conta</button>}
+          </div>
+        </>
+      )}
+    </Card>
+  );
+}
+
 export function Settings({ onSignOut, account }) {
   const d = useData();
   const toast = useToast();
@@ -542,25 +600,7 @@ export function Settings({ onSignOut, account }) {
       <Notifications c={draft} set={set} />
       <AndroidApp account={account} />
       <WipeMoney />
-      <Card title="Conta e cópias de segurança">
-        <p className="muted small" style={{ margin: 0 }}>Sessão iniciada como <strong>{d.user && (d.user.email || d.user.name)}</strong>.</p>
-        {busy ? <p className="muted">{busy}</p> : (
-          <>
-            <MoveTestData />
-            <label className="btn" style={{ cursor: "pointer", alignSelf: "flex-start" }}>Restaurar uma cópia (.json)<input type="file" accept="application/json,.json" style={{ display: "none" }} onChange={async e => {
-              const f = e.target.files[0]; if (!f) return;
-              setBusy("Importando…");
-              try { const n = await importAll(d.db, f, (k, t) => setBusy("A importar " + k + " de " + t + "…")); toast(n + " registros importados.") }
-              catch (err) { toast(err && err.message === "invalid" ? "Esse arquivo não é uma cópia da Avida." : "A importação parou a meio.") }
-              setBusy(""); e.target.value = "";
-            }} /></label>
-            <div className="inline-form">
-              <button className="btn" onClick={async () => { setBusy("A preparar a cópia…"); try { const data = await exportAll(d.db); await downloadJson("goodlife-backup-" + new Date().toISOString().slice(0, 10) + ".json", data); markExported(); toast("Cópia criada (" + Object.keys(data.docs).length + " registros).") } catch (_) { toast("Não foi possível criar a cópia.") } setBusy("") }}>Exportar backup</button>
-              {onSignOut && <button className="btn" onClick={onSignOut}>Terminar sessão</button>}
-            </div>
-          </>
-        )}
-      </Card>
+      <BackupCard busy={busy} setBusy={setBusy} onSignOut={onSignOut} />
       {dirty && (
         <div className="savebar"><span>Tem alterações por salvar.</span><span className="inline-form">
           <button className="btn" onClick={() => { setDirty(false); setDraft(clone(d.config)) }}>Descartar</button>

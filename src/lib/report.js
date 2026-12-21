@@ -125,6 +125,6 @@ export function reportText(r) {
   const lines = ["Avida, relatório de " + r.name, "",
     "Entrou " + eur(r.now.money.in) + ", saiu " + eur(r.now.money.out) + ", poupado " + eur(r.now.money.invest) + ", sobra " + eur(r.now.money.left) + "."];
   if (r.highlights.length) lines.push("", "Correu bem:", ...r.highlights.map(x => "- " + x));
-  if (r.watch.length) lines.push("", "A ver no próximo mês:", ...r.watch.map(x => "- " + x));
+  if (r.watch.length) lines.push("", "Para acompanhar no próximo mês:", ...r.watch.map(x => "- " + x));
   return lines.join("\n");
 }

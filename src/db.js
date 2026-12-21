@@ -3,7 +3,7 @@
 // Every path is scoped to users/<uid>/ so each account only sees its own data.
 import {
   doc, collection, query, where, orderBy, limit,
-  getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, onSnapshot
+  getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, onSnapshot, writeBatch
 } from "firebase/firestore";
 
 function wrapDoc(s) {
@@ -80,5 +80,17 @@ export function createDb(firestore, uid) {
     set: data => setDoc(doc(firestore, "calendarFeeds/" + token), { ...data, uid }),
     delete: () => deleteDoc(doc(firestore, "calendarFeeds/" + token))
   });
-  return { doc: docRef, collection: colRef, feed };
+  /** Writes many documents ([[path, data]]) in batches of 400 (Firestore allows 500). */
+  async function setMany(entries, onProgress) {
+    let n = 0;
+    for (let i = 0; i < entries.length; i += 400) {
+      const b = writeBatch(firestore);
+      for (const [path, data] of entries.slice(i, i + 400)) b.set(doc(firestore, base + path), data);
+      try { await b.commit() } catch (e) { throw mapError(e) }
+      n += Math.min(400, entries.length - i);
+      if (onProgress) onProgress(n, entries.length);
+    }
+    return n;
+  }
+  return { doc: docRef, collection: colRef, feed, setMany };
 }

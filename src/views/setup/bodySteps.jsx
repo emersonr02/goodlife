@@ -2,7 +2,7 @@
 import { ChoiceCards, ChipSelect, CountUp, Stepper } from "../../ui/controls.jsx";
 import { BODY_GOALS, PACES, DIET_STYLES, healthyRange, suggestTarget, targetDate, bmi, deriveProfile, nutritionSummary } from "../../lib/body.js";
 import { ACTIVITY } from "../../lib/nutrition.js";
-import { ageFrom, monthLabel } from "../../lib/dates.js";
+import { ageFrom, monthLabel, todayKey } from "../../lib/dates.js";
 import { num0, num1 } from "../../lib/format.js";
 import { proteinOptions } from "../../catalog/foods.js";
 
@@ -20,7 +20,7 @@ function BirthBody({ a, set }) {
   const age = ageFrom(a.you.birthDate);
   return (
     <>
-      <input className="date-big" type="date" max={new Date().toISOString().slice(0, 10)} value={a.you.birthDate || ""} onChange={e => set("you.birthDate", e.target.value)} aria-label="Data de nascimento" />
+      <input className="date-big" type="date" max={todayKey()} value={a.you.birthDate || ""} onChange={e => set("you.birthDate", e.target.value)} aria-label="Data de nascimento" />
       {age > 0 && <p className="callout">Tem <b>{age} anos</b>. A idade entra no cálculo do metabolismo em repouso.</p>}
     </>
   );

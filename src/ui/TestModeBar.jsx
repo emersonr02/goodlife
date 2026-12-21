@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useData } from "../data/DataContext.jsx";
 import { useToast } from "../ui/Toast.jsx";
 import { downloadJson, exportAll } from "../lib/backup.js";
+import { backupName } from "../native/autoBackup.js";
 
 const LAST = "goodlife-last-export";
 const daysSince = iso => (iso ? Math.floor((Date.now() - new Date(iso).getTime()) / 864e5) : null);
@@ -24,7 +25,7 @@ export function TestModeBar({ account }) {
     setBusy(true);
     try {
       const data = await exportAll(d.db);
-      await downloadJson("goodlife-backup-" + new Date().toISOString().slice(0, 10) + ".json", data);
+      await downloadJson(backupName(), data);
       markExported(); toast("Cópia salva (" + Object.keys(data.docs).length + " registros).");
     } catch { toast("Não foi possível criar a cópia.") }
     setBusy(false);

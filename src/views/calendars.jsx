@@ -31,7 +31,7 @@ function DevicePicker({ open, onClose, onSaved }) {
   const toggle = id => { const base = ids || (cals || []).filter(c => c.visible).map(c => c.id); setIds(base.includes(id) ? base.filter(x => x !== id) : [...base, id]) };
   return (
     <Sheet open={open} onClose={onClose} title="Calendários do celular">
-      {cals === null ? <p className="muted">A ler os calendários…</p> : cals.length === 0 ? <p className="muted">Não há calendários neste celular.</p> : (
+      {cals === null ? <p className="muted">Lendo os calendários…</p> : cals.length === 0 ? <p className="muted">Não há calendários neste celular.</p> : (
         <div className="cal-pick">
           {cals.map(c => (
             <label key={c.id} className="cal-opt">
@@ -86,7 +86,7 @@ export function CalendarLinks({ onBusy }) {
     onBusy("");
   }
 
-  const device = () => run("A ler o calendário do celular…", async () => {
+  const device = () => run("Lendo o calendário do celular…", async () => {
     if (!prefs.on) {
       if (!(await askCalendarAccess())) { toast("Sem permissão para ler o calendário. Pode dar a permissão nas configurações do Android."); return }
       setDevicePrefs({ on: true });
@@ -107,8 +107,8 @@ export function CalendarLinks({ onBusy }) {
     setPrefs(devicePrefs());
     toast((r.calendar.created ? "Criei o calendário Avida no celular. " : "") + r.created + " eventos novos, " + r.removed + " removidos.");
   });
-  const google = () => run("A ler o Google Calendar…", async () => toast(result("Google", await syncGoogle(d, true))));
-  const outlook = () => run("A ler o Outlook…", async () => toast(result("Outlook", await syncOutlook(d, true))));
+  const google = () => run("Lendo o Google Calendar…", async () => toast(result("Google", await syncGoogle(d, true))));
+  const outlook = () => run("Lendo o Outlook…", async () => toast(result("Outlook", await syncOutlook(d, true))));
   const off = (src, extra) => run("Desligando…", async () => { await syncSource(d, src, []); extra && extra(); toast(src.name + " desligado.") });
 
   const native = deviceCalendarSupported();

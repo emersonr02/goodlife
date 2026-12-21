@@ -12,9 +12,9 @@ export function Welcome({ onStart, account, onSignOut }) {
   const [progress, setProgress] = useState(null);
   async function onFile(file) {
     if (!file) return;
-    setProgress("A ler o arquivo…");
+    setProgress("Lendo o arquivo…");
     try {
-      const n = await importAll(d.db, file, (k, total) => setProgress("A importar " + k + " de " + total + "…"));
+      const n = await importAll(d.db, file, (k, total) => setProgress("Importando " + k + " de " + total + "…"));
       toast(n + " registros importados.");
     } catch (e) {
       toast(e && e.message === "invalid" ? "Esse arquivo não é uma cópia da Avida." : "A importação parou a meio. Tente de novo.");
@@ -58,9 +58,9 @@ export function MoveTestData({ big }) {
   const n = Object.keys(docs).length;
   if (!n || !docs["config/main"]) return null;
   async function move() {
-    setProgress("A passar 0 de " + n + "…");
+    setProgress("Transferindo 0 de " + n + "…");
     try {
-      const done = await importDocs(d.db, docs, (k, total) => setProgress("A passar " + k + " de " + total + "…"));
+      const done = await importDocs(d.db, docs, (k, total) => setProgress("Transferindo " + k + " de " + total + "…"));
       if (done === n) clearLocalDb();
       toast(done + " registros passados para a sua conta.");
       setGone(true);

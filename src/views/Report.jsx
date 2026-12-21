@@ -49,7 +49,7 @@ export function Report() {
             <Card title="Correu bem" className="report-good">
               {r.highlights.length ? <ul>{r.highlights.map((x, i) => <li key={i}>{x}</li>)}</ul> : <p className="muted small">Nada a destacar ainda.</p>}
             </Card>
-            <Card title="A ver no próximo mês" className="report-watch">
+            <Card title="Para acompanhar no próximo mês" className="report-watch">
               {r.watch.length ? <ul>{r.watch.map((x, i) => <li key={i}>{x}</li>)}</ul> : <p className="muted small">Nada a corrigir. Bom mês.</p>}
             </Card>
           </div>

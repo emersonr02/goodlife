@@ -15,15 +15,26 @@ export async function bankStatus() {
 }
 export async function openBankSettings() { try { await Bank.openSettings() } catch (_) { /* not available */ } }
 
+const SKIPPED = "avida-bank-skipped";
+/** Apps that posted something like a payment but are not on the bank list (package names only). */
+export function skippedApps() { try { return JSON.parse(localStorage.getItem(SKIPPED) || "[]") } catch (_) { return [] } }
+
+/** Packages added by hand in Ajustes, also handed to the listener (APK 69 or later). */
+export async function setExtraBankApps(pkgs) { try { await Bank.setExtraPackages({ packages: pkgs }) } catch (_) { /* older APK: the app filters on its side */ } }
+
 /** Collects what the listener kept since last time. */
-export async function collectPayments(tx) {
+export async function collectPayments(tx, extraPkgs = []) {
   if (!isNative()) return;
   try {
     const r = await Bank.take();
     const raw = (r && r.items) || [];
+    if (r && r.skipped && r.skipped.length) {
+      const known = new Set(extraPkgs);
+      try { localStorage.setItem(SKIPPED, JSON.stringify([...new Set([...skippedApps(), ...r.skipped])].filter(p => !known.has(p)).slice(-20))) } catch (_) { /* ignore */ }
+    }
     if (!raw.length) return;
     const s = read();
-    const fresh = freshProposals(raw.map(parseBankNotification), tx, [...s.seen, ...s.items.map(i => i.id)]);
+    const fresh = freshProposals(raw.map(n => parseBankNotification(n, extraPkgs)), tx, [...s.seen, ...s.items.map(i => i.id)]);
     write({ items: [...s.items, ...fresh], seen: [...s.seen, ...fresh.map(f => f.id)] });
   } catch (_) { /* listener off */ }
 }

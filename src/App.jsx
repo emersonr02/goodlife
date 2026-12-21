@@ -37,12 +37,13 @@ import { todayKey } from "./lib/dates.js";
 import { billAtRate, foreignOf, rateFor, refreshEstimates } from "./lib/fx.js";
 import { autoHealth } from "./native/health.js";
 import { updateWidget } from "./native/widget.js";
-import { collectPayments } from "./native/bankWatch.js";
+import { collectPayments, setExtraBankApps } from "./native/bankWatch.js";
 import { publishFeed } from "./data/calendarFeed.js";
 import { onNotificationAction } from "./native/bridge.js";
 import { handleNotificationAction } from "./native/notifActions.js";
 import { useToast } from "./ui/Toast.jsx";
 import { autoCoach } from "./lib/coachRun.js";
+import { autoBackup } from "./native/autoBackup.js";
 import { applyPendingUpdate, applyUpdateNow, checkForUpdate, markAppReady } from "./native/liveUpdate.js";
 import { CloseDay } from "./views/CloseDay.jsx";
 
@@ -103,7 +104,7 @@ function Shell({ onSignOut, account }) {
   // The phone's calendar is refreshed when the app opens and whenever it comes back to the front.
   const dataRef = useRef(data);
   dataRef.current = data;
-  useEffect(() => { if (data.loaded) { autoSync(data); autoHealth(data); collectPayments(data.tx) } }, [data.loaded]);
+  useEffect(() => { if (data.loaded) { autoSync(data); autoHealth(data); collectPayments(data.tx, (data.config && data.config.bankExtraPkgs) || []); setExtraBankApps((data.config && data.config.bankExtraPkgs) || []) } }, [data.loaded]);
   // Buttons pressed on notifications ("Paguei", "Gastei…") are handled once the data is in.
   const shellToast = useToast();
   useEffect(() => {
@@ -144,13 +145,15 @@ function Shell({ onSignOut, account }) {
   }, [data.loaded, data.ready, data.config, data.tx.length]);
   // Nutri and Personal: the weekly (from Monday) and monthly (first week) reviews run by themselves
   useEffect(() => { if (data.loaded) { const t = setTimeout(() => autoCoach(dataRef.current), 4000); return () => clearTimeout(t) } }, [data.loaded]);
+  // a full copy to Documents/Avida once a week (only with the data loaded from the server)
+  useEffect(() => { if (data.loaded) { const t = setTimeout(() => autoBackup(dataRef.current.db), 8000); return () => clearTimeout(t) } }, [data.loaded]);
   // the watch keeps counting: read it again every 15 minutes while the app is open
   useEffect(() => {
     const t = setInterval(() => { if (document.visibilityState === "visible") autoHealth(dataRef.current) }, 15 * 60000);
     return () => clearInterval(t);
   }, []);
   useEffect(() => {
-    const on = () => { if (document.visibilityState === "visible") { autoSync(dataRef.current); autoHealth(dataRef.current); collectPayments(dataRef.current.tx) } };
+    const on = () => { if (document.visibilityState === "visible") { autoSync(dataRef.current); autoHealth(dataRef.current); collectPayments(dataRef.current.tx, (dataRef.current.config && dataRef.current.config.bankExtraPkgs) || []) } };
     document.addEventListener("visibilitychange", on);
     return () => document.removeEventListener("visibilitychange", on);
   }, []);

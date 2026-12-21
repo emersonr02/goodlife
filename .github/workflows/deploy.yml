@@ -17,7 +17,16 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm test
+      # A version that fails any test (unit or end-to-end) is not published: it would reach the
+      # phone by itself through the live update.
+      - name: Unit tests
+        run: npm test
+        env:
+          TZ: Europe/Lisbon
+      - name: End-to-end tests (Chrome)
+        run: npm run e2e
+        env:
+          TZ: Europe/Lisbon
       - name: Version of this build
         run: echo "VITE_APP_VERSION=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
       - name: Build
@@ -34,6 +43,14 @@ jobs:
           # the updater refuses a download without the SHA-256 of the zip
           SUM=$(sha256sum "dist/update/bundle-$VITE_APP_VERSION.zip" | cut -d' ' -f1)
           printf '{"version":"%s","file":"bundle-%s.zip","checksum":"%s"}\n' "$VITE_APP_VERSION" "$VITE_APP_VERSION" "$SUM" > dist/update/latest.json
+      # The signed and encrypted copy, the only one an APK with the public key accepts.
+      - name: Sign the app update
+        env:
+          UPDATE_PRIVATE_KEY: ${{ secrets.UPDATE_PRIVATE_KEY }}
+        run: |
+          if [ -z "$UPDATE_PRIVATE_KEY" ]; then echo "::warning::UPDATE_PRIVATE_KEY not set: only the unsigned update is published"; exit 0; fi
+          OUT=$(node scripts/sign-update.mjs "dist/update/bundle-$VITE_APP_VERSION.zip" "dist/update/bundle-$VITE_APP_VERSION.signed.zip")
+          node -e 'const o=JSON.parse(process.argv[1]);const v=process.argv[2];process.stdout.write(JSON.stringify({version:v,file:"bundle-"+v+".signed.zip",checksum:o.checksum,sessionKey:o.sessionKey})+"\n")' "$OUT" "$VITE_APP_VERSION" > dist/update/latest-signed.json
       - name: Deploy hosting and Firestore rules
         if: ${{ env.HAS_SA == 'true' }}
         run: |

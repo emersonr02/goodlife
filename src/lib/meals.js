@@ -61,8 +61,7 @@ export function lastMeal(foodLog, meal, before = todayKey(), lookback = 7) {
  * `days` days, scaled to `weekDays` days. [{ name, grams, count, days }] by how often eaten.
  */
 export function shoppingList(foodLog, today, { days = 14, weekDays = 7 } = {}) {
-  const from = new Date(today + "T12:00"); from.setDate(from.getDate() - days);
-  const fromKey = from.toISOString().slice(0, 10);
+  const fromKey = shiftDay(today, -days);
   const by = new Map();
   for (const e of foodLog || []) {
     if (!e.date || e.date < fromKey || e.date >= today || !e.name) continue;

@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, useRef } from "react";
+import { COLLECTION_KEYS } from "./collections.js";
 import { oddValue } from "../lib/sanity.js";
 import { studyEvents } from "../lib/study.js";
 import { useToast } from "../ui/Toast.jsx";
@@ -16,7 +17,7 @@ export function errorText(e) {
   const code = e && e.code;
   if (code === "quota_exceeded") return "A base de dados está cheia. Apague registros antigos.";
   if (code === "invalid_argument") return "Não foi possível salvar: sem permissão ou dados inválidos.";
-  if (code === "resource_exhausted") return "Demasiadas alterações seguidas. Espera uns segundos.";
+  if (code === "resource_exhausted") return "Muitas alterações seguidas. Aguarde alguns segundos.";
   return "Não foi possível salvar. Verifique a conexão e tente de novo.";
 }
 
@@ -44,7 +45,7 @@ export function DataProvider({ db, user, children }) {
     const unsubs = [];
     // `ready` turns true once every listener has answered once (or failed), so screens that
     // read several collections at mount (the guided setup) never start from half the data.
-    const KEYS = ["config", "routine", "tx", "weights", "sleep", "workouts", "media", "wishlist", "reviews", "tasks", "debts", "foodLog", "foods", "goals", "water", "events", "closures", "steps", "subjects", "studyItems", "cards", "langSessions", "recipes", "savedMeals", "leftovers", "deadlines", "funds", "habits", "habitLogs", "people", "projects", "journal", "screen", "games"];
+    const KEYS = ["config", "routine", ...COLLECTION_KEYS.map(([k]) => k)];
     const heard = new Set();
     const hear = key => { heard.add(key); return heard.size >= KEYS.length };
     const put = (key, value) => { const all = hear(key); setState(s => ({ ...s, [key]: value, ready: s.ready || all })) };

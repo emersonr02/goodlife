@@ -15,6 +15,9 @@ on:
 
 jobs:
   apk:
+    # A push only builds once the update key is set (vars.UPDATE_PUBLIC_KEY): every APK from
+    # here on must refuse unsigned updates. Running it by hand always builds.
+    if: ${{ github.event_name == 'workflow_dispatch' || vars.UPDATE_PUBLIC_KEY != '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -37,14 +40,14 @@ jobs:
           VITE_MS_CLIENT_ID: ${{ vars.MS_CLIENT_ID }}
           VITE_FEED_URL: ${{ vars.FEED_URL }}
           VITE_AI_URL: ${{ vars.AI_URL }}
+      # The public key of the update signature goes into the APK (the private one is only in the CI).
+      - name: Add the update public key
+        env:
+          UPDATE_PUBLIC_KEY: ${{ vars.UPDATE_PUBLIC_KEY }}
+        run: |
+          if [ -z "$UPDATE_PUBLIC_KEY" ]; then echo "::warning::UPDATE_PUBLIC_KEY not set: this APK accepts unsigned updates"; exit 0; fi
+          node -e 'const f="capacitor.config.json";const fs=require("fs");const c=JSON.parse(fs.readFileSync(f,"utf8"));c.plugins.CapacitorUpdater.publicKey=process.env.UPDATE_PUBLIC_KEY.trim();fs.writeFileSync(f,JSON.stringify(c,null,2))'
       - run: npx cap sync android
-      # Until the release key is set, keep one debug key across builds so each new APK
-      # installs over the previous one instead of asking to uninstall it first.
-      - name: Keep the same debug key between builds
-        uses: actions/cache@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: goodlife-debug-keystore-v1
       - name: Restore signing key
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -53,7 +56,8 @@ jobs:
             echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
             echo "GOODLIFE_KEYSTORE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
           else
-            echo "::warning::ANDROID_KEYSTORE_BASE64 not set: APK signed with a temporary debug key"
+            # a temporary key would make the next APK refuse to install over this one
+            echo "::error::ANDROID_KEYSTORE_BASE64 not set: no APK without the release key"; exit 1
           fi
       - name: Build APK
         working-directory: android

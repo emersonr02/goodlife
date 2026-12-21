@@ -3,6 +3,8 @@
 // background and switches to it the next time it starts; with no internet it keeps the last one.
 // If a new version fails to start (notifyAppReady not called in time), the plugin goes back to the
 // previous one. A new APK is only needed for native changes (permissions, plugins).
+// From APK 69 the app holds a public key (capacitor.config.json, set by android.yml) and only
+// accepts updates signed with the private key kept in the CI (update/latest-signed.json).
 import { Capacitor } from "@capacitor/core";
 
 export const APP_VERSION = (import.meta.env && import.meta.env.VITE_APP_VERSION) || "dev";
@@ -41,7 +43,15 @@ export async function checkForUpdate({ loud = false } = {}) {
     const list = await U.list().catch(() => ({ bundles: [] }));
     let bundle = (list.bundles || []).find(b => b.version === latest.version && b.status !== "error");
     step = "baixar a versão " + latest.version;
-    if (!bundle) bundle = await U.download({ url: BASE + latest.file, version: latest.version, checksum: latest.checksum || "" });
+    if (!bundle) {
+      // Signed and encrypted copy first: an APK with the public key (69 or later) only accepts
+      // this one. Older APKs cannot open it and take the plain copy.
+      const signed = await fetch(BASE + "latest-signed.json?t=" + Date.now(), { cache: "no-store" }).then(x => (x.ok ? x.json() : null)).catch(() => null);
+      if (signed && signed.version === latest.version && signed.sessionKey) {
+        try { bundle = await U.download({ url: BASE + signed.file, version: latest.version, checksum: signed.checksum, sessionKey: signed.sessionKey }) } catch (_) { bundle = null }
+      }
+      if (!bundle) bundle = await U.download({ url: BASE + latest.file, version: latest.version, checksum: latest.checksum || "" });
+    }
     step = "preparar a versão " + latest.version;
     await U.next({ id: bundle.id });
     remember({ state: "ready", version: latest.version });

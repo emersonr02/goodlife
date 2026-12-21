@@ -21,7 +21,7 @@ export async function listenOnce() {
     rec.lang = "pt-PT"; rec.interimResults = false; rec.maxAlternatives = 1;
     let said = "";
     rec.onresult = e => { said = (e.results[0] && e.results[0][0] && e.results[0][0].transcript) || "" };
-    rec.onerror = e => reject(new Error(e.error === "not-allowed" ? "Sem permissão para o microfone." : "Não percebi. Tente de novo."));
+    rec.onerror = e => reject(new Error(e.error === "not-allowed" ? "Sem permissão para o microfone." : "Não entendi. Tente de novo."));
     rec.onend = () => resolve(said);
     rec.start();
   });

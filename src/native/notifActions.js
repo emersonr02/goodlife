@@ -23,7 +23,7 @@ export async function handleNotificationAction(d, { actionId, input, extra }) {
     const text = String(input || "").trim();
     if (!text) return null;
     const r = describe(parseCommand(/gast|paguei|comprei/i.test(text) ? text : "gastei " + text), d);
-    if (!r || r.kind !== "expense" || !(r.amount > 0) || !r.category) { location.hash = "financas"; return "Não percebi \"" + text + "\". Registre em Finanças." }
+    if (!r || r.kind !== "expense" || !(r.amount > 0) || !r.category) { location.hash = "financas"; return "Não entendi \"" + text + "\". Registre em Finanças." }
     const data = { type: "out", date: r.date, month: r.date.slice(0, 7), category: r.category, amount: round2(r.amount), note: r.note || "" };
     const debt = (d.debts || []).find(x => !x.closed && x.category === r.category);
     if (debt) data.debtId = debt.id;
@@ -31,7 +31,7 @@ export async function handleNotificationAction(d, { actionId, input, extra }) {
   }
   if (actionId === "weigh") {
     const kg = toNum(input);
-    if (!(kg > 25 && kg < 400)) { location.hash = "saude"; return "Peso não percebido. Registre em Saúde." }
+    if (!(kg > 25 && kg < 400)) { location.hash = "saude"; return "Peso não entendido. Registre em Saúde." }
     return (await d.save("weights/" + tk, { date: tk, kg: round2(kg) })) ? "Peso salvo: " + num1(kg) + " kg." : null;
   }
   if (actionId === "taskdone") {

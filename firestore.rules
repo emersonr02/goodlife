@@ -1,18 +1,22 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Each signed-in user can only read and write their own subtree.
+    // A personal app: only the owner's account (its Firebase uid, not a secret) can read or write.
+    // Any other Google account that signs in gets nothing and cannot spend the free quota.
+    function isOwner() {
+      return request.auth != null && request.auth.uid == "RBO0NF6EPINCG4e0Bsj91EXXgf73";
+    }
     match /users/{uid}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, write: if isOwner() && request.auth.uid == uid;
     }
     // Calendar feed: a private .ics, readable by whoever has its long random id (the link),
     // written only by its owner. It holds the routine, payments and tasks, nothing else.
     match /calendarFeeds/{token} {
       allow get: if token.size() >= 24;
       allow list: if false;
-      allow create, update: if request.auth != null && request.resource.data.uid == request.auth.uid
+      allow create, update: if isOwner() && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(["uid", "ics", "updatedAt"]) && request.resource.data.ics.size() < 900000;
-      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow delete: if isOwner() && resource.data.uid == request.auth.uid;
     }
     match /{document=**} {
       allow read, write: if false;

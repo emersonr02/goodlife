@@ -19,7 +19,7 @@ import { SECTIONS } from "./setup/SetupFlow.jsx";
 import { Ico } from "../ui/icons.jsx";
 import { bankStatus, openBankSettings } from "../native/bankWatch.js";
 import { iucEstimate, iucSchedule } from "../lib/iuc.js";
-import { healthSupported, healthPrefs, setHealthPrefs, healthAvailability, askHealthAccess, syncHealth, openHealthSettings } from "../native/health.js";
+import { healthSupported, healthPrefs, setHealthPrefs, healthAvailability, askHealthAccess, syncHealth, openHealthSettings, sleepStatusText } from "../native/health.js";
 
 const APK_URL = "https://github.com/emersonr02/goodlife/releases/latest";
 
@@ -188,14 +188,16 @@ function Watch() {
       setBusy("A ler o relógio…");
       const r = await syncHealth(d);
       setP(healthPrefs());
-      toast(r.nights + r.steps + r.weights ? "Lido: " + r.nights + " noites, " + r.steps + " dias de passos, " + r.weights + " pesos." : "Ligado, mas o Health Connect ainda não tem dados. Confirme que o app do relógio compartilha com ele.");
+      toast(r.nights + r.steps + r.weights ? sleepStatusText(r.sleep) + " Lido: " + r.nights + " noites, " + r.steps + " dias de passos, " + r.weights + " pesos." : "Ligado, mas o Health Connect ainda não tem dados. Confirme que o app do relógio compartilha com ele.");
     } catch (_) { toast("Não foi possível ler o Health Connect.") }
     setBusy("");
   }
   const ago = p.last ? Math.round((Date.now() - new Date(p.last).getTime()) / 60000) : null;
   return (
     <Card title="Relógio" aside="Health Connect">
-      <p className="muted small" style={{ margin: 0 }}>O sono, os passos e o peso que o relógio mede entram sozinhos sempre que abre o app. O que registrar à mão nunca é substituído.</p>
+      <p className="muted small" style={{ margin: 0 }}>O sono, os passos e o peso que o relógio mede entram sozinhos sempre que abre o app. O que escrever à mão nunca é substituído; o palpite de um toque pela rotina, sim.</p>
+      {p.on && p.sleep && <p className="small" style={{ margin: 0 }}>{sleepStatusText(p.sleep)}</p>}
+      {p.on && p.sleep && p.sleep.allowed === false && <div><button type="button" className="btn small" onClick={async () => { try { await askHealthAccess(); await syncHealth(d); setP(healthPrefs()) } catch (_) { toast("Não foi possível pedir a permissão.") } }}>Pedir acesso ao sono</button></div>}
       {p.on && <p className="small" style={{ margin: 0 }}>Ligado{ago != null ? ", atualizado " + (ago < 1 ? "agora mesmo" : ago < 60 ? "há " + ago + " min" : "há " + Math.round(ago / 60) + " h") : ""}.</p>}
       <div className="inline-form">
         <button className="btn primary" onClick={connect} disabled={!!busy}>{busy || (p.on ? "Atualizar agora" : "Ligar ao Health Connect")}</button>

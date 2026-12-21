@@ -83,3 +83,10 @@ test("meal and spending reminders only when nothing is logged", async () => {
   assert.ok(ids.includes(5500), "dinner still missing");
   assert.ok(ids.includes(5100), "no spending logged");
 });
+
+test("the watch's night replaces the routine guess, not a typed one", async () => {
+  const { healthWrites } = await import("../src/lib/healthSync.js");
+  const night = { date: "2026-12-21", month: "2026-12", hours: 6.2, source: "health-connect" };
+  assert.equal(healthWrites({ nights: [night], steps: [], weights: [] }, { sleep: [{ date: "2026-12-21", hours: 7.5, source: "rotina" }] }).length, 1);
+  assert.equal(healthWrites({ nights: [night], steps: [], weights: [] }, { sleep: [{ date: "2026-12-21", hours: 7.5 }] }).length, 0);
+});

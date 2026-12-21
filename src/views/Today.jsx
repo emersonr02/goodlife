@@ -413,7 +413,7 @@ export function Today({ onQuick, account }) {
       setBusy(null);
       if (id) toast("Salário de " + money(x.amount) + " registrado.");
     } else if (x.type === "sleep") {
-      if (x.hours) { if (await d.save("sleep/" + tk, { date: tk, month: tk.slice(0, 7), hours: x.hours })) toast("Sono registrado: " + numH(x.hours) + " h. Toque em Sono para corrigir.") }
+      if (x.hours) { if (await d.save("sleep/" + tk, { date: tk, month: tk.slice(0, 7), hours: x.hours, source: "rotina" })) toast("Sono registrado: " + numH(x.hours) + " h. Toque em Sono para corrigir.") }
       else onQuick("sleep");
     } else if (x.type === "weight") onQuick("weight");
     else if (x.type === "workout") navigate("treinar/" + x.planDay);

@@ -81,11 +81,14 @@ export function weightsFrom(records) {
  * What to write: steps always (they only grow during the day); sleep and weight only for days
  * the person has not logged by hand. Returns [[path, data]].
  */
+/** A night typed by hand (not the watch, not the one-tap guess from the routine). */
+export const sleepKeptByHand = (sleep, date) => (sleep || []).some(x => x.date === date && x.source !== "health-connect" && x.source !== "rotina");
+
 export function healthWrites({ nights, steps, weights }, existing) {
   const out = [];
   const manual = (list, date) => (list || []).some(x => x.date === date && x.source !== "health-connect");
   const same = (list, date, k, v) => (list || []).some(x => x.date === date && x[k] === v);
-  for (const n of nights) if (!manual(existing.sleep, n.date) && !same(existing.sleep, n.date, "hours", n.hours)) out.push(["sleep/" + n.date, n]);
+  for (const n of nights) if (!sleepKeptByHand(existing.sleep, n.date) && !same(existing.sleep, n.date, "hours", n.hours)) out.push(["sleep/" + n.date, n]);
   for (const s of steps) if (!same(existing.steps, s.date, "steps", s.steps)) out.push(["steps/" + s.date, { ...s, syncedAt: new Date().toISOString() }]);
   for (const w of weights) if (!manual(existing.weights, w.date) && !same(existing.weights, w.date, "kg", w.kg)) out.push(["weights/" + w.date, w]);
   return out;

@@ -1,7 +1,7 @@
 // Health Connect (Android): reads sleep, steps and weight that the watch app (Zepp, Samsung
 // Health, Google Fit…) already writes there. Nothing is written back.
 import { isNative } from "./bridge.js";
-import { nightsFrom, stepsFrom, weightsFrom, healthWrites } from "../lib/healthSync.js";
+import { nightsFrom, stepsFrom, weightsFrom, healthWrites, sleepKeptByHand } from "../lib/healthSync.js";
 
 const PREF = "goodlife-health";
 const TYPES = ["SleepSession", "Steps", "Weight"];
@@ -47,18 +47,25 @@ export async function syncHealth(d, days = 14, stepDays = days) {
   const H = (await mod()).HealthConnect;
   const endTime = new Date();
   const startTime = new Date(endTime.getTime() - days * 864e5);
-  const safe = async (type, a = startTime, b = endTime) => { try { return await readAll(H, type, a, b) } catch (_) { return [] } };
+  const errors = {};
+  const safe = async (type, a = startTime, b = endTime) => { try { return await readAll(H, type, a, b) } catch (e) { errors[type] = String((e && e.message) || e); return [] } };
   const stepRecords = [];
   for (let i = stepDays - 1; i >= 0; i--) {
     const a = new Date(endTime.getFullYear(), endTime.getMonth(), endTime.getDate() - i);
     const b = i === 0 ? endTime : new Date(a.getFullYear(), a.getMonth(), a.getDate() + 1);
     stepRecords.push(...(await safe("Steps", a, b)));
   }
-  const data = { nights: nightsFrom(await safe("SleepSession")), steps: stepsFrom(stepRecords), weights: weightsFrom(await safe("Weight")) };
+  const sleepRecords = await safe("SleepSession");
+  const data = { nights: nightsFrom(sleepRecords), steps: stepsFrom(stepRecords), weights: weightsFrom(await safe("Weight")) };
   const writes = healthWrites(data, { sleep: d.sleep, steps: d.steps, weights: d.weights });
   await Promise.all(writes.map(([path, doc]) => d.save(path, doc, { quiet: true })));
-  setHealthPrefs({ last: new Date().toISOString() });
-  return { nights: data.nights.length, steps: data.steps.length, weights: data.weights.length, written: writes.length };
+  let sleepAllowed = null;
+  try { sleepAllowed = !!(await H.checkHealthPermissions({ read: ["SleepSession"], write: [] })).hasAllPermissions } catch (_) { sleepAllowed = null }
+  // nights from the watch left alone because that day was typed by hand
+  const kept = data.nights.filter(n => sleepKeptByHand(d.sleep, n.date)).map(n => n.date);
+  const sleep = { allowed: sleepAllowed, records: sleepRecords.length, nights: data.nights.length, kept, error: errors.SleepSession || "", last: data.nights.length ? data.nights[data.nights.length - 1] : null };
+  setHealthPrefs({ last: new Date().toISOString(), sleep: { ...sleep, at: new Date().toISOString() } });
+  return { nights: data.nights.length, steps: data.steps.length, weights: data.weights.length, written: writes.length, sleep };
 }
 
 let running = false;
@@ -84,4 +91,14 @@ export async function syncHealthNow(d) {
   if (running) return null;
   running = true;
   try { return await syncHealth(d, 3, 3) } finally { running = false }
+}
+
+/** One line on how the watch's sleep is arriving, for the sync button and Ajustes. */
+export function sleepStatusText(sl) {
+  if (!sl) return "";
+  if (sl.allowed === false) return "Sono: sem permissão. Em Health Connect, Permissões de apps, Avida, ligue Sono.";
+  if (sl.error) return "Sono: o Health Connect deu erro ao ler (" + sl.error.slice(0, 80) + ").";
+  if (!sl.records) return "Sono: o Health Connect não tem nenhuma noite dos últimos dias. O app do relógio não está enviando o sono para ele.";
+  if (sl.kept.length && sl.kept.length === sl.nights) return "Sono: o relógio tem " + sl.nights + (sl.nights === 1 ? " noite" : " noites") + ", mas esses dias foram registrados à mão e não são substituídos. Apague-os em Treino, Sono.";
+  return "Sono: " + sl.nights + (sl.nights === 1 ? " noite lida" : " noites lidas") + (sl.last ? ", a última " + String(sl.last.hours).replace(".", ",") + " h" : "") + (sl.kept.length ? "; " + sl.kept.length + " com registro à mão mantido" : "") + ".";
 }

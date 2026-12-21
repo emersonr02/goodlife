@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useData } from "../data/DataContext.jsx";
 import { useToast } from "./Toast.jsx";
-import { healthPrefs, healthSupported, syncHealthNow } from "../native/health.js";
+import { healthPrefs, healthSupported, sleepStatusText, syncHealthNow } from "../native/health.js";
 import { todayKey } from "../lib/dates.js";
 import { num0 } from "../lib/format.js";
 
@@ -19,7 +19,7 @@ export function HealthSyncButton({ compact = false }) {
     setBusy(true);
     try {
       const r = await syncHealthNow(d);
-      toast(r && r.written ? "Relógio sincronizado." : "Relógio sincronizado, sem mudanças.");
+      toast((r && r.written ? "Relógio sincronizado." : "Relógio sincronizado, sem mudanças.") + (r && r.sleep ? " " + sleepStatusText(r.sleep) : ""));
     } catch (_) { toast("Não foi possível ler o Health Connect. Verifique a permissão em Ajustes.") }
     setBusy(false); setTick(x => x + 1);
   }

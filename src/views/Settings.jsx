@@ -1,5 +1,6 @@
 import { APP_VERSION, applyUpdateNow, checkForUpdate, lastUpdateCheck } from "../native/liveUpdate.js";
 import { aiConfigured, aiUsage, pacificDay } from "../data/ai.js";
+import { THEMES, getTheme, setTheme } from "../lib/theme.js";
 import { getAuth } from "firebase/auth";
 import { useEffect, useState } from "react";
 import { useData } from "../data/DataContext.jsx";
@@ -62,6 +63,17 @@ function AndroidApp({ account }) {
             <div><button className="btn primary" type="submit" disabled={busy}>Definir senha</button></div>
           </form>
         )}
+    </Card>
+  );
+}
+
+function Appearance() {
+  const [t, setT] = useState(getTheme());
+  return (
+    <Card title="Aparência">
+      <div className="chipset small" role="group" aria-label="Tema">
+        {THEMES.map(([k, l]) => <button key={k} type="button" aria-pressed={t === k} onClick={() => { setTheme(k); setT(k) }}>{l}</button>)}
+      </div>
     </Card>
   );
 }
@@ -522,6 +534,7 @@ export function Settings({ onSignOut, account }) {
       <Fold title="Plano de treino" hint={((draft.workoutPlan || []).length) + " dias"}><TrainingPlan c={draft} set={set} /></Fold>
       <Fold title="Projetos das tarefas" hint={((draft.projects || []).length || "sem") + " projetos"}><Card title="Tarefas"><ListField label="Projetos" value={draft.projects} onChange={v => set("projects", v)} /></Card></Fold>
       <Fold title="Carro e IUC" hint={draft.car && draft.car.firstReg ? "IUC estimado" : "para estimar o IUC e lembrar o pagamento"}><Car c={draft} set={set} /></Fold>
+      <Appearance />
       <Watch />
       <BankNotifications />
       <Calendars />

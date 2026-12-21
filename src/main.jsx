@@ -3,6 +3,9 @@ import "@fontsource-variable/unbounded";
 import "./styles.css";
 import "./ui/ui.css";
 import { createRoot } from "react-dom/client";
+import { applyTheme } from "./lib/theme.js";
+
+applyTheme();
 import { initializeApp } from "firebase/app";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
 import {

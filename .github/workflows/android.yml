@@ -1,6 +1,6 @@
 name: Android APK
 
-# A new APK is only needed when the native side changes; everything else reaches the phone as an
+# A new APK is only needed when the native side changes (APK 69: update public key, bank app filter, no Android backup); everything else reaches the phone as an
 # update from the site (see src/native/liveUpdate.js). Run it by hand for anything else.
 on:
   push:

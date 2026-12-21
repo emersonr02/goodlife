@@ -12,7 +12,7 @@
 //   MODEL           optional, tried before the list below
 //   APP_ORIGINS     optional, comma-separated origins for CORS (default: the app's sites)
 const PROJECT = "goodlife-49327";
-const VERSION = "2026-12-17a";
+const VERSION = "2026-12-21b";
 // Tried in order until one answers: the MODEL variable first, then aliases that Google keeps
 // pointing at a current model (so a retired model name never breaks the app).
 const MODELS = ["gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-2.5-flash"];
@@ -56,9 +56,16 @@ const SCHEMAS = {
       expenses: { type: "array", items: { type: "object", properties: { amount: { type: "number" }, category: { type: "string" }, note: { type: "string" } }, required: ["amount", "category", "note"] } },
       sets: { type: "array", items: { type: "object", properties: { exercise: { type: "string" }, sets: { type: "number" }, reps: { type: "number" }, kg: { type: "number" } }, required: ["exercise", "sets", "reps", "kg"] } },
       events: { type: "array", items: { type: "object", properties: { title: { type: "string" }, date: { type: "string" }, start: { type: "string" }, end: { type: "string" } }, required: ["title", "date", "start", "end"] } },
-      activities: { type: "array", items: { type: "object", properties: { what: { type: "string", enum: ["treino", "outro"] }, title: { type: "string" }, date: { type: "string" }, start: { type: "string" }, end: { type: "string" } }, required: ["what", "title", "date", "start", "end"] } }
+      activities: { type: "array", items: { type: "object", properties: { what: { type: "string", enum: ["treino", "outro"] }, title: { type: "string" }, date: { type: "string" }, start: { type: "string" }, end: { type: "string" } }, required: ["what", "title", "date", "start", "end"] } },
+      routine: { type: "array", items: { type: "object", properties: {
+        action: { type: "string", enum: ["move_gym", "skip_gym", "move_work", "gym_days"] },
+        from: { type: "string" }, to: { type: "string" },
+        start: { type: "string" }, end: { type: "string" },
+        relative: { type: "string", enum: ["none", "after_work", "before_work"] },
+        days: { type: "array", items: { type: "number" } }
+      }, required: ["action", "from", "to", "start", "end", "relative", "days"] } }
     },
-    required: ["food", "meal", "expenses", "sets", "events", "activities"]
+    required: ["food", "meal", "expenses", "sets", "events", "activities", "routine"]
   },
   photo: {
     type: "object",
@@ -71,6 +78,14 @@ const SCHEMAS = {
     required: ["kind", "food", "expenses", "store"]
   },
   ask: { type: "object", properties: { answer: { type: "string" } }, required: ["answer"] },
+  label: {
+    type: "object",
+    properties: {
+      found: { type: "boolean" }, name: { type: "string" }, servingGrams: { type: "number" },
+      kcal: { type: "number" }, protein: { type: "number" }, carbs: { type: "number" }, fat: { type: "number" }
+    },
+    required: ["found", "name", "servingGrams", "kcal", "protein", "carbs", "fat"]
+  },
   coach: {
     type: "object",
     properties: {
@@ -98,7 +113,7 @@ function prompt(body) {
     "Hoje é " + String(body.today || "") + " (" + String(body.weekday || "") + "). Datas sempre em AAAA-MM-DD e horas em HH:MM (24 h).",
     "Compromissos futuros ou marcados (jantar, consulta, reunião) vão em events, com data, início e fim (sem fim dito: início + 1 h).",
     "Coisas que a pessoa já fez com hora (treinei às 7:30, corri das 18 às 19) vão em activities; what = treino para treino, ginásio, corrida ou esporte, senão outro. Sem fim dito: end vazio.",
-    "Não inventes o que a frase não diz; listas vazias quando não houver.",
+    "Não invente o que a frase não diz; listas vazias quando não houver.",
     "Frase: " + String(body.text || "").slice(0, 600)
   ].join("\n");
   if (body.kind === "photo") return [
@@ -106,12 +121,17 @@ function prompt(body) {
     "Se for um recibo de compras: lista as linhas agrupadas por categoria desta lista: " + cats + ", com o total de cada uma, e a loja (kind = receipt).",
     "Senão kind = other. Português do Brasil. Estimativas prudentes."
   ].join("\n");
+  if (body.kind === "label") return [
+    "Você vê a foto de uma tabela nutricional (rótulo). Leia os valores POR 100 g ou 100 ml: kcal, proteína, carboidratos (sem fibras) e gordura, em gramas.",
+    "Se a tabela só tiver valores por porção, converta para 100 g usando o tamanho da porção. servingGrams = tamanho da porção indicado (0 se não houver). name = nome do produto se aparecer, senão vazio.",
+    "Copie os números da tabela; não estime. Se não for uma tabela nutricional legível: found = false e números 0."
+  ].join("\n");
   if (body.kind === "coach") return [
     COACH[body.role === "personal" ? "personal" : "nutri"],
     "Escreva em português do Brasil, tom neutro e informativo, sem exclamações nem elogios vazios. Use só os números dados; não calcule valores novos nem invente dados.",
-    "headline: uma frase que resume a semana. good: até 3 pontos que foram bem, com o número. watch: até 3 pontos de atenção, com o número. next: 1 ou 2 ações concretas e pequenas para a próxima semana.",
+    "headline: uma frase que resume o período (" + (body.period === "month" ? "o mês" : "a semana") + "). good: até 3 pontos que foram bem, com o número. watch: até 3 pontos de atenção, com o número. next: 1 ou 2 ações concretas e pequenas para " + (body.period === "month" ? "o próximo mês" : "a próxima semana") + ". Dias incompletos de comida já estão fora das médias.",
     "Não dê diagnóstico, dieta fechada, medicação nem nada sobre doenças. Se houver poucos dados, diga isso no headline e deixe as listas curtas.",
-    "Dados da semana (JSON): " + JSON.stringify(body.context || {}).slice(0, 30000)
+    "Dados (" + (body.period === "month" ? "mês, comparado com o mês anterior" : "semana, comparada com a anterior") + ", JSON): " + JSON.stringify(body.context || {}).slice(0, 30000)
   ].join("\n");
   return [
     "Você é o assistente do app Avida. Responda em português do Brasil, em tom neutro e informativo, curto e direto (até 6 frases), só com base nos dados dados abaixo.",
@@ -190,7 +210,7 @@ export default {
     if (url.pathname === "/games") return json({ ok: true, ...(await games(env, body)) }, 200, headers);
     if (!SCHEMAS[body.kind]) return json({ ok: false, error: "bad-request" }, 400, headers);
     const parts = [{ text: prompt(body) }];
-    if (body.kind === "photo") {
+    if (body.kind === "photo" || body.kind === "label") {
       const img = body.image || {};
       if (!/^image\/(jpeg|png|webp)$/.test(img.mime || "") || !img.data || img.data.length > MAX_IMAGE) return json({ ok: false, error: "image" }, 400, headers);
       parts.push({ inline_data: { mime_type: img.mime, data: img.data } });

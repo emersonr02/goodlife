@@ -4,6 +4,7 @@ import { useData } from "../data/DataContext.jsx";
 import { useDayNutrition } from "../data/hooks.js";
 import { useToast } from "../ui/Toast.jsx";
 import { HealthSyncButton } from "../ui/HealthSyncButton.jsx";
+import { foodStatus, markFoodDay } from "../lib/dayComplete.js";
 import { CoachCard } from "../ui/CoachCard.jsx";
 import { AreaAction, Bar, Card, Chips, DeleteButton, Empty, Field, NumInput, PageHead, Sheet, Tile } from "../ui/kit.jsx";
 import { ChipSelect, Stepper } from "../ui/controls.jsx";
@@ -20,6 +21,7 @@ import { workoutKcal } from "../lib/training.js";
 import { MealShadow } from "../ui/MealShadow.jsx";
 import { RecipesCard, SaveMeal } from "./Recipes.jsx";
 import { AiFromText, AiPhotoButton } from "./ai.jsx";
+import { aiConfigured, aiErrorText, aiLabel, imageForAi } from "../data/ai.js";
 import { freshLeftovers, leftoverEntry, recipeEntry, savedMealItems } from "../lib/recipes.js";
 
 const slug = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -95,6 +97,20 @@ function ManualFood({ onPick }) {
   const toast = useToast();
   const [f, setF] = useState({ name: "", kcal: "", protein: "", carbs: "", fat: "", servingGrams: "100" });
   const set = (k, v) => setF(s => ({ ...s, [k]: v }));
+  const photo = useRef(null);
+  const [reading, setReading] = useState(false);
+  async function readLabel(e) {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    setReading(true);
+    try {
+      const r = await aiLabel(await imageForAi(file));
+      if (!r.found) toast("Não deu para ler a tabela. Tire a foto mais de perto, com a tabela inteira.");
+      else setF(s => ({ ...s, name: s.name || r.name || "", kcal: String(Math.round(r.kcal)), protein: String(round2(r.protein)), carbs: String(round2(r.carbs)), fat: String(round2(r.fat)), servingGrams: r.servingGrams > 0 ? String(Math.round(r.servingGrams)) : s.servingGrams }));
+    } catch (er) { toast(aiErrorText(er)) }
+    setReading(false);
+  }
   return (
     <form className="f" onSubmit={e => {
       e.preventDefault();
@@ -102,7 +118,11 @@ function ManualFood({ onPick }) {
       onPick({ name: f.name.trim(), brand: "", per100: { kcal: Math.round(toNum(f.kcal)), protein: round2(toNum(f.protein)), carbs: round2(toNum(f.carbs)), fat: round2(toNum(f.fat)) }, servingGrams: toNum(f.servingGrams) || null, source: "manual" });
     }}>
       <Field label="Nome" wide><input type="text" required maxLength={80} value={f.name} onChange={e => set("name", e.target.value)} placeholder="ex.: Sopa de legumes da mãe" /></Field>
-      <p className="muted small" style={{ margin: 0 }}>Valores por 100 g, como vêm no rótulo.</p>
+      {aiConfigured() && <>
+        <input ref={photo} type="file" accept="image/*" capture="environment" hidden onChange={readLabel} />
+        <button type="button" className="btn soft block" disabled={reading} onClick={() => photo.current.click()}><Ico name="camera" size={18} /> {reading ? "Lendo a tabela…" : "Foto da tabela nutricional"}</button>
+      </>}
+      <p className="muted small" style={{ margin: 0 }}>Valores por 100 g, como vêm no rótulo. Confira antes de salvar.</p>
       <div className="row">
         <Field label="kcal"><NumInput step="1" min="0" required value={f.kcal} onChange={v => set("kcal", v)} /></Field>
         <Field label="Proteína (g)"><NumInput step="0.1" min="0" value={f.protein} onChange={v => set("protein", v)} /></Field>
@@ -116,6 +136,23 @@ function ManualFood({ onPick }) {
 }
 
 /** Food search: the user's foods and the Portuguese catalogue first (instant, offline), then Open Food Facts. */
+/** Whether the day's food is complete; incomplete days stay out of averages and the Nutri. */
+function FoodDayStatus({ date }) {
+  const d = useData();
+  const toast = useToast();
+  const st = foodStatus(d, date);
+  if (date > todayKey() || (!st.complete && st.why === "empty")) return null;
+  const missing = st.missing ? st.missing.map(m => mealLabel(m).toLowerCase()).join(", ") : "";
+  const set = async v => { if (await markFoodDay(d, date, v)) toast(v ? "Dia marcado como completo." : "Dia marcado como incompleto: fica fora das médias.") };
+  return (
+    <div className={"day-status " + (st.complete ? "ok" : "open")}>
+      <span>{st.complete ? "Dia completo" : "Dia incompleto" + (missing ? ": sem " + missing : "")}<span className="muted small">{st.complete ? (st.why === "marked" ? ", marcado por você" : "") : ", fica fora das médias"}</span></span>
+      {st.complete ? (st.why === "marked" ? <button type="button" className="linklike small" onClick={() => set(false)}>Desmarcar</button> : null)
+        : <button type="button" className="btn small" onClick={() => set(true)}>Está completo</button>}
+    </div>
+  );
+}
+
 /** "Adicionar ao almoço", "Adicionar aos extras". */
 const addTo = l => "Adicionar " + (/s$/.test(l) ? "aos " : "ao ") + l.toLowerCase();
 
@@ -330,7 +367,8 @@ export function Nutrition() {
   const [editMine, setEditMine] = useState(null);
   const d = useData();
   const toast = useToast();
-  const [date, setDate] = useState(todayKey());
+  // "#nutricao/2026-12-20" opens that day (from the review of yesterday)
+  const [date, setDate] = useState(() => { const a = (location.hash.split("/")[1] || ""); return /^\d{4}-\d{2}-\d{2}$/.test(a) && a <= todayKey() ? a : todayKey() });
   const [adding, setAdding] = useState(null);
   const nut = useDayNutrition(date);
   const dt = parseDay(date);
@@ -379,6 +417,7 @@ export function Nutrition() {
             <div key={l} className={"macro" + (cap && goal && v > goal ? " over" : "")}><span>{l}</span><b>{num0(v)} g</b>{goal ? <small>de {goal} g</small> : null}</div>
           ))}
         </div>
+        <FoodDayStatus date={date} />
         {t && (
           <div className="tiles">
             <Tile label="Gasto estimado" value={num0(t.burn) + " kcal"} sub={t.fromSteps ? "base " + num0(t.still) + " + passos " + num0(t.stepsKcal) + (nut.steps ? " (" + num0(nut.steps) + ")" : "") + (nut.trainKcal ? " + treino " + num0(nut.trainKcal) : "") : (nut.trainKcal ? "dia normal " + num0(t.base) + " + treino " + num0(nut.trainKcal) : "dia normal (sem passos" + (date === todayKey() && nut.steps != null ? " suficientes ainda" : "") + ")")} />

@@ -661,3 +661,20 @@ details.fold .fold-body > .card{box-shadow:none;margin:0}
 .fm-dot{margin-right:0}
 .effort-line{margin:2px 0 0}
 .load-note{margin:0 0 4px}
+.day-status{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:var(--r-md);background:var(--panel-2)}
+.day-status.ok{background:var(--train-soft);color:var(--train-ink)}
+.day-status > span{display:flex;flex-wrap:wrap;gap:4px;align-items:baseline;font-weight:600}
+.review-q{display:grid;gap:8px}.review-q p{margin:0}.review-q + .review-q{border-top:1px solid var(--line);padding-top:12px}
+.ai-edit{flex-wrap:wrap;row-gap:6px}
+.ai-fields{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-left:auto}
+.ai-fields label{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--muted)}
+.ai-fields input,.ai-fields select{border:1.5px solid var(--line-2);border-radius:10px;padding:6px 8px;background:var(--panel);color:var(--ink);font:inherit;font-size:15px;min-height:38px}
+.ai-fields input[inputmode]{width:4.6em;text-align:right;font-variant-numeric:tabular-nums}
+.coach-old summary{cursor:pointer;color:var(--ink-2);font-weight:600;font-size:14px}
+.coach-old-item{display:grid;gap:6px;padding-top:12px;border-top:1px solid var(--line);margin-top:10px}
+.coach-notice{display:grid;gap:8px}
+.coach-note{display:grid;gap:2px;padding:12px 14px;border-radius:var(--r-lg);background:var(--panel);text-decoration:none;color:var(--ink);border-left:4px solid var(--line-2)}
+.coach-note.food{border-left-color:var(--food)}
+.coach-note.train{border-left-color:var(--train)}
+.coach-note span{color:var(--ink-2);font-size:15px}
+.ai-usage{display:grid;gap:4px;padding:10px 12px;border-radius:var(--r-md);background:var(--sunk, var(--panel-2))}

@@ -80,3 +80,33 @@ export function fatigueMap(workouts, now = new Date()) {
 
 /** Colour band of a fatigue %. */
 export const fatigueTone = pct => (pct >= 75 ? "high" : pct >= 45 ? "mid" : pct >= 15 ? "low" : "fresh");
+
+/** How tired the main muscles of a list of exercises are: the most tired one, { muscle, pct, readyInH } or null. */
+export function dayFatigue(exercises, map) {
+  let worst = null;
+  for (const e of exercises || []) {
+    for (const [m, w] of Object.entries(musclesOf(e.name))) {
+      if (w < 1 || !map[m]) continue;
+      if (!worst || map[m].pct > worst.pct) worst = { muscle: m, label: MUSCLES[m].label, pct: map[m].pct, readyInH: map[m].readyInH };
+    }
+  }
+  return worst;
+}
+
+/**
+ * Before a workout: with a main muscle still ≥ 60% tired, the light version is suggested, and
+ * another plan day whose main muscles are below 35% is offered.
+ */
+export function fatigueAdvice(plan, dayIdx, workouts, now = new Date()) {
+  const map = fatigueMap(workouts, now);
+  const day = plan[dayIdx];
+  const w = day ? dayFatigue(day.exercises, map) : null;
+  if (!w || w.pct < 60) return null;
+  let alt = null;
+  plan.forEach((p, i) => {
+    if (i === dayIdx || !(p.exercises || []).length) return;
+    const f = dayFatigue(p.exercises, map);
+    if (!f || f.pct < 35) if (!alt || (f ? f.pct : 0) < alt.pct) alt = { idx: i, name: p.name, pct: f ? f.pct : 0 };
+  });
+  return { ...w, alt, text: w.label + " ainda " + w.pct + "% cansado (pronto em ~" + w.readyInH + " h). Faça a versão leve" + (alt ? " ou troque para " + alt.name.replace(/ \(.*\)/, "") + ", com os músculos descansados." : ".") };
+}

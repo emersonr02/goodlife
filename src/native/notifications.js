@@ -13,7 +13,7 @@ import { iucEstimate, iucSchedule } from "../lib/iuc.js";
 import { deadlineWarnings } from "../lib/deadlines.js";
 
 export const NOTIFICATION_KINDS = [
-  ["expenses", "Às 21h: lembrar de registrar os gastos do dia"],
+  ["expenses", "Às 21h, só se nenhum gasto foi registrado no dia"],
   ["review", "Domingo às 20h: revisão da semana"],
   ["monthStart", "Dia 1 de cada mês: salário e gastos fixos"],
   ["payments", "No dia de cada pagamento fixo, às 9h"],
@@ -21,7 +21,7 @@ export const NOTIFICATION_KINDS = [
   ["brief", "Resumo do dia ao acordar (treino, compromissos, pagamentos)"],
   ["closeDay", "Fechar o dia, à noite (confirmar treino, gastos e comida)"],
   ["events", "Compromissos marcados na Avida, 15 min antes"],
-  ["meals", "Às 14h e às 20h30 se ainda não registrou a refeição"],
+  ["meals", "Às 15h e às 21h30, só se o almoço ou o jantar não foi registrado"],
   ["bedtime", "Meia hora antes da hora de deitar"],
   ["workout", "Nos dias de treino, 15 minutos antes do ginásio"],
   ["weighIn", "À segunda de manhã: pesagem da semana"],
@@ -49,7 +49,19 @@ export function dayAnchors(config, routine) {
 // Capacitor weekday numbering: 1 = Sunday … 7 = Saturday
 const SUNDAY = 1;
 
-export function buildNotifications(config, tasks, now = new Date(), routine = null, events = [], workouts = [], deadlines = []) {
+/**
+ * What is already logged on a day, so a reminder only goes out when something is missing:
+ * { meals: Set of meals with food, spent: bool (expense or "no spending"), trained: bool }.
+ */
+export function loggedOn(data, day) {
+  const meals = new Set((data.foodLog || []).filter(e => e.date === day).map(e => e.meal));
+  const closure = (data.closures || []).find(c => c.date === day) || {};
+  const spent = !!closure.noSpend || (data.tx || []).some(t => t.date === day && t.type === "out");
+  const trained = (data.workouts || []).some(w => w.date === day);
+  return { meals, spent, trained, foodDone: !!closure.foodComplete };
+}
+
+export function buildNotifications(config, tasks, now = new Date(), routine = null, events = [], workouts = [], deadlines = [], logs = null) {
   const prefs = notificationPrefs(config);
   const anchors = dayAnchors(config, routine);
   const list = [];
@@ -64,12 +76,22 @@ export function buildNotifications(config, tasks, now = new Date(), routine = nu
       add(3000 + i, w.title, w.body, { at }, "prazos");
     });
   }
-  if (prefs.expenses) add(1, "Gastos de hoje", "Registrou o que gastou hoje? Responda aqui mesmo.", { on: { hour: 21, minute: 0 } }, "financas", { type: "SPEND" });
+  // Daily reminders as one-off dates for the next week: today's is left out when that thing is
+  // already logged (the list is rebuilt whenever data changes, so it disappears as soon as it is).
+  const nowKey = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+  const days = [0, 1, 2, 3, 4, 5, 6].map(k => shiftDay(nowKey, k));
+  const today = logs ? logs(days[0]) : null;
+  const daily = (id, h, m, skipToday, ...rest) => days.forEach((day, k) => {
+    if (k === 0 && skipToday) return;
+    const when = parseDay(day); when.setHours(h, m, 0, 0);
+    if (when > now) add(id * 100 + 5000 + k, ...rest.slice(0, 2), { at: when }, ...rest.slice(2));
+  });
+  if (prefs.expenses) daily(1, 21, 0, today && today.spent, "Gastos de hoje", "Nenhum gasto registrado hoje. Responda aqui mesmo.", "financas", { type: "SPEND" });
   if (prefs.review) add(2, "Revisão da semana", "Veja como correu a semana e escolha o foco da próxima.", { on: { weekday: SUNDAY, hour: 20, minute: 0 } }, "semana");
   if (prefs.monthStart) add(3, "Novo mês", "Registre o salário e lança os gastos fixos.", { on: { day: 1, hour: 9, minute: 30 } }, "hoje");
   if (prefs.meals) {
-    add(4, "Almoço", "Registre o que almoçou.", { on: { hour: 14, minute: 0 } }, "nutricao");
-    add(5, "Jantar", "Registre o que jantou.", { on: { hour: 20, minute: 30 } }, "nutricao");
+    daily(4, 15, 0, today && (today.meals.has("lunch") || today.foodDone), "Almoço", "Nada registrado no almoço.", "nutricao");
+    daily(5, 21, 30, today && (today.meals.has("dinner") || today.foodDone), "Jantar", "Nada registrado no jantar.", "nutricao");
   }
   if (prefs.bedtime && anchors.bed) {
     add(6, "Hora de abrandar", "Se deita às " + anchors.bed + ". Pouse o celular e prepare o dia de amanhã.", { on: at(toMin(anchors.bed) - 30) }, "hoje");
@@ -165,10 +187,10 @@ export const ACTION_TYPES = [
   { id: "TASK", actions: [{ id: "taskdone", title: "Feita" }] }
 ];
 
-export async function syncNotifications(config, tasks, routine, events, workouts, deadlines = []) {
+export async function syncNotifications(config, tasks, routine, events, workouts, deadlines = [], data = null) {
   if (!isNative() || !config) return;
   try { const { LocalNotifications: LN } = await import("@capacitor/local-notifications"); await LN.registerActionTypes({ types: ACTION_TYPES }) } catch (_) { /* older Android: plain notifications */ }
-  const list = buildNotifications(config, tasks, new Date(), routine, events, workouts, deadlines);
+  const list = buildNotifications(config, tasks, new Date(), routine, events, workouts, deadlines, data ? day => loggedOn(data, day) : null);
   const sig = JSON.stringify(list.map(n => [n.id, n.title, n.body, n.schedule]));
   if (sig === last) return;
   last = sig;

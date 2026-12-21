@@ -222,9 +222,9 @@ test("first run: welcome, the whole guided setup, summary, saved data and a read
   for (const ring of ["Treino: Pendente", "Comida", "Dinheiro", "Sono: Por registrar"]) {
     assert.equal(await page.getByRole("img", { name: new RegExp("^" + ring) }).count(), 1, "ring " + ring);
   }
-  assert.ok(await page.locator(".nowcard .daystrip .ds-blk").count() >= 5, "the day strip has the routine blocks");
-  await page.getByText("Agora").waitFor();
-  await page.getByRole("heading", { name: "Para fazer" }).waitFor();
+  assert.ok(await page.locator(".nowcard .rt-chips .rt-chip").count() >= 4, "the routine chips have the day blocks");
+  await page.getByText("Agora", { exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Para resolver" }).waitFor();
   await page.getByRole("button", { name: "Hoje não: Como dormiu?" }).waitFor();
   await page.getByRole("button", { name: "Hoje não: Em atraso: Renda ou prestação da casa" }).waitFor();
   await page.getByRole("button", { name: "Começar treino" }).waitFor();

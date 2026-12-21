@@ -1,5 +1,6 @@
 // Sunday review, pre-filled: the week in numbers, what went well, what to adjust,
 // and a suggested focus for the next week.
+import { completeFoodDays } from "./dayComplete.js";
 import { daysIn, parseDay, shiftDay, todayKey } from "./dates.js";
 import { budgetAmount, fixedCats } from "./finance.js";
 import { dailyTargets, totals } from "./nutrition.js";
@@ -44,7 +45,7 @@ export function weekSummary(d, weekStart, today = todayKey()) {
   const weight = { start: startW ? startW.kg : null, end: endW ? endW.kg : null, change: startW && endW && endW !== startW ? Math.round((endW.kg - startW.kg) * 10) / 10 : null };
 
   // nutrition
-  const logged = [...new Set(d.foodLog.filter(e => inWeek(e.date)).map(e => e.date))];
+  const logged = completeFoodDays(d, [...new Set(d.foodLog.filter(e => inWeek(e.date)).map(e => e.date))]);
   const t = profile && (endW || startW) ? dailyTargets(profile, (endW || startW).kg) : null;
   const avg = f => (logged.length ? sum(logged, k => totals(d.foodLog.filter(e => e.date === k))[f]) / logged.length : 0);
   const food = { days: logged.length, protein: avg("protein"), kcal: avg("kcal"), proteinTarget: t ? t.protein : null, kcalTarget: t ? t.kcal : null };

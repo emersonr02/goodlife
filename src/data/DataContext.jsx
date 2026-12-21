@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, useRef } from "react";
+import { oddValue } from "../lib/sanity.js";
 import { studyEvents } from "../lib/study.js";
 import { useToast } from "../ui/Toast.jsx";
 
@@ -124,7 +125,13 @@ export function DataProvider({ db, user, children }) {
       // Opens the app with what is already saved on this device when the server is slow to answer.
       useSaved: () => setState(st => ({ ...st, loaded: true, ready: true, config: st.config === undefined ? null : st.config })),
       db, user,
-      save: (path, data) => fire(() => db.doc(path).set(data)),
+      // a value that looks like a typo is confirmed first (sanity.js)
+      save: (path, data, { quiet = false } = {}) => {
+        const [col] = path.split("/");
+        const q = quiet ? null : oddValue(col, { ...data, createdAt: data && data.createdAt }, stateRef.current);
+        if (q && !window.confirm(q)) return Promise.resolve(false);
+        return fire(() => db.doc(path).set(data));
+      },
       patch: (path, data) => fire(() => db.doc(path).update(data)),
       // Deleting by hand can be undone for a few seconds (the calendar sync deletes quietly).
       remove: async path => {
@@ -140,6 +147,8 @@ export function DataProvider({ db, user, children }) {
         return ok;
       },
       add: async (col, data) => {
+        const q = oddValue(col, data, stateRef.current);
+        if (q && !window.confirm(q)) return null;
         const id = db.collection(col).doc().id;
         const ok = await fire(() => db.doc(col + "/" + id).set({ ...data, createdAt: data.createdAt || new Date().toISOString() }));
         return ok ? id : null;

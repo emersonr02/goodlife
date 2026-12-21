@@ -1,5 +1,6 @@
 // Coaching layer: reads the records and returns short, actionable observations, plus the
 // four daily rings shown on Hoje. Pure functions, so they are easy to test and cheap to run.
+import { completeFoodDays } from "./dayComplete.js";
 import { daysIn, parseDay, shiftDay, todayKey, moneyCycle } from "./dates.js";
 import { budgetAmount, fixedCats } from "./finance.js";
 import { dayActivity, dailyTargets, totals } from "./nutrition.js";
@@ -93,7 +94,7 @@ export function insights(d, today = todayKey()) {
   const w = latestWeight(d.weights, today);
   if (profile && w) {
     const t = dailyTargets(profile, w.kg);
-    const days = [...new Set(d.foodLog.filter(e => e.date < today && e.date >= shiftDay(today, -7)).map(e => e.date))];
+    const days = completeFoodDays(d, [...new Set(d.foodLog.filter(e => e.date < today && e.date >= shiftDay(today, -7)).map(e => e.date))]);
     if (t && days.length >= 3) {
       const avgP = sum(days, k => totals(d.foodLog.filter(e => e.date === k)).protein) / days.length;
       const avgK = sum(days, k => totals(d.foodLog.filter(e => e.date === k)).kcal) / days.length;

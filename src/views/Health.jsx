@@ -4,7 +4,7 @@ import { CoachCard } from "../ui/CoachCard.jsx";
 import { FatigueMap } from "../ui/FatigueMap.jsx";
 import { useMemo, useState } from "react";
 import { useData } from "../data/DataContext.jsx";
-import { useLatestWeight } from "../data/hooks.js";
+import { useTrendWeight } from "../data/hooks.js";
 import { useToast } from "../ui/Toast.jsx";
 import { Card, Chips, DeleteBlock, DeleteButton, Empty, Field, MonthNav, NumInput, PageHead, Sheet, Tile } from "../ui/kit.jsx";
 import { LineChart, MonthBars } from "../ui/charts.jsx";
@@ -229,8 +229,8 @@ export function Health() {
   const stepsToday = ((d.steps || []).find(x => x.date === tkS) || {}).steps ?? null;
   const [month, setMonth] = useState(currentMonthKey());
   const [tab, setTab] = useState("treino");
-  const cur = useLatestWeight();
-  const ago = useLatestWeight(shiftDay(todayKey(), -30));
+  const cur = useTrendWeight();
+  const ago = useTrendWeight(shiftDay(todayKey(), -30));
   const delta = cur && ago && ago.date !== cur.date ? cur.kg - ago.kg : null;
   const monthWo = d.workouts.filter(w => w.month === month).sort((a, b) => b.date.localeCompare(a.date));
   const monthSleep = d.sleep.filter(x => x.month === month);
@@ -244,7 +244,7 @@ export function Health() {
     <>
       <PageHead title="Treino" sub={d.workouts.some(w => w.date === todayKey()) ? "Treino de hoje feito" : (() => { const p = (d.config && d.config.workoutPlan) || []; return p.length ? "Próximo: " + p[Math.max(0, nextPlanDay(p, d.workouts))].name : null })()}><MonthNav value={month} onChange={setMonth} /></PageHead>
       <div className="tiles">
-        <Tile label="Peso atual" value={cur ? num1(cur.kg) + " kg" : "–"} sub={cur ? fmtDate(cur.date) + (goalKg ? ", meta " + num1(goalKg) + " kg" : "") : null} />
+        <Tile label="Peso (tendência)" value={cur ? num1(cur.kg) + " kg" : "–"} sub={cur ? "última pesagem " + num1(cur.last) + " kg em " + fmtShort(cur.date) + (goalKg ? ", meta " + num1(goalKg) + " kg" : "") : null} />
         {fc && fc.eta && <Tile label="Meta prevista" value={fmtShort(fc.eta)} sub={num1(Math.abs(fc.perWeek)) + " kg por semana"} />}
         <Tile label="Variação ~30 dias" tone={delta == null ? "" : delta <= 0 ? "good" : "bad"} value={delta == null ? "–" : (delta > 0 ? "+" : "") + num1(delta) + " kg"} />
         <Tile label={"Treinos em " + monthName(month)} value={monthWo.length} sub={monthWo.length ? num0(monthWo.reduce((a, w) => a + volume(w), 0)) + " kg movidos" : null} />

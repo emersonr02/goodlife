@@ -27,7 +27,7 @@ async function openHoje(app, opts) {
 
 test("Paguei records the payment with its debt and the card goes away", async () => {
   const page = await openHoje(app, { seed: configuredSeed() });
-  await page.getByRole("heading", { name: "Para fazer" }).waitFor();
+  await page.getByRole("heading", { name: "Para resolver" }).waitFor();
   const pay = card(page, "Pagar Crédito do sofá");
   await pay.getByText(/55,00\s€, hoje/).waitFor();
   await card(page, "Em atraso: Renda ou prestação da casa").getByText(/era para dia 8/).waitFor();
@@ -47,7 +47,7 @@ test("Paguei records the payment with its debt and the card goes away", async ()
 
 test("Hoje não hides a card for the rest of the day, also after a reload", async () => {
   const page = await openHoje(app, { seed: configuredSeed() });
-  await page.getByRole("heading", { name: "Para fazer" }).waitFor();
+  await page.getByRole("heading", { name: "Para resolver" }).waitFor();
   await card(page, "Pesagem da semana").waitFor();
   await page.getByRole("button", { name: "Hoje não: Pesagem da semana" }).click();
   await page.getByText("Pesagem da semana", { exact: true }).waitFor({ state: "detached" });
@@ -56,7 +56,7 @@ test("Hoje não hides a card for the rest of the day, also after a reload", asyn
   assert.deepEqual(stored, { day: TODAY, ids: ["weight"] });
 
   await page.reload();
-  await page.getByRole("heading", { name: "Para fazer" }).waitFor();
+  await page.getByRole("heading", { name: "Para resolver" }).waitFor();
   await card(page, "Como dormiu?").waitFor();
   assert.equal(await page.getByText("Pesagem da semana", { exact: true }).count(), 0, "still hidden after a reload");
   assert.equal(docs(await readDb(page), "weights").length, 2, "dismissing saves nothing");

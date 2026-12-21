@@ -24,6 +24,25 @@ export const aiErrorText = e => (({
   "old-bridge": "A ponte tem uma versão antiga do código. Cole de novo o worker/ai.js na Cloudflare."
 })[e && e.code] || "A IA não respondeu. Tente de novo.") + (e && e.info && e.info.detail ? " (" + e.info.detail + ")" : e && e.code === "not-allowed" && e.info && e.info.uid ? " O id que chegou foi " + e.info.uid + "." : "");
 
+// Requests per day, kept on this phone. The free Gemini limits count per day in California time
+// (reset at midnight Pacific, 8h or 9h in Portugal), so the days here are counted the same way.
+const USAGE_KEY = "avida-ai-usage";
+export const pacificDay = (d = new Date()) => d.toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
+export function aiUsage() {
+  try { return JSON.parse(localStorage.getItem(USAGE_KEY) || "{}") || {} } catch (_) { return {} }
+}
+function countUsage(kind, ok) {
+  try {
+    const u = aiUsage(), day = pacificDay();
+    const cur = u[day] || { total: 0, failed: 0 };
+    cur.total++; if (!ok) cur.failed++;
+    cur[kind] = (cur[kind] || 0) + 1;
+    u[day] = cur;
+    for (const k of Object.keys(u).sort().slice(0, -30)) delete u[k];
+    localStorage.setItem(USAGE_KEY, JSON.stringify(u));
+  } catch (_) { /* private mode: no counter */ }
+}
+
 export async function call(body, path = "/ai") {
   if (!BASE) throw new AiError("not-configured");
   let user = null;
@@ -35,6 +54,7 @@ export async function call(body, path = "/ai") {
     r = await fetch(BASE + path, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify(body) });
   } catch (_) { throw new AiError(navigator.onLine === false ? "offline" : "cors") }
   const j = await r.json().catch(() => ({}));
+  countUsage(body.kind || path.slice(1), r.ok && j.ok);
   if (!r.ok || !j.ok) throw new AiError(j.error || (r.status === 404 ? "old-bridge" : "gemini"), { detail: j.detail ? "Gemini " + (j.status || "") + ": " + j.detail : r.ok ? "" : "erro " + r.status, uid: j.uid });
   return j.result;
 }
@@ -49,6 +69,9 @@ export const aiParse = (text, categories = []) => {
 
 /** A photo of a plate or a receipt -> { kind, food, expenses, store } */
 export const aiPhoto = (image, categories = []) => call({ kind: "photo", image, categories });
+
+/** A photo of a nutrition table: values per 100 g. */
+export const aiLabel = image => call({ kind: "label", image });
 
 /** A question about the user's own numbers, with a compact summary of them. */
 export const aiAsk = (text, context) => call({ kind: "ask", text, context });
@@ -68,4 +91,4 @@ export async function imageForAi(file, max = 1280) {
 }
 
 /** Weekly review by the nutri or the personal: { headline, good[], watch[], next[] }. */
-export const aiCoach = (role, context) => call({ kind: "coach", role, context });
+export const aiCoach = (role, context, period = "week") => call({ kind: "coach", role, context, period });

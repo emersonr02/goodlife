@@ -12,6 +12,10 @@ import { todayKey } from "../lib/dates.js";
 import { localEvent } from "../lib/calendarSync.js";
 import { voiceSupported, listenOnce, spokenToDigits } from "../native/voice.js";
 import { AiFromText, AskInline, looksLikeQuestion } from "./ai.jsx";
+
+/** A request to change the routine ("passe o treino para depois do trabalho"): goes to the AI, not to a task. */
+const looksLikeRoutine = t => /\b(treino|treinar|treinarei|treino|ginásio|ginasio|academia|trabalho|trabalhar|trabalharei)\b/i.test(t)
+  && /\b(passe|passa|passar|mude|muda|mudar|mova|move|semana que vem|próxima semana|esta semana|amanhã|não vou|não treino|vou treinar|treinarei|antes|depois|saio|entro|começo)\b/i.test(t);
 import { aiConfigured } from "../data/ai.js";
 
 const KIND = {
@@ -41,6 +45,7 @@ export function CommandBar({ onDone, onFood, autoFocus = false }) {
     e && e.preventDefault();
     if (!r || busy) return;
     if (aiConfigured() && looksLikeQuestion(text) && text.trim().split(/\s+/).length >= 2) return;
+    if (aiConfigured() && looksLikeRoutine(text)) return;
     if (r.kind === "food") { onFood && onFood({ query: r.query, grams: r.grams, count: r.count }); return }
     setBusy(true);
     let ok = false;
@@ -79,6 +84,8 @@ export function CommandBar({ onDone, onFood, autoFocus = false }) {
       </label>
       {aiConfigured() && looksLikeQuestion(text) && text.trim().split(/\s+/).length >= 2 ? (
         <AskInline key={text} text={text} />
+      ) : aiConfigured() && looksLikeRoutine(text) ? (
+        <AiFromText key={text} text={text} onDone={() => { setText(""); onDone && onDone() }} />
       ) : r ? (<>
         <div className={"cmd-preview tone-" + tone}>
           <span className="act-ico"><Ico name={icon} size={20} /></span>

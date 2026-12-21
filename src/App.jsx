@@ -42,6 +42,7 @@ import { publishFeed } from "./data/calendarFeed.js";
 import { onNotificationAction } from "./native/bridge.js";
 import { handleNotificationAction } from "./native/notifActions.js";
 import { useToast } from "./ui/Toast.jsx";
+import { autoCoach } from "./lib/coachRun.js";
 import { applyPendingUpdate, applyUpdateNow, checkForUpdate, markAppReady } from "./native/liveUpdate.js";
 import { CloseDay } from "./views/CloseDay.jsx";
 
@@ -96,9 +97,9 @@ function Shell({ onSignOut, account }) {
   const data = useData();
   useEffect(() => {
     if (!data.config) return;
-    const t = setTimeout(() => { syncNotifications(data.config, data.tasks, data.routine, data.events, data.workouts, data.deadlines).catch(() => {}) }, 1500);
+    const t = setTimeout(() => { syncNotifications(data.config, data.tasks, data.routine, data.events, data.workouts, data.deadlines, data).catch(() => {}) }, 1500);
     return () => clearTimeout(t);
-  }, [data.config, data.tasks, data.routine, data.events, data.workouts, data.deadlines]);
+  }, [data.config, data.tasks, data.routine, data.events, data.workouts, data.deadlines, data.foodLog, data.tx, data.closures]);
   // The phone's calendar is refreshed when the app opens and whenever it comes back to the front.
   const dataRef = useRef(data);
   dataRef.current = data;
@@ -132,15 +133,17 @@ function Shell({ onSignOut, account }) {
     if (!data.loaded || !data.ready || !data.config) return;
     // the salary, when set to be written on its own on the pay day (a fixed id: written once)
     const salary = dueSalary(data.config, data.tx);
-    if (salary) data.save("transactions/" + salary[0], { ...salary[1], createdAt: new Date().toISOString() });
+    if (salary) data.save("transactions/" + salary[0], { ...salary[1], createdAt: new Date().toISOString() }, { quiet: true });
     const due = dueDirectDebits(data.config, data.tx, data.debts);
     due.forEach(async ([id, tx]) => {
       // a debit in another currency is recorded at the rate of its day
       const line = (data.config.budget || []).find(b => b.cat === tx.category);
       const { bill, note } = await billAtRate({ cat: tx.category, amount: tx.amount, line }, tx.date);
-      data.save("transactions/" + id, { ...tx, amount: bill.amount, note: note ? tx.note + ", " + note : tx.note, createdAt: new Date().toISOString() });
+      data.save("transactions/" + id, { ...tx, amount: bill.amount, note: note ? tx.note + ", " + note : tx.note, createdAt: new Date().toISOString() }, { quiet: true });
     });
   }, [data.loaded, data.ready, data.config, data.tx.length]);
+  // Nutri and Personal: the weekly (from Monday) and monthly (first week) reviews run by themselves
+  useEffect(() => { if (data.loaded) { const t = setTimeout(() => autoCoach(dataRef.current), 4000); return () => clearTimeout(t) } }, [data.loaded]);
   // the watch keeps counting: read it again every 15 minutes while the app is open
   useEffect(() => {
     const t = setInterval(() => { if (document.visibilityState === "visible") autoHealth(dataRef.current) }, 15 * 60000);

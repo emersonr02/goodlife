@@ -16,6 +16,8 @@ import { startSession, completeSet, nextOpenSet, sessionToWorkout, newRecords } 
 import { adaptDay, swapOptions } from "../../lib/program.js";
 import { bestE1rm, repsInReserve } from "../../lib/effort.js";
 import { loadMode } from "../../lib/loadMode.js";
+import { oddLoad } from "../../lib/sanity.js";
+import { fatigueAdvice } from "../../lib/fatigue.js";
 import { EQUIPMENT, EXERCISES, FULL_GYM, findExerciseByName, EXERCISE_BY_ID, SLOTS } from "../../catalog/exercises.js";
 import { num0, num1 } from "../../lib/format.js";
 import { scheduleRestEnd } from "../../native/notifications.js";
@@ -113,6 +115,7 @@ function StartView({ plan, dayIdx, setDayIdx, atHome, setAtHome, canHome, day, w
           <div className="chipset small" role="group" aria-label="Versão do treino">
             <button type="button" aria-pressed={light} onClick={() => setLight(true)}>Versão leve</button>
             <button type="button" aria-pressed={!light} onClick={() => setLight(false)}>Treino normal</button>
+            {ready.alt && <button type="button" onClick={() => setDayIdx(ready.alt.idx)}>Fazer {ready.alt.name.replace(/ \(.*\)/, "")}</button>}
           </div>
         </div>
       )}
@@ -166,7 +169,10 @@ export function WorkoutMode({ arg, onClose }) {
   const dayIdx = picked !== null && picked < plan.length ? picked : arg && /^\d+$/.test(arg) && Number(arg) < plan.length ? Number(arg) : Math.max(0, nextPlanDay(plan, d.workouts));
   const [atHome, setAtHome] = useState(false);
   // After a short night the start screen offers the light version (chosen by default).
-  const ready = readiness(d.sleep, todayKey(), Number(d.config && d.config.sleepTarget) || 7.5);
+  const sleepReady = readiness(d.sleep, todayKey(), Number(d.config && d.config.sleepTarget) || 7.5);
+  // muscles still tired from the last workouts also suggest the light version (or another day)
+  const tired = plan.length ? fatigueAdvice(plan, dayIdx, d.workouts) : null;
+  const ready = sleepReady && sleepReady.light ? (tired ? { ...sleepReady, text: sleepReady.text + " " + tired.text, alt: tired.alt } : sleepReady) : tired ? { light: true, text: tired.text, alt: tired.alt } : sleepReady;
   const [light, setLight] = useState(() => !!(ready && ready.light));
   // the week of the training cycle (volume, strength or deload); can be overridden for today
   const cw = cycleWeek(d.config, todayKey());
@@ -238,6 +244,10 @@ export function WorkoutMode({ arg, onClose }) {
     const set = ex.sets[j];
     if (set.done) { setSession(s => ({ ...s, exercises: s.exercises.map((e, i) => i !== cur ? e : { ...e, sets: e.sets.map((x, k) => k !== j ? x : { ...x, done: false }) }) })); return }
     if (!(Number(set.reps) > 0)) { toast("Indique as repetições feitas."); return }
+    const hist = (d.workouts || []).flatMap(w => (w.exercises || []).filter(e => e.name === ex.name).flatMap(e => (e.log && e.log.length ? e.log : [{ kg: e.kg }])));
+    const bestKg = Math.max(0, ...hist.map(x => Number(x.kg) || 0));
+    const q = oddLoad(set.kg, bestKg, bestE1rm(d.workouts, ex.name, session.date));
+    if (q && !window.confirm(q)) return;
     const next = completeSet(session, cur, j, {});
     const open = next.exercises[cur].sets.some(x => !x.done);
     buzzed.current = false;

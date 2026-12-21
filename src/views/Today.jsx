@@ -1,14 +1,16 @@
 import { MealShadow } from "../ui/MealShadow.jsx";
 import { ClashResolver } from "../ui/ClashResolver.jsx";
 import { WorkButton } from "../ui/WorkTimes.jsx";
+import { YesterdayReview } from "../ui/YesterdayReview.jsx";
+import { CoachNotice } from "../ui/CoachCard.jsx";
 import { DeadlinesMini } from "./Deadlines.jsx";
 import { LifeMini } from "./Life.jsx";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useData } from "../data/DataContext.jsx";
 import { useDayNutrition } from "../data/hooks.js";
 import { useToast } from "../ui/Toast.jsx";
 import { Ico } from "../ui/icons.jsx";
-import { ActionCard, DayRings, DayStrip, Ring, CountUp } from "../ui/controls.jsx";
+import { ActionCard, DayRings, Ring, CountUp } from "../ui/controls.jsx";
 import { WEEKDAYS_LONG, MONTHS, todayKey, mondayOf, shiftDay, nowHM, parseDay, moneyCycle } from "../lib/dates.js";
 import { money, num0, num1, numH } from "../lib/format.js";
 import { blocksFor, currentAndNext } from "../lib/routine.js";
@@ -53,6 +55,30 @@ function useDismissed(day) {
   return [ids, add];
 }
 
+/** The day's blocks and fixed commitments as a row of chips; the current one is filled. */
+function RoutineChips({ blocks, marks, cur, hm }) {
+  const ref = useRef(null);
+  const items = [
+    ...blocks.filter(b => b.kind !== "sleep").map(b => ({ key: "b" + b.start + b.label, label: b.label, start: b.start, kind: b.kind, on: cur && cur.start === b.start && cur.label === b.label })),
+    ...(marks || []).map(m => ({ key: "m" + m.id, label: m.title, start: m.start, kind: "mark", on: false }))
+  ].sort((a, b) => a.start.localeCompare(b.start));
+  // the current block (or the next one) scrolled into view
+  useEffect(() => {
+    const el = ref.current && (ref.current.querySelector(".on") || [...ref.current.children].find(c => c.dataset.start >= hm));
+    if (el && ref.current.scrollTo) ref.current.scrollTo({ left: Math.max(0, el.offsetLeft - 16) });
+  }, [hm, items.length]);
+  if (!items.length) return null;
+  return (
+    <div className="rt-chips" ref={ref} role="list" aria-label="Blocos de hoje">
+      {items.map(i => (
+        <a key={i.key} role="listitem" href="#rotina" data-start={i.start} className={"rt-chip k-" + i.kind + (i.on ? " on" : "") + (i.start < hm && !i.on ? " past" : "")} aria-current={i.on ? "true" : undefined}>
+          <span className="rc-l">{i.label}</span><span className="rc-t num">{i.start}</span>
+        </a>
+      ))}
+    </div>
+  );
+}
+
 function NowCard({ routine, now, marks }) {
   const hm = nowHM();
   const blocks = blocksFor(routine, now);
@@ -68,8 +94,9 @@ function NowCard({ routine, now, marks }) {
   const left = cur ? Math.max(0, total - gone) : 0;
   return (
     <div className="nowcard">
+    <div className="now-head"><h2>Rotina</h2><span className="muted small num">Agora, {hm}</span></div>
+    <RoutineChips blocks={blocks} marks={marks} cur={cur} hm={hm} />
     <a className="nowcard-link" href="#rotina" style={{ textDecoration: "none", color: "inherit" }}>
-      <DayStrip blocks={blocks} hm={hm} marks={marks} />
       <div className="now-line">
         <div className="now-what"><span className="lbl">Agora</span><span className="what">{cur ? cur.label : "Tempo livre"}</span></div>
         {cur && <div className="now-when"><span className="left num">{leftText(left)}</span><span className="until">até as {cur.end}</span></div>}
@@ -105,7 +132,46 @@ function WorkoutCard({ d, today }) {
   );
 }
 
-function SpendCard({ d, today, onQuick }) {
+/** Comida and Dinheiro side by side: how much of today's share is used; a tap registers more. */
+function MiniPair({ d, today, nut, onQuick }) {
+  const pace = moneyPace(d.config, d.tx, today);
+  const f = monthForecast(d.config, d.tx, today, d.debts);
+  const t = nut.targets;
+  const kcalPct = t ? nut.eaten.kcal / t.kcal : 0;
+  const moneyPct = pace.dailyAllowance > 0 ? pace.spentToday / pace.dailyAllowance : 0;
+  return (
+    <>
+      <div className="mini-pair">
+        {t ? (
+          <button type="button" className="mini-tile tone-food" onClick={() => onQuick("meal")}>
+            <span className="mt-head"><Ico name="food" size={18} />Comida</span>
+            <span className="mt-val"><b className="num">{num0(nut.eaten.kcal)}</b> <span className="muted">de {num0(t.kcal)} kcal</span></span>
+            <span className="track"><span className={"fill " + (kcalPct > 1.05 ? "bad" : "food")} style={{ width: Math.min(100, kcalPct * 100) + "%" }} /></span>
+            <span className="mt-sub num">Proteína {num0(nut.eaten.protein)}/{t.protein} g, água {num1(nut.waterMl / 1000)}/{num1(t.waterMl / 1000)} L</span>
+          </button>
+        ) : (
+          <a className="mini-tile tone-food" href="#configurar/tu,corpo,comida"><span className="mt-head"><Ico name="food" size={18} />Comida</span><span className="mt-sub">Responda ao perfil para ter as metas do dia.</span></a>
+        )}
+        <button type="button" className="mini-tile tone-money" onClick={() => onQuick("expense")}>
+          <span className="mt-head"><Ico name="money" size={18} />Dinheiro</span>
+          <span className="mt-val"><b className="num">{money(pace.spentToday)}</b> <span className="muted">de {money(pace.dailyAllowance)} hoje</span></span>
+          <span className="track"><span className={"fill " + (moneyPct > 1 ? "bad" : "money")} style={{ width: Math.min(100, moneyPct * 100) + "%" }} /></span>
+          <span className="mt-sub num">Livre hoje {money(Math.max(0, pace.dailyAllowance - pace.spentToday))}</span>
+        </button>
+      </div>
+      {f.incomeExpected > 0 && (
+        <p className="spend-meta mini-note">
+          {pace.varBudget > 0 ? <>Gastou {money(pace.spent)} de {money(pace.varBudget)} em gastos variáveis. </> : null}
+          {f.status === "over"
+            ? <>A este ritmo {f.cycle && f.cycle.salary ? "chega ao salário com" : "o mês fecha"} <b className="bad-text">{money(f.free)}</b>.</>
+            : <>{f.cycle && f.cycle.salary ? "Até o próximo salário (" + fmtShort(shiftDay(f.cycle.end, 1)) + ")" : "Previsão para o fim do mês"}: sobram <b>{money(f.free)}</b>{f.savingsTarget ? " antes da poupança de " + money(f.savingsTarget) : ""}.</>}
+        </p>
+      )}
+    </>
+  );
+}
+
+export function SpendCard({ d, today, onQuick }) {
   const pace = moneyPace(d.config, d.tx, today);
   const f = monthForecast(d.config, d.tx, today, d.debts);
   const can = Math.max(0, pace.dailyAllowance - pace.spentToday);
@@ -128,7 +194,7 @@ function SpendCard({ d, today, onQuick }) {
   );
 }
 
-function FoodMini({ nut, onQuick }) {
+export function FoodMini({ nut, onQuick }) {
   const t = nut.targets;
   if (!t) return (
     <div className="food-mini tone-food"><p className="ink2">Com o seu perfil o app calcula as calorias e a proteína de cada dia.</p><a className="btn soft" href="#configurar/tu,corpo,comida">Calcular as minhas metas</a></div>
@@ -376,6 +442,7 @@ export function Today({ onQuick, account }) {
             <h1>{dt.getDate()} {MONTHS[dt.getMonth()]}</h1>
           </div>
         </div>
+        {allActions.length > 0 && <p className="th-pending"><b className="num">{allActions.length}</b> {allActions.length === 1 ? "pendência para agora" : "pendências para agora"}</p>}
         {lastReview && lastReview.focus && <p className="th-focus">Foco da semana: <b>{lastReview.focus}</b></p>}
       </div>
       <DayRings rings={rings} onPick={pickRing} />
@@ -398,9 +465,11 @@ export function Today({ onQuick, account }) {
 
       <div className="today-cols">
         <div className="today" style={{ gap: 14 }}>
+          <YesterdayReview />
+          <CoachNotice />
           {allActions.length > 0 && (
             <div className="o1 stack">
-              <div className="sec-title"><h2>Para fazer</h2></div>
+              <div className="sec-title"><h2>Para resolver</h2></div>
               <div className="actions">
                 {(showAll ? allActions : allActions.slice(0, 3)).map(a => <ActionCard key={a.id} a={a} busy={busy === a.id} onDo={act} onDismiss={x => (x.id.startsWith("bank-") ? settleDetected(x.id.slice(5)) : dismiss(x.id))} />)}
               </div>
@@ -426,8 +495,8 @@ export function Today({ onQuick, account }) {
           )}
         </div>
         <div className="today" style={{ gap: 14 }}>
-          <div className="o4 stack"><SpendCard d={d} today={tk} onQuick={onQuick} /></div>
-          <div className="o5 stack"><FoodMini nut={nut} onQuick={onQuick} /><MealShadow date={tk} compact /></div>
+          <div className="o4 stack"><MiniPair d={d} today={tk} nut={nut} onQuick={onQuick} /></div>
+          <div className="o5 stack"><MealShadow date={tk} compact /></div>
         </div>
       </div>
       <ClashResolver open={!!resolve} clash={resolve} day={tk} onClose={() => setResolve(null)} />

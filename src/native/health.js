@@ -56,7 +56,7 @@ export async function syncHealth(d, days = 14, stepDays = days) {
   }
   const data = { nights: nightsFrom(await safe("SleepSession")), steps: stepsFrom(stepRecords), weights: weightsFrom(await safe("Weight")) };
   const writes = healthWrites(data, { sleep: d.sleep, steps: d.steps, weights: d.weights });
-  await Promise.all(writes.map(([path, doc]) => d.save(path, doc)));
+  await Promise.all(writes.map(([path, doc]) => d.save(path, doc, { quiet: true })));
   setHealthPrefs({ last: new Date().toISOString() });
   return { nights: data.nights.length, steps: data.steps.length, weights: data.weights.length, written: writes.length };
 }

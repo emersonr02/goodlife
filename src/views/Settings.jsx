@@ -1,5 +1,5 @@
 import { APP_VERSION, applyUpdateNow, checkForUpdate, lastUpdateCheck } from "../native/liveUpdate.js";
-import { aiConfigured } from "../data/ai.js";
+import { aiConfigured, aiUsage, pacificDay } from "../data/ai.js";
 import { getAuth } from "firebase/auth";
 import { useEffect, useState } from "react";
 import { useData } from "../data/DataContext.jsx";
@@ -271,6 +271,20 @@ function Car({ c, set }) {
 }
 
 /** The Gemini assistant: status, the account id the bridge must allow, and the one-time setup. */
+const KIND_NAMES = { parse: "frases", photo: "fotos", label: "rótulos", ask: "perguntas", coach: "análises" };
+function AiUsageLine() {
+  const u = aiUsage();
+  const today = u[pacificDay()] || { total: 0 };
+  const week = Object.entries(u).filter(([k]) => k > pacificDay(new Date(Date.now() - 7 * 864e5))).reduce((a, [, v]) => a + v.total, 0);
+  const parts = Object.keys(KIND_NAMES).filter(k => today[k]).map(k => today[k] + " " + KIND_NAMES[k]);
+  return (
+    <div className="ai-usage">
+      <p style={{ margin: 0 }}><b className="num">{today.total}</b> pedidos à IA hoje{parts.length ? " (" + parts.join(", ") + ")" : ""}{today.failed ? ", " + today.failed + " com erro" : ""}. <span className="muted">{week} nos últimos 7 dias.</span></p>
+      <p className="muted small" style={{ margin: 0 }}>Contado neste celular. O dia do Gemini recomeça à meia-noite da Califórnia (8h ou 9h em Portugal). Os limites exatos da sua chave estão em aistudio.google.com, em Usage e Rate limit.</p>
+    </div>
+  );
+}
+
 function AiSetup() {
   const toast = useToast();
   let uid = "";
@@ -279,6 +293,7 @@ function AiSetup() {
   return (
     <Card title="Assistente com Gemini" aside={on ? "ligado" : "por ligar"}>
       <p className="muted small" style={{ margin: 0 }}>Registre por frase ou por foto (prato e recibo) e responda a perguntas sobre os seus números. A IA propõe e você confirma; os cálculos continuam sendo do app. Paga-se com os créditos do Google Cloud que vêm com o Google AI Pro, e a chave fica só na ponte, nunca no app.</p>
+      {on && <AiUsageLine />}
       {uid && <div className="inline-form"><span className="muted small">O seu id de conta: <code>{uid}</code></span><button type="button" className="btn small ghost" onClick={async () => { try { await navigator.clipboard.writeText(uid); toast("Id copiado.") } catch (_) { toast("Não deu para copiar.") } }}>Copiar</button></div>}
       <details className="guide">
         <summary>Ligar a IA (configuração única)</summary>

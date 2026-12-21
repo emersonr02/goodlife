@@ -51,10 +51,10 @@ test("android reminders", async () => {
   const tasks = [{ title: "Dentista", due: "2027-01-08", done: false }, { title: "Velha", due: "2027-01-01", done: false }, { title: "Feita", due: "2027-01-09", done: true }];
   const list = buildNotifications(cfg, tasks, now);
   const ids = list.map(n => n.id);
-  assert.ok(ids.includes(1) && ids.includes(2) && ids.includes(3));
+  assert.ok(ids.includes(5101) && ids.includes(2) && ids.includes(3));
   assert.equal(list.filter(n => n.id >= 100 && n.id < 1000).length, 1);
-  assert.equal(list.filter(n => n.id >= 1000).length, 1);
-  assert.equal(buildNotifications({ ...cfg, notifications: { expenses: false } }, [], now).some(n => n.id === 1), false);
+  assert.equal(list.filter(n => n.id >= 1000 && n.id < 5000).length, 1);
+  assert.equal(buildNotifications({ ...cfg, notifications: { expenses: false } }, [], now).some(n => n.id >= 5100 && n.id < 5200), false);
 });
 
 test("bedtime, weigh-in and workout reminders follow the routine", async () => {
@@ -69,4 +69,17 @@ test("bedtime, weigh-in and workout reminders follow the routine", async () => {
   assert.deepEqual([11, 13, 15].map(id => byId[id].schedule.on.weekday), [2, 4, 6]);
   assert.equal(byId[11].schedule.on.hour * 60 + byId[11].schedule.on.minute, 16 * 60);
   assert.equal(buildNotifications({ ...cfg, notifications: { bedtime: false } }, [], new Date(2027, 0, 5, 12), routine).some(n => n.id === 6), false);
+});
+
+test("meal and spending reminders only when nothing is logged", async () => {
+  const { buildNotifications, loggedOn } = await import("../src/native/notifications.js");
+  const { todayKey } = await import("../src/lib/dates.js");
+  const tk = todayKey();
+  const now = new Date(); now.setHours(8, 0, 0, 0);
+  const cfg = { notifications: { meals: true, expenses: true } };
+  const data = { foodLog: [{ date: tk, meal: "lunch" }], tx: [], closures: [] };
+  const ids = buildNotifications(cfg, [], now, null, [], [], [], day => loggedOn(data, day)).map(n => n.id);
+  assert.ok(!ids.includes(5400) && ids.includes(5401), "lunch logged today: no lunch reminder today");
+  assert.ok(ids.includes(5500), "dinner still missing");
+  assert.ok(ids.includes(5100), "no spending logged");
 });

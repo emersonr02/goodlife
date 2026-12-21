@@ -1,5 +1,5 @@
 // One place for the app's icons (Tabler, MIT). Screens ask for a meaning, not a drawing.
-import { IconLanguage, IconVolume,
+import { IconCamera, IconLanguage, IconVolume,
   IconSun, IconWallet, IconToolsKitchen2, IconBarbell, IconLayoutGrid, IconPlus, IconMoon, IconDroplet, IconScale,
   IconCheck, IconX, IconChevronLeft, IconChevronRight, IconHome, IconCar, IconShoppingCart, IconHeartbeat, IconRepeat,
   IconDeviceGamepad2, IconShirt, IconBuildingBank, IconShield, IconClock, IconTrophy, IconPlayerPlay, IconPlayerPause,
@@ -29,7 +29,7 @@ const MAP = {
   info: IconInfoCircle, alert: IconAlertTriangle, trophy: IconTrophy, flame: IconFlame, timer: IconHourglass,
   mic: IconMicrophone, download: IconDownload, upload: IconUpload, phone: IconDeviceMobile, google: IconBrandGoogle, microsoft: IconBrandWindows,
   addEvent: IconCalendarPlus, connect: IconPlugConnected, study: IconSchool, link: IconLink, language: IconLanguage, volume: IconVolume,
-  done: IconCircleCheck, bolt: IconBolt, calendar: IconCalendar, event: IconCalendarEvent, timeline: IconTimeline, sparkles: IconSparkles,
+  done: IconCircleCheck, bolt: IconBolt, calendar: IconCalendar, event: IconCalendarEvent, timeline: IconTimeline, sparkles: IconSparkles, camera: IconCamera,
   // finance areas
   home: IconHome, car: IconCar, cart: IconShoppingCart, heart: IconHeartbeat, subscriptions: IconRepeat, leisure: IconDeviceGamepad2,
   personal: IconShirt, bank: IconBuildingBank, shield: IconShield, cash: IconCash, coin: IconCoin, savings: IconPigMoney, receipt: IconReceipt,

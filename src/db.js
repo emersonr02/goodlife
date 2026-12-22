@@ -47,7 +47,9 @@ export function createDb(firestore, uid) {
       set: async data => { try { await setDoc(ref, data) } catch (e) { throw mapError(e) } },
       update: async data => { try { await updateDoc(ref, data) } catch (e) { throw mapError(e) } },
       delete: async () => { try { await deleteDoc(ref) } catch (e) { throw mapError(e) } },
-      onSnapshot: (next, error) => onSnapshot(ref, s => next(wrapDoc(s)), e => error && error(mapError(e))),
+      // { metadata: true } also reports "the server confirmed it" when nothing changed: without it,
+      // a document already in the phone's cache only ever answers "from cache".
+      onSnapshot: (next, error, { metadata = false } = {}) => onSnapshot(ref, { includeMetadataChanges: metadata }, s => next(wrapDoc(s)), e => error && error(mapError(e))),
       collection: sub => colRef(path + "/" + sub)
     };
   }

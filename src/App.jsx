@@ -1,35 +1,17 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import BrandMark from "./ui/BrandMark.jsx";
-import { Deadlines } from "./views/Deadlines.jsx";
-import { Life } from "./views/Life.jsx";
-import { ScreenTime } from "./views/ScreenTime.jsx";
-import { Games } from "./views/Games.jsx";
 import { guardAvailable, guardStatus, pushRules, usageDays } from "./native/screenGuard.js";
 import { saveScreenDays } from "./lib/screenSync.js";
 import { DataProvider, useData } from "./data/DataContext.jsx";
 import { QuickAdd } from "./views/QuickAdd.jsx";
 import { Welcome } from "./views/Setup.jsx";
 import { Today } from "./views/Today.jsx";
-import { Finance } from "./views/Finance.jsx";
-import { Health } from "./views/Health.jsx";
-import { Nutrition } from "./views/Nutrition.jsx";
-import { Study } from "./views/Study.jsx";
-import { Languages } from "./views/Languages.jsx";
 import { Loading } from "./ui/Loading.jsx";
 import { TestModeBar } from "./ui/TestModeBar.jsx";
-import { Review } from "./views/Review.jsx";
-import { Tasks } from "./views/Tasks.jsx";
-import { Library } from "./views/Library.jsx";
-import { Goals } from "./views/Goals.jsx";
-import { RoutineView } from "./views/Routine.jsx";
-import { GuidedSetup, Settings } from "./views/Settings.jsx";
 import { PageHead } from "./ui/kit.jsx";
-import { More } from "./views/More.jsx";
 import { SetupFlow, SECTIONS } from "./views/setup/SetupFlow.jsx";
-import { WorkoutMode } from "./views/workout/WorkoutMode.jsx";
 import { syncNotifications } from "./native/notifications.js";
 import { Ico } from "./ui/icons.jsx";
-import { Agenda } from "./views/Agenda.jsx";
 import { autoSync } from "./data/calendarSources.js";
 import { dueDirectDebits } from "./lib/bills.js";
 import { dueSalary } from "./lib/accounts.js";
@@ -45,7 +27,29 @@ import { useToast } from "./ui/Toast.jsx";
 import { autoCoach } from "./lib/coachRun.js";
 import { autoBackup } from "./native/autoBackup.js";
 import { applyPendingUpdate, applyUpdateNow, checkForUpdate, markAppReady } from "./native/liveUpdate.js";
-import { CloseDay } from "./views/CloseDay.jsx";
+
+// Screens load when they are first opened (Hoje and "+ Registrar" come with the app).
+const lazyView = (load, name) => lazy(() => load().then(m => ({ default: m[name] })));
+const Finance = lazyView(() => import("./views/Finance.jsx"), "Finance");
+const Nutrition = lazyView(() => import("./views/Nutrition.jsx"), "Nutrition");
+const RoutineView = lazyView(() => import("./views/Routine.jsx"), "RoutineView");
+const Health = lazyView(() => import("./views/Health.jsx"), "Health");
+const Agenda = lazyView(() => import("./views/Agenda.jsx"), "Agenda");
+const Tasks = lazyView(() => import("./views/Tasks.jsx"), "Tasks");
+const Goals = lazyView(() => import("./views/Goals.jsx"), "Goals");
+const Deadlines = lazyView(() => import("./views/Deadlines.jsx"), "Deadlines");
+const Life = lazyView(() => import("./views/Life.jsx"), "Life");
+const ScreenTime = lazyView(() => import("./views/ScreenTime.jsx"), "ScreenTime");
+const Games = lazyView(() => import("./views/Games.jsx"), "Games");
+const Study = lazyView(() => import("./views/Study.jsx"), "Study");
+const Languages = lazyView(() => import("./views/Languages.jsx"), "Languages");
+const Library = lazyView(() => import("./views/Library.jsx"), "Library");
+const Review = lazyView(() => import("./views/Review.jsx"), "Review");
+const Settings = lazyView(() => import("./views/Settings.jsx"), "Settings");
+const GuidedSetup = lazyView(() => import("./views/Settings.jsx"), "GuidedSetup");
+const More = lazyView(() => import("./views/More.jsx"), "More");
+const WorkoutMode = lazyView(() => import("./views/workout/WorkoutMode.jsx"), "WorkoutMode");
+const CloseDay = lazyView(() => import("./views/CloseDay.jsx"), "CloseDay");
 
 /* Every screen, its hash and where it shows in the navigation. */
 export const SCREENS = [
@@ -104,21 +108,21 @@ function Shell({ onSignOut, account }) {
   // The phone's calendar is refreshed when the app opens and whenever it comes back to the front.
   const dataRef = useRef(data);
   dataRef.current = data;
-  useEffect(() => { if (data.loaded) { autoSync(data); autoHealth(data); collectPayments(data.tx, (data.config && data.config.bankExtraPkgs) || []); setExtraBankApps((data.config && data.config.bankExtraPkgs) || []) } }, [data.loaded]);
+  useEffect(() => { if (data.synced) { autoSync(data); autoHealth(data); collectPayments(data.tx, (data.config && data.config.bankExtraPkgs) || []); setExtraBankApps((data.config && data.config.bankExtraPkgs) || []) } }, [data.synced]);
   // Buttons pressed on notifications ("Paguei", "Gastei…") are handled once the data is in.
   const shellToast = useToast();
   useEffect(() => {
-    if (!data.loaded || !data.ready) return;
+    if (!data.ready || !data.config) return; // offline too: the answer is saved and sent later
     return onNotificationAction(async a => {
       try { const msg = await handleNotificationAction(dataRef.current, a); if (msg) shellToast(msg) } catch (_) { shellToast("Não foi possível salvar a resposta da notificação.") }
     });
-  }, [data.loaded, data.ready]);
+  }, [data.ready, !!data.config]);
   // Screen time: the guard follows the saved rules, and the last days of use are kept in the account.
   useEffect(() => {
-    if (!data.loaded || !guardAvailable()) return;
+    if (!data.synced || !guardAvailable()) return;
     pushRules((data.config && data.config.screen) || {});
     guardStatus().then(s => { if (s.usage) usageDays(7).then(ds => saveScreenDays(dataRef.current, ds)).catch(() => {}) });
-  }, [data.loaded, data.config && data.config.screen]);
+  }, [data.synced, data.config && data.config.screen]);
   // This version started fine; then look for a newer one (also when the app comes back).
   useEffect(() => {
     markAppReady();
@@ -131,7 +135,7 @@ function Shell({ onSignOut, account }) {
   }, []);
   // Direct debits whose day has come are recorded once (fixed ids, so never twice).
   useEffect(() => {
-    if (!data.loaded || !data.ready || !data.config) return;
+    if (!data.synced || !data.config) return;
     // the salary, when set to be written on its own on the pay day (a fixed id: written once)
     const salary = dueSalary(data.config, data.tx);
     if (salary) data.save("transactions/" + salary[0], { ...salary[1], createdAt: new Date().toISOString() }, { quiet: true });
@@ -142,18 +146,18 @@ function Shell({ onSignOut, account }) {
       const { bill, note } = await billAtRate({ cat: tx.category, amount: tx.amount, line }, tx.date);
       data.save("transactions/" + id, { ...tx, amount: bill.amount, note: note ? tx.note + ", " + note : tx.note, createdAt: new Date().toISOString() }, { quiet: true });
     });
-  }, [data.loaded, data.ready, data.config, data.tx.length]);
+  }, [data.synced, data.config, data.tx.length]);
   // Nutri and Personal: the weekly (from Monday) and monthly (first week) reviews run by themselves
-  useEffect(() => { if (data.loaded) { const t = setTimeout(() => autoCoach(dataRef.current), 4000); return () => clearTimeout(t) } }, [data.loaded]);
+  useEffect(() => { if (data.synced) { const t = setTimeout(() => autoCoach(dataRef.current), 4000); return () => clearTimeout(t) } }, [data.synced]);
   // a full copy to Documents/Avida once a week (only with the data loaded from the server)
-  useEffect(() => { if (data.loaded) { const t = setTimeout(() => autoBackup(dataRef.current.db), 8000); return () => clearTimeout(t) } }, [data.loaded]);
+  useEffect(() => { if (data.synced) { const t = setTimeout(() => autoBackup(dataRef.current.db), 8000); return () => clearTimeout(t) } }, [data.synced]);
   // the watch keeps counting: read it again every 15 minutes while the app is open
   useEffect(() => {
     const t = setInterval(() => { if (document.visibilityState === "visible") autoHealth(dataRef.current) }, 15 * 60000);
     return () => clearInterval(t);
   }, []);
   useEffect(() => {
-    const on = () => { if (document.visibilityState === "visible") { autoSync(dataRef.current); autoHealth(dataRef.current); collectPayments(dataRef.current.tx, (dataRef.current.config && dataRef.current.config.bankExtraPkgs) || []) } };
+    const on = () => { if (document.visibilityState === "visible") { autoSync(dataRef.current); autoHealth(dataRef.current); dataRef.current.synced && collectPayments(dataRef.current.tx, (dataRef.current.config && dataRef.current.config.bankExtraPkgs) || []) } };
     document.addEventListener("visibilitychange", on);
     return () => document.removeEventListener("visibilitychange", on);
   }, []);
@@ -167,13 +171,13 @@ function Shell({ onSignOut, account }) {
   }, []);
   // the calendar link follows the routine, payments, tasks and commitments (a few seconds after a change)
   useEffect(() => {
-    if (!data.loaded || !data.config || !data.config.feedToken) return;
+    if (!data.synced || !data.config || !data.config.feedToken) return;
     const t = setTimeout(() => publishFeed(dataRef.current), 4000);
     return () => clearTimeout(t);
-  }, [data.loaded, data.config, data.routine, data.tasks, data.events]);
+  }, [data.synced, data.config, data.routine, data.tasks, data.events]);
   // bills in another currency: the euro estimate follows the exchange rate (checked once a day)
   useEffect(() => {
-    if (!data.loaded || !data.config) return;
+    if (!data.synced || !data.config) return;
     const cur = [...new Set((data.config.budget || []).map(foreignOf).filter(Boolean).map(f => f.currency))];
     if (!cur.length) return;
     (async () => {
@@ -182,9 +186,9 @@ function Shell({ onSignOut, account }) {
       const nb = refreshEstimates(dataRef.current.config.budget, rates);
       if (nb) dataRef.current.patch("config/main", { budget: nb });
     })();
-  }, [data.loaded, !!data.config]);
+  }, [data.synced, !!data.config]);
   // the widget shows today's allowance and the next thing on the plan
-  useEffect(() => { updateWidget(data) }, [data.loaded, data.tx, data.config, data.routine, data.events, data.workouts]);
+  useEffect(() => { updateWidget(data) }, [data.ready, data.tx, data.config, data.routine, data.events, data.workouts]);
   const [lastScreen, setLastScreen] = useState("hoje");
   const firstRun = useRef(null);
   useEffect(() => {
@@ -237,7 +241,7 @@ function Shell({ onSignOut, account }) {
         <main>
           <TestModeBar account={account} />
           {!data.loaded && data.config === undefined ? <Loading />
-            : <Screen onQuick={setQuick} onSignOut={onSignOut} account={account} />}
+            : <Suspense fallback={<p className="empty" role="status">Abrindo…</p>}><Screen onQuick={setQuick} onSignOut={onSignOut} account={account} /></Suspense>}
         </main>
       </div>
       <nav className="bottomnav" aria-label="Navegação">
@@ -246,8 +250,10 @@ function Shell({ onSignOut, account }) {
         {left.slice(2).map(s => <a key={s.id} href={"#" + s.id} aria-current={activeTab === s.id ? "page" : undefined}><Ico name={s.icon} /><span>{s.short || s.label}</span></a>)}
       </nav>
       <QuickAdd mode={quick} setMode={setQuick} />
-      {overlay === "treinar" && <WorkoutMode arg={route.arg} onClose={closeOverlay} />}
-      {overlay === "fechar" && <CloseDay onClose={closeOverlay} />}
+      <Suspense fallback={null}>
+        {overlay === "treinar" && <WorkoutMode arg={route.arg} onClose={closeOverlay} />}
+        {overlay === "fechar" && <CloseDay onClose={closeOverlay} />}
+      </Suspense>
     </div>
     {setup}
     </>

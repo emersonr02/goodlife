@@ -40,7 +40,7 @@ export const syncOutlook = async (d, interactive = true) => syncSource(d, OUTLOO
 let running = false;
 /** Called by the shell when the app opens or comes back: refreshes the phone calendar quietly. */
 export async function autoSync(d, minMinutes = 20) {
-  if (running || !d.loaded || !deviceCalendarSupported()) return;
+  if (running || !d.synced || !deviceCalendarSupported()) return;
   const p = devicePrefs();
   if (!p.on || (p.last && Date.now() - new Date(p.last).getTime() < minMinutes * 60000)) return;
   running = true;

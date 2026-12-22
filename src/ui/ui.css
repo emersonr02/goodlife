@@ -449,3 +449,11 @@
 .mini-tile .track .fill{display:block;height:100%}
 .mini-tile .mt-sub{font-size:12.5px;color:var(--ink-2);line-height:1.3}
 .mini-note{margin:2px 4px 0}
+
+/* Ajustes: Estado */
+.status-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.status-list li{display:grid;gap:1px;padding-left:20px;position:relative;font-size:15px}
+.status-list li::before{content:"";position:absolute;left:0;top:6px;width:10px;height:10px;border-radius:50%;background:var(--line-2)}
+.status-list li.st-ok::before{background:var(--train)}
+.status-list li.st-warn::before{background:var(--bad)}
+.status-list li span{color:var(--ink-2);overflow-wrap:anywhere}

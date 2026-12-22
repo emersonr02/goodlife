@@ -1,7 +1,7 @@
-// The numbers the nutri and the personal look at: the last 7 full days (yesterday back), next to
-// the 7 days before. The app does the sums; the AI only reads them.
+// The numbers the nutri and the personal look at: the last full week (Monday to Sunday), next to
+// the week before. The app does the sums; the AI only reads them.
 import { trendWeight } from "./weightTrend.js";
-import { shiftDay, todayKey } from "./dates.js";
+import { mondayOf, parseDay, shiftDay, todayKey } from "./dates.js";
 import { dailyTargets, dayActivity, totals } from "./nutrition.js";
 import { workoutKcal } from "./training.js";
 import { foodStatus } from "./dayComplete.js";
@@ -18,8 +18,9 @@ export function monthRange(today = todayKey()) {
   return { from: k(first), to: k(last), prevFrom: k(pFirst), prevTo: k(pLast) };
 }
 
+/** The last full week, Monday to Sunday, and the one before: the same range until next Monday. */
 export function weekRange(today = todayKey()) {
-  const to = shiftDay(today, -1);
+  const to = shiftDay(mondayOf(parseDay(today)), -1);
   return { from: shiftDay(to, -6), to, prevFrom: shiftDay(to, -13), prevTo: shiftDay(to, -7) };
 }
 const days = (from, to) => { const out = []; for (let x = from; x <= to; x = shiftDay(x, 1)) out.push(x); return out };

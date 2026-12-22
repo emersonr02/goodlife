@@ -7,9 +7,9 @@ import { applyTheme } from "./lib/theme.js";
 
 applyTheme();
 import { initializeApp } from "firebase/app";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
+import { connectFirestoreEmulator, initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
 import {
-  EmailAuthProvider, GoogleAuthProvider, getAuth, indexedDBLocalPersistence, initializeAuth, linkWithCredential,
+  EmailAuthProvider, GoogleAuthProvider, connectAuthEmulator, getAuth, indexedDBLocalPersistence, initializeAuth, linkWithCredential,
   onAuthStateChanged, sendPasswordResetEmail, signInWithCredential, signInWithEmailAndPassword, signInWithPopup, signOut
 } from "firebase/auth";
 import { useEffect, useMemo, useState } from "react";
@@ -19,6 +19,7 @@ import { firebaseConfig } from "./firebaseConfig.js";
 import { App } from "./App.jsx";
 import { ToastProvider } from "./ui/Toast.jsx";
 import { initNative, isNative } from "./native/bridge.js";
+import { markAppReady } from "./native/liveUpdate.js";
 
 const firebaseApp = initializeApp(firebaseConfig);
 // Offline cache: records made without network stay on the device and sync later.
@@ -45,6 +46,11 @@ async function googleSignIn() {
 async function signOutAll() {
   if (isNative()) { try { const { FirebaseAuthentication } = await import("@capacitor-firebase/authentication"); await FirebaseAuthentication.signOut() } catch {} }
   return signOut(auth);
+}
+// End-to-end tests against the local Firebase emulators (e2e/firestore); never in a build.
+if (import.meta.env.DEV && import.meta.env.VITE_EMULATORS) {
+  connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+  connectFirestoreEmulator(firestore, "127.0.0.1", 8080);
 }
 const ICON = import.meta.env.BASE_URL + "icon-192.png";
 initNative();
@@ -111,6 +117,8 @@ function Root() {
   const [user, setUser] = useState(undefined);
   const [providersVersion, setProvidersVersion] = useState(0);
   useEffect(() => onAuthStateChanged(auth, u => setUser(u || null)), []);
+  // this version started, even if it stays on the login screen (otherwise the update is undone)
+  useEffect(() => { markAppReady() }, []);
   const db = useMemo(() => (user ? createDb(firestore, user.uid) : null), [user && user.uid]);
   const account = useMemo(() => user && ({
     email: user.email,
@@ -126,5 +134,15 @@ function Root() {
   if (!user) return <Login />;
   return <App db={db} user={{ uid: user.uid, email: user.email, name: user.displayName }} account={account} onSignOut={signOutAll} />;
 }
+
+// A site tab open since before a deploy asks for screen files that no longer exist: load it again.
+window.addEventListener("vite:preloadError", e => {
+  let at = 0;
+  try { at = Number(sessionStorage.getItem("avida-reload")) || 0 } catch (_) { return }
+  if (Date.now() - at < 60000) return;
+  e.preventDefault();
+  sessionStorage.setItem("avida-reload", String(Date.now()));
+  location.reload();
+});
 
 createRoot(document.getElementById("root")).render(<ToastProvider>{isTestMode() ? <TestRoot /> : <Root />}</ToastProvider>);

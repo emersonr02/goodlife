@@ -27,6 +27,10 @@ const docsOf = s => s.docs.map(d => ({ id: d.id, ...d.data() }));
  * Subscribes once to everything the app shows and exposes it with small write helpers.
  * A person's data is small (hundreds to a few thousand documents), so live listeners
  * on the recent window are cheaper and simpler than per-screen queries.
+ *
+ * loaded: the server confirmed the settings. ready: every collection answered (maybe from cache).
+ * synced: both, and nothing refused. Anything that writes on its own waits for `synced`, or it
+ * would decide from half the data (e.g. put a watch night over one typed by hand).
  */
 export function DataProvider({ db, user, children }) {
   const toast = useToast();
@@ -55,10 +59,12 @@ export function DataProvider({ db, user, children }) {
       const all = hear(key);
       if (all) setState(s => (s.ready ? s : { ...s, ready: true }));
     };
-    unsubs.push(db.doc("config/main").onSnapshot(s => { const all = hear("config"); setState(st => ({
-      ...st, config: s.exists ? s.data() : null,
-      loaded: st.loaded || !s.metadata.fromCache, offline: s.metadata.fromCache && !navigator.onLine, ready: st.ready || all
-    })) }, failed("config")));
+    unsubs.push(db.doc("config/main").onSnapshot(s => { const all = hear("config"); setState(st => {
+      const next = s.exists ? s.data() : null;
+      // metadata-only answers keep the same object, so nothing that depends on the config runs again
+      const config = st.config && next && JSON.stringify(st.config) === JSON.stringify(next) ? st.config : next;
+      return { ...st, config, loaded: st.loaded || !s.metadata.fromCache, offline: s.metadata.fromCache && !navigator.onLine, ready: st.ready || all };
+    }) }, failed("config"), { metadata: true }));
     unsubs.push(db.doc("config/routine").onSnapshot(s => put("routine", s.exists ? s.data() : null), failed("routine")));
     const col = (key, q) => unsubs.push(q.onSnapshot(s => put(key, docsOf(s)), failed(key)));
     col("tx", db.collection("transactions").where("date", ">=", yearsAgoKey(1)));
@@ -97,7 +103,7 @@ export function DataProvider({ db, user, children }) {
     // Calendar events copied from the person's calendars (device, Google, Outlook, .ics files).
     col("events", db.collection("events").where("end", ">=", daysAgoKey(7)));
     // Days closed with "Fechar o dia" (what was confirmed, and that nothing was spent).
-    col("closures", db.collection("closures").where("date", ">=", daysAgoKey(60)));
+    col("closures", db.collection("closures").where("date", ">=", daysAgoKey(120)));
     // Steps per day from the watch (Health Connect).
     col("steps", db.collection("steps").where("date", ">=", daysAgoKey(120)));
     return () => unsubs.forEach(u => { try { u() } catch (_) { /* already closed */ } });
@@ -124,7 +130,9 @@ export function DataProvider({ db, user, children }) {
     }
     return {
       // Opens the app with what is already saved on this device when the server is slow to answer.
-      useSaved: () => setState(st => ({ ...st, loaded: true, ready: true, config: st.config === undefined ? null : st.config })),
+      // `loaded` stays false: with nothing saved it would look like a new account and offer the setup,
+      // which writes over the settings kept on the server.
+      useSaved: () => setState(st => ({ ...st, ready: true, config: st.config === undefined ? null : st.config })),
       db, user,
       // a value that looks like a typo is confirmed first (sanity.js)
       save: (path, data, { quiet = false } = {}) => {
@@ -159,6 +167,6 @@ export function DataProvider({ db, user, children }) {
   }, [db, user, toast]);
 
   // Study deliveries and tests join the agenda as read-only events (sourceId "study").
-  const value = useMemo(() => ({ ...state, events: [...state.events, ...studyEvents(state.studyItems, state.subjects)], ...api }), [state, api]);
+  const value = useMemo(() => ({ ...state, synced: state.loaded && state.ready && !state.loadError, events: [...state.events, ...studyEvents(state.studyItems, state.subjects)], ...api }), [state, api]);
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }

@@ -32,6 +32,9 @@ export function duePayments(config, tx, debts = [], today = todayKey(), ahead = 
   for (const b of (config && config.budget) || []) {
     if (!b.fixed || !b.payDay || paid.has(b.cat)) continue;
     const payDay = Math.min(Number(b.payDay), dim);
+    // paid early, in the same money cycle (the rent of the 1st paid on 29 December), like in Contas
+    const cycle = moneyCycle(config, month + "-" + pad(payDay));
+    if (tx.some(t => t.type === "out" && t.category === b.cat && t.date >= cycle.start && t.date <= cycle.end)) continue;
     if (payDay - day > ahead) continue;
     if (b.auto) continue; // direct debit: paid on its own (see bills.js)
     const linked = debts.find(x => !x.closed && x.category === b.cat) || null;

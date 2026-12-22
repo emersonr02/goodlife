@@ -5,13 +5,17 @@ import { useEffect, useState } from "react";
 import { useData } from "../data/DataContext.jsx";
 import { Card } from "./kit.jsx";
 import { aiErrorText } from "../data/ai.js";
-import { loadCoach, markCoachSeen, rangeOf, runCoach } from "../lib/coachRun.js";
+import { COACH_EVENT, loadCoach, markCoachSeen, rangeOf, runCoach } from "../lib/coachRun.js";
 import { fmtShort } from "../lib/dates.js";
 
 const ROLES = {
   nutri: { title: "Nutri", tone: "food", hash: "nutricao", empty: "Análise da alimentação: kcal contra a meta, proteína, regularidade e peso. Só dias completos entram." },
   personal: { title: "Personal", tone: "train", hash: "saude", empty: "Análise do treino: frequência, cargas, volume, passos e sono." }
 };
+
+/** Keys ("nutri-week") of the reviews not opened since they were written. */
+export const unseen = data => Object.keys(ROLES).flatMap(role => ["week", "month"].map(p => role + "-" + p))
+  .filter(k => data[k] && !(data.seen && data.seen[k] && data.seen[k] >= data[k].at));
 
 function Review({ r }) {
   const list = (t, items) => (items && items.length ? <><p className="food-sec">{t}</p><ul className="coach-list">{items.map((x, i) => <li key={i}>{x}</li>)}</ul></> : null);
@@ -31,7 +35,19 @@ export function CoachCard({ role }) {
   const [err, setErr] = useState("");
   const R = ROLES[role];
   const key = role + "-" + period;
-  useEffect(() => { loadCoach(d).then(x => { setData(x); for (const p of ["week", "month"]) if (x[role + "-" + p]) markCoachSeen(d, role + "-" + p).catch(() => {}) }) }, [role]);
+  useEffect(() => {
+    let on = true;
+    // opening the card counts as reading what is new (written only when there is something new)
+    const read = () => loadCoach(d).then(x => {
+      if (!on) return;
+      setData(x);
+      const fresh = unseen(x).filter(k => k.startsWith(role + "-"));
+      if (fresh.length) markCoachSeen(d, fresh).catch(() => {});
+    });
+    read();
+    window.addEventListener(COACH_EVENT, read);
+    return () => { on = false; window.removeEventListener(COACH_EVENT, read) };
+  }, [role]);
   const last = data && data[key];
   const range = rangeOf(period);
   const stale = !last || last.to !== range.to;
@@ -66,15 +82,19 @@ export function CoachCard({ role }) {
 export function CoachNotice() {
   const d = useData();
   const [data, setData] = useState(null);
-  useEffect(() => { loadCoach(d).then(setData) }, [d.loaded]);
+  useEffect(() => {
+    const read = () => loadCoach(d).then(setData);
+    read();
+    window.addEventListener(COACH_EVENT, read);
+    return () => window.removeEventListener(COACH_EVENT, read);
+  }, [d.loaded]);
   if (!data) return null;
-  const fresh = Object.keys(ROLES).flatMap(role => ["week", "month"].map(p => [role, p, data[role + "-" + p]]))
-    .filter(([role, p, r]) => r && !(data.seen && data.seen[role + "-" + p] && data.seen[role + "-" + p] >= r.at));
+  const fresh = unseen(data).map(k => [...k.split("-"), data[k]]);
   if (!fresh.length) return null;
   return (
     <div className="coach-notice">
       {fresh.map(([role, p, r]) => (
-        <a key={role + p} href={"#" + ROLES[role].hash} className={"coach-note " + ROLES[role].tone} onClick={() => markCoachSeen(d, role + "-" + p)}>
+        <a key={role + p} href={"#" + ROLES[role].hash} className={"coach-note " + ROLES[role].tone} onClick={() => { markCoachSeen(d, role + "-" + p).catch(() => {}) }}>
           <b>{ROLES[role].title}{p === "month" ? ", mês" : ""}</b><span>{r.headline}</span>
         </a>
       ))}

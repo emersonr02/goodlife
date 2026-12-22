@@ -1,6 +1,7 @@
 // The morning brief: one short notification at wake-up with what the day holds, so the
 // person knows the plan without opening the app (and opens it when something needs a decision).
 import { parseDay } from "./dates.js";
+import { gymOff } from "./routineMoves.js";
 import { dayAgenda } from "./agenda.js";
 import { nextPlanDay, cycleWeek } from "./training.js";
 
@@ -14,7 +15,7 @@ export function dayBrief({ routine, events = [], tasks = [], config = {}, workou
   const gymDays = config.gymDays || [1, 2, 3, 4, 5];
   const gym = ag.items.find(i => i.kind === "block" && i.block === "gym");
   const clash = ag.clashes.find(c => c.kind === "gym");
-  if (plan.length && gymDays.includes(parseDay(day).getDay()) && !workouts.some(w => w.date === day)) {
+  if (plan.length && gymDays.includes(parseDay(day).getDay()) && !gymOff(routine, parseDay(day)) && !workouts.some(w => w.date === day)) {
     const name = (plan[Math.max(0, nextPlanDay(plan, workouts))] || {}).name;
     const cw = cycleWeek(config, day);
     parts.push("Treino" + (name ? " de " + name : "") + (gym ? " às " + gym.start : "") + (cw.on && cw.type !== "volume" ? " (" + cw.name.toLowerCase() + ")" : ""));

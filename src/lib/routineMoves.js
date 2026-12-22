@@ -13,6 +13,15 @@ export function routineMovePatch(routineDoc, day, block, to) {
   return { overrides: { ...keep, [day]: [...others, move] } };
 }
 
+/** The gym was taken off this day ("amanhã não treino"), so nothing should ask for a workout. */
+export function gymOff(routineDoc, date) {
+  const moves = (routineDoc && routineDoc.overrides && routineDoc.overrides[dayKey(date)]) || [];
+  if (!moves.some(m => m.to === null)) return false;
+  const p = activePeriod(routineDoc, dayKey(date)), wd = date.getDay();
+  const base = (p && p.blocks && (wd === 6 ? p.blocks.saturday : wd === 0 ? p.blocks.sunday : p.blocks.weekday)) || [];
+  return base.some(b => b.kind === "gym" && moves.some(m => m.to === null && m.label === b.label && m.start === b.start));
+}
+
 /** The routine's own block (before one-day moves and real times) that a shown block came from. */
 export function baseBlockOf(routineDoc, date, shown) {
   const p = activePeriod(routineDoc, dayKey(date));

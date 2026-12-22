@@ -1,4 +1,5 @@
 import { APP_VERSION, applyUpdateNow, checkForUpdate, lastUpdateCheck } from "../native/liveUpdate.js";
+import { StatusCard } from "../ui/StatusCard.jsx";
 import { aiConfigured, aiUsage, pacificDay } from "../data/ai.js";
 import { THEMES, getTheme, setTheme } from "../lib/theme.js";
 import { getAuth } from "firebase/auth";
@@ -592,6 +593,7 @@ export function Settings({ onSignOut, account }) {
       <Fold title="Plano de treino" hint={((draft.workoutPlan || []).length) + " dias"}><TrainingPlan c={draft} set={set} /></Fold>
       <Fold title="Projetos das tarefas" hint={((draft.projects || []).length || "sem") + " projetos"}><Card title="Tarefas"><ListField label="Projetos" value={draft.projects} onChange={v => set("projects", v)} /></Card></Fold>
       <Fold title="Carro e IUC" hint={draft.car && draft.car.firstReg ? "IUC estimado" : "para estimar o IUC e lembrar o pagamento"}><Car c={draft} set={set} /></Fold>
+      <StatusCard apk={apk} />
       <Appearance />
       <Watch />
       <BankNotifications />

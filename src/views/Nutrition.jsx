@@ -97,7 +97,7 @@ function ManualFood({ onPick }) {
   const toast = useToast();
   const [f, setF] = useState({ name: "", kcal: "", protein: "", carbs: "", fat: "", servingGrams: "100" });
   const set = (k, v) => setF(s => ({ ...s, [k]: v }));
-  const photo = useRef(null);
+  const photo = useRef(null), gallery = useRef(null);
   const [reading, setReading] = useState(false);
   async function readLabel(e) {
     const file = e.target.files && e.target.files[0];
@@ -120,7 +120,9 @@ function ManualFood({ onPick }) {
       <Field label="Nome" wide><input type="text" required maxLength={80} value={f.name} onChange={e => set("name", e.target.value)} placeholder="ex.: Sopa de legumes da mãe" /></Field>
       {aiConfigured() && <>
         <input ref={photo} type="file" accept="image/*" capture="environment" hidden onChange={readLabel} />
+        <input ref={gallery} type="file" accept="image/*" hidden onChange={readLabel} />
         <button type="button" className="btn soft block" disabled={reading} onClick={() => photo.current.click()}><Ico name="camera" size={18} /> {reading ? "Lendo a tabela…" : "Foto da tabela nutricional"}</button>
+        {!reading && <button type="button" className="linklike small" onClick={() => gallery.current.click()}>Escolher da galeria</button>}
       </>}
       <p className="muted small" style={{ margin: 0 }}>Valores por 100 g, como vêm no rótulo. Confira antes de salvar.</p>
       <div className="row">

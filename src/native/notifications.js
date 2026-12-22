@@ -4,7 +4,8 @@ import { isNative } from "./bridge.js";
 import { parseDay, todayKey, shiftDay } from "../lib/dates.js";
 import { budgetAmount } from "../lib/finance.js";
 import { money } from "../lib/format.js";
-import { routinePeriods, isSleep } from "../lib/routine.js";
+import { blocksFor, routinePeriods, isSleep } from "../lib/routine.js";
+import { gymOff } from "../lib/routineMoves.js";
 import { bedtimeFor } from "../lib/body.js";
 import { dayBrief } from "../lib/brief.js";
 import { billForTask } from "../lib/bills.js";
@@ -88,22 +89,27 @@ export function buildNotifications(config, tasks, now = new Date(), routine = nu
   });
   if (prefs.expenses) daily(1, 21, 0, today && today.spent, "Gastos de hoje", "Nenhum gasto registrado hoje. Responda aqui mesmo.", "financas", { type: "SPEND" });
   if (prefs.review) add(2, "Revisão da semana", "Veja como correu a semana e escolha o foco da próxima.", { on: { weekday: SUNDAY, hour: 20, minute: 0 } }, "semana");
-  if (prefs.monthStart) add(3, "Novo mês", "Registre o salário e lança os gastos fixos.", { on: { day: 1, hour: 9, minute: 30 } }, "hoje");
+  if (prefs.monthStart) add(3, "Novo mês", "Registre o salário e os gastos fixos.", { on: { day: 1, hour: 9, minute: 30 } }, "hoje");
   if (prefs.meals) {
     daily(4, 15, 0, today && (today.meals.has("lunch") || today.foodDone), "Almoço", "Nada registrado no almoço.", "nutricao");
     daily(5, 21, 30, today && (today.meals.has("dinner") || today.foodDone), "Jantar", "Nada registrado no jantar.", "nutricao");
   }
   if (prefs.bedtime && anchors.bed) {
-    add(6, "Hora de abrandar", "Se deita às " + anchors.bed + ". Pouse o celular e prepare o dia de amanhã.", { on: at(toMin(anchors.bed) - 30) }, "hoje");
+    add(6, "Hora de desacelerar", "Hora de deitar: " + anchors.bed + ".", { on: at(toMin(anchors.bed) - 30) }, "hoje");
   }
   if (prefs.weighIn && anchors.wake) {
     add(7, "Pesagem da semana", "Em jejum, antes do café da manhã. Escreva o peso aqui mesmo.", { on: { weekday: 2, ...at(toMin(anchors.wake) + 10) } }, "hoje", { type: "WEIGH" });
   }
   if (prefs.workout && (config && config.workoutPlan || []).length) {
-    const time = anchors.gym ? toMin(anchors.gym) - 15 : 17 * 60 + 45;
-    ((config && config.gymDays) || [1, 2, 3, 4, 5]).forEach(wd => {
-      add(10 + wd, "Treino de hoje", "Abra o modo treino: as cargas já estão preparadas.", { on: { weekday: wd + 1, ...at(time) } }, "treinar");
-    });
+    // One date per day for the next two weeks, so a workout moved or taken off that day is respected.
+    const gymDays = (config && config.gymDays) || [1, 2, 3, 4, 5];
+    for (let k = 0; k < 14; k++) {
+      const day = shiftDay(nowKey, k), dt = parseDay(day);
+      if (!gymDays.includes(dt.getDay()) || gymOff(routine, dt) || (workouts || []).some(w => w.date === day)) continue;
+      const gym = blocksFor(routine, dt).find(b => b.kind === "gym");
+      dt.setHours(0, gym ? toMin(gym.start) - 15 : 17 * 60 + 45, 0, 0);
+      if (dt > now) add(6000 + k, "Treino de hoje", "Abra o modo treino: as cargas já estão preparadas.", { at: dt }, "treinar");
+    }
   }
   if (prefs.payments) {
     ((config && config.budget) || []).filter(b => b.fixed && b.payDay && !b.auto).forEach((b, i) => {
@@ -172,7 +178,7 @@ export function buildNotifications(config, tasks, now = new Date(), routine = nu
       .sort((a, b) => a.at - b.at).slice(0, 60)
       .forEach(({ e, at }, i) => {
         const when = new Date(at.getTime() - 15 * 60000);
-        if (when > now) add(3000 + i, e.title, "Às " + e.start.slice(11, 16) + (e.location ? ", " + e.location : ""), { at: when }, "agenda");
+        if (when > now) add(7000 + i, e.title, "Às " + e.start.slice(11, 16) + (e.location ? ", " + e.location : ""), { at: when }, "agenda");
       });
   }
   return list;
@@ -193,7 +199,6 @@ export async function syncNotifications(config, tasks, routine, events, workouts
   const list = buildNotifications(config, tasks, new Date(), routine, events, workouts, deadlines, data ? day => loggedOn(data, day) : null);
   const sig = JSON.stringify(list.map(n => [n.id, n.title, n.body, n.schedule]));
   if (sig === last) return;
-  last = sig;
   const { LocalNotifications } = await import("@capacitor/local-notifications");
   const perm = await LocalNotifications.checkPermissions();
   if (perm.display !== "granted") {
@@ -205,6 +210,7 @@ export async function syncNotifications(config, tasks, routine, events, workouts
   const stale = pending.notifications.filter(n => n.id !== 50);
   if (stale.length) await LocalNotifications.cancel({ notifications: stale.map(n => ({ id: n.id })) });
   if (list.length) await LocalNotifications.schedule({ notifications: list });
+  last = sig; // only now: a failure above is tried again on the next change
 }
 
 const REST_ID = 50;

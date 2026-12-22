@@ -12,7 +12,7 @@
 //   MODEL           optional, tried before the list below
 //   APP_ORIGINS     optional, comma-separated origins for CORS (default: the app's sites)
 const PROJECT = "goodlife-49327";
-const VERSION = "2026-12-21c";
+const VERSION = "2026-12-22a";
 // Tried in order until one answers: the MODEL variable first, then aliases that Google keeps
 // pointing at a current model (so a retired model name never breaks the app).
 const MODELS = ["gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-2.5-flash"];
@@ -113,6 +113,12 @@ function prompt(body) {
     "Hoje é " + String(body.today || "") + " (" + String(body.weekday || "") + "). Datas sempre em AAAA-MM-DD e horas em HH:MM (24 h).",
     "Compromissos futuros ou marcados (jantar, consulta, reunião) vão em events, com data, início e fim (sem fim dito: início + 1 h).",
     "Coisas que a pessoa já fez com hora (treinei às 7:30, corri das 18 às 19) vão em activities; what = treino para treino, ginásio, corrida ou esporte, senão outro. Sem fim dito: end vazio.",
+    "Pedidos para MUDAR a rotina (passe, mude, não vou, semana que vem treino às 7) vão em routine, nunca em events nem activities:",
+    "- move_gym: o treino muda de hora. Hora dita: start (e end se dito), relative = none. 'depois do trabalho' sem hora: relative = after_work e start vazio. 'antes do trabalho' sem hora: relative = before_work e start vazio. Com hora e 'antes do trabalho': start = a hora.",
+    "- skip_gym: não treina nesses dias. - move_work: o trabalho começa (start) ou acaba (end) a outra hora; o que não for dito fica vazio.",
+    "- gym_days: no período, só treina em certos dias da semana: days com 0 = domingo, 1 = segunda ... 6 = sábado. Nas outras ações days = [].",
+    "from e to são o primeiro e o último dia: um só dia tem from = to. Sem dia dito: hoje. 'amanhã' = o dia seguinte. 'esta semana' = de hoje até domingo. 'semana que vem' = de segunda a sexta da próxima semana (até domingo se falar do fim de semana). 'sexta' = a próxima sexta.",
+    "Exemplos: 'passe o treino para depois do trabalho' = move_gym, from e to hoje, relative after_work. 'amanhã não treino' = skip_gym, from e to amanhã. 'semana que vem treinarei às 7h, antes de ir trabalhar' = move_gym, segunda a sexta da próxima semana, start 07:00, relative none.",
     "Não invente o que a frase não diz; listas vazias quando não houver.",
     "Frase: " + String(body.text || "").slice(0, 600)
   ].join("\n");

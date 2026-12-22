@@ -74,7 +74,7 @@ let running = false;
  * (yesterday's last steps arrive after midnight). The full two weeks once a day.
  */
 export async function autoHealth(d, minMinutes = 15) {
-  if (running || !d.loaded || !isNative()) return;
+  if (running || !d.synced || !isNative()) return;
   const p = healthPrefs();
   if (!p.on || (p.last && Date.now() - new Date(p.last).getTime() < minMinutes * 60000)) return;
   running = true;

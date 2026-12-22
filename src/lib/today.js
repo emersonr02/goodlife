@@ -2,6 +2,7 @@
 // Rules are deliberately quiet: at most a handful of cards, only when they are timely.
 import { dayKey, daysIn, mondayOf, shiftDay } from "./dates.js";
 import { blocksFor, isSleep } from "./routine.js";
+import { gymOff } from "./routineMoves.js";
 import { billForTask } from "./bills.js";
 import { duePayments, expectedIncome } from "./forecast.js";
 import { nextPlanDay, workoutKcal } from "./training.js";
@@ -90,7 +91,7 @@ export function todayActions(d, now = new Date(), { max = 5, dismissed = [] } = 
   const gymDays = cfg.gymDays || [1, 2, 3, 4, 5];
   const idx = plan.length ? nextPlanDay(plan, d.workouts) : -1;
   // A plan day without exercises is nothing to start.
-  if (idx >= 0 && (plan[idx].exercises || []).length && gymDays.includes(now.getDay()) && !d.workouts.some(w => w.date === today) && mins < 22 * 60) {
+  if (idx >= 0 && (plan[idx].exercises || []).length && gymDays.includes(now.getDay()) && !gymOff(d.routine, now) && !d.workouts.some(w => w.date === today) && mins < 22 * 60) {
     const gym = blocksFor(d.routine, now).find(b => b.kind === "gym");
     const until = gym ? toMin(gym.start) - mins : null;
     push({

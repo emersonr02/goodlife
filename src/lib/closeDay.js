@@ -3,6 +3,7 @@
 // registar", never zero.
 import { shiftDay } from "./dates.js";
 import { blocksFor, isSleep } from "./routine.js";
+import { gymOff } from "./routineMoves.js";
 import { nextPlanDay } from "./training.js";
 import { startSession, sessionToWorkout } from "./workoutSession.js";
 import { mealTemplates, lastMeal } from "./meals.js";
@@ -17,7 +18,7 @@ export function plannedWorkout(d, day, now = new Date()) {
   const plan = cfg.workoutPlan || [];
   const gymDays = cfg.gymDays || [1, 2, 3, 4, 5];
   const dt = parseDay(day);
-  if (!plan.length || !gymDays.includes(dt.getDay())) return null;
+  if (!plan.length || !gymDays.includes(dt.getDay()) || gymOff(d.routine, dt)) return null;
   const idx = nextPlanDay(plan, d.workouts || []);
   if (idx < 0 || !(plan[idx].exercises || []).length) return null;
   const gym = blocksFor(d.routine, dt).find(b => b.kind === "gym");

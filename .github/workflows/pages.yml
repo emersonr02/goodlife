@@ -34,6 +34,15 @@ jobs:
         run: npm run e2e
         env:
           TZ: Europe/Lisbon
+      # The real Firestore client, its cache and the rules, against the local emulators
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Firestore tests (emulators)
+        run: npx firebase emulators:exec --only auth,firestore --project goodlife-49327 "node --test --test-timeout=180000 e2e/firestore/firestore.e2e.mjs"
+        env:
+          TZ: Europe/Lisbon
       - run: npm run build
         env:
           VITE_BASE: /goodlife/

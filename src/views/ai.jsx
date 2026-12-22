@@ -8,7 +8,7 @@ import { Ico } from "../ui/icons.jsx";
 import { aiAsk, aiConfigured, aiErrorText, aiParse, aiPhoto, imageForAi } from "../data/ai.js";
 import { aiContext } from "../lib/aiContext.js";
 import { MEALS, mealForHour } from "../lib/nutrition.js";
-import { money, num0, round2 } from "../lib/format.js";
+import { num0, round2, toNum } from "../lib/format.js";
 import { fmtShort, parseDay, todayKey } from "../lib/dates.js";
 import { localEvent } from "../lib/calendarSync.js";
 import { toHM, toMin } from "../lib/agenda.js";
@@ -37,7 +37,7 @@ export function AiProposal({ result, date = todayKey(), onDone }) {
   const [ex, setEx] = useState(() => exp.map(x => ({ ...x, category: cats.includes(x.category) ? x.category : cats[0] || x.category })));
   const setGrams = (i, g) => setFx(list => list.map((f, k) => {
     if (k !== i) return f;
-    const base = food[i], r = base.grams ? (Number(g) || 0) / base.grams : 1;
+    const base = food[i], r = base.grams ? toNum(g) / base.grams : 1;
     return { ...f, grams: g, kcal: Math.round((base.kcal || 0) * r), protein: (base.protein || 0) * r, carbs: (base.carbs || 0) * r, fat: (base.fat || 0) * r };
   }));
   const setF = (i, k, v) => setFx(list => list.map((f, j) => (j === i ? { ...f, [k]: v } : f)));
@@ -56,17 +56,20 @@ export function AiProposal({ result, date = todayKey(), onDone }) {
     let n = 0;
     for (const [i, f] of fx.entries()) {
       if (skip.includes("f" + i)) continue;
-      if (await d.add("foodLog", { date, meal, name: f.name, brand: "", grams: Math.round(f.grams || 0), kcal: Math.round(f.kcal || 0), protein: round2(f.protein || 0), carbs: round2(f.carbs || 0), fat: round2(f.fat || 0), source: "ia" })) n++;
+      if (await d.add("foodLog", { date, meal, name: f.name, brand: "", grams: Math.round(toNum(f.grams)), kcal: Math.round(toNum(f.kcal)), protein: round2(f.protein || 0), carbs: round2(f.carbs || 0), fat: round2(f.fat || 0), source: "ia" })) n++;
     }
     for (const [i, x] of ex.entries()) {
-      if (skip.includes("e" + i) || !(Number(x.amount) > 0)) continue;
+      if (skip.includes("e" + i) || !(toNum(x.amount) > 0)) continue;
       const category = cats.includes(x.category) ? x.category : cats[0];
       if (!category) continue;
-      if (await d.add("transactions", { type: "out", date, month: date.slice(0, 7), category, amount: round2(x.amount), note: x.note || result.store || "" })) n++;
+      if (await d.add("transactions", { type: "out", date, month: date.slice(0, 7), category, amount: round2(toNum(x.amount)), note: x.note || result.store || "" })) n++;
     }
     const created = [];
     const rotOn = rot.filter((_, i) => !skip.includes("r" + i));
-    if (rotOn.length && (await d.patch("config/routine", routineChangesPatch(d.routine, rotOn)))) n += rotOn.length;
+    // each routine change starts from the one before (d.routine only updates after the save)
+    let routine = d.routine;
+    const patchRoutine = async p => { if (!(await d.patch("config/routine", p))) return false; routine = { ...routine, ...p }; return true };
+    if (rotOn.length && (await patchRoutine(routineChangesPatch(routine, rotOn)))) n += rotOn.length;
     for (const [i, x0] of evs.entries()) {
       const x = { ...x0, ...(evT[i] || {}) };
       if (skip.includes("v" + i)) continue;
@@ -76,10 +79,10 @@ export function AiProposal({ result, date = todayKey(), onDone }) {
     for (const [i, x] of acts.entries()) {
       if (skip.includes("a" + i)) continue;
       const start = fixTime(x.start);
-      const gym = x.what === "treino" ? blocksFor(d.routine, parseDay(x.date)).find(b => b.kind === "gym") : null;
+      const gym = x.what === "treino" ? blocksFor(routine, parseDay(x.date)).find(b => b.kind === "gym") : null;
       if (gym) {
         const len = Math.max(15, toMin(gym.end) - toMin(gym.start)) || 60, end = toHM(toMin(start) + (fixTime(x.end) ? mins(x.start, x.end) : len));
-        if (await d.patch("config/routine", routineMovePatch(d.routine, x.date, gym, { start, end }))) n++;
+        if (await patchRoutine(routineMovePatch(routine, x.date, gym, { start, end }))) n++;
       } else {
         const id = d.newId("events");
         if (await d.save("events/" + id, localEvent({ title: x.title || "Atividade", day: x.date, time: start, minutes: mins(x.start, x.end) }))) n++;
@@ -110,7 +113,7 @@ export function AiProposal({ result, date = todayKey(), onDone }) {
         <ul className="ai-list">
           {exp.map((x, i) => (
             <li key={"e" + i} className="ai-edit"><label className="check"><input type="checkbox" checked={!skip.includes("e" + i)} onChange={() => toggle("e" + i)} /> <span>{x.note || "Gasto"}</span></label>
-              <span className="ai-fields"><select value={ex[i].category} onChange={e => setE(i, "category", e.target.value)} aria-label="Categoria">{cats.map(c => <option key={c} value={c}>{c}</option>)}</select><label><input inputMode="decimal" value={ex[i].amount} onChange={e => setE(i, "amount", e.target.value.replace(",", "."))} aria-label="Valor" />€</label></span></li>
+              <span className="ai-fields"><select value={ex[i].category} onChange={e => setE(i, "category", e.target.value)} aria-label="Categoria">{cats.map(c => <option key={c} value={c}>{c}</option>)}</select><label><input inputMode="decimal" value={ex[i].amount} onChange={e => setE(i, "amount", e.target.value)} aria-label="Valor" />€</label></span></li>
           ))}
         </ul>
       )}
@@ -154,7 +157,7 @@ export function AiFromText({ text, onDone }) {
   if (state.result) return <AiProposal result={state.result} onDone={onDone} />;
   return (
     <div className="ai-ask-row">
-      <button type="button" className="btn soft small" disabled={state.busy || text.trim().length < 4} onClick={go}><Ico name="sparkles" size={16} /> {state.busy ? "Perguntando…" : "Perceber com a IA"}</button>
+      <button type="button" className="btn soft small" disabled={state.busy || text.trim().length < 4} onClick={go}><Ico name="sparkles" size={16} /> {state.busy ? "Perguntando…" : "Ler com a IA"}</button>
       {state.err && <span className="muted small">{state.err}</span>}
     </div>
   );
@@ -163,7 +166,7 @@ export function AiFromText({ text, onDone }) {
 /** A photo of a plate or a receipt -> proposal. */
 export function AiPhotoButton({ date, onDone, label = "Foto do prato ou do recibo" }) {
   const d = useData();
-  const input = useRef(null);
+  const input = useRef(null), gallery = useRef(null);
   const [state, setState] = useState({ busy: false, result: null, err: "" });
   if (!aiConfigured()) return null;
   async function pick(e) {
@@ -177,7 +180,9 @@ export function AiPhotoButton({ date, onDone, label = "Foto do prato ou do recib
   return (
     <div className="ai-photo">
       <input ref={input} type="file" accept="image/*" capture="environment" hidden onChange={pick} />
+      <input ref={gallery} type="file" accept="image/*" hidden onChange={pick} />
       {!state.result && <button type="button" className="btn soft block" disabled={state.busy} onClick={() => input.current.click()}><Ico name="sparkles" size={18} /> {state.busy ? "Analisando a foto…" : label}</button>}
+      {!state.result && !state.busy && <button type="button" className="linklike small" onClick={() => gallery.current.click()}>Escolher da galeria</button>}
       {state.err && <p className="muted small">{state.err}</p>}
       {state.result && (state.result.kind === "other" ? <p className="muted small">A IA não reconheceu um prato nem um recibo nesta foto.</p> : <AiProposal result={state.result} date={date} onDone={onDone} />)}
     </div>

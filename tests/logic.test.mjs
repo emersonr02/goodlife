@@ -66,8 +66,9 @@ test("bedtime, weigh-in and workout reminders follow the routine", async () => {
   const byId = Object.fromEntries(list.map(n => [n.id, n]));
   assert.deepEqual(byId[6].schedule.on, { hour: 22, minute: 15 });
   assert.deepEqual(byId[7].schedule.on, { weekday: 2, hour: 6, minute: 40 });
-  assert.deepEqual([11, 13, 15].map(id => byId[id].schedule.on.weekday), [2, 4, 6]);
-  assert.equal(byId[11].schedule.on.hour * 60 + byId[11].schedule.on.minute, 16 * 60);
+  const gym = list.filter(n => n.id >= 6000 && n.id < 6100).map(n => n.schedule.at);
+  assert.deepEqual(gym.map(x => x.getDay()), [3, 5, 1, 3, 5, 1]);
+  assert.ok(gym.every(x => x.getHours() === 16 && x.getMinutes() === 0));
   assert.equal(buildNotifications({ ...cfg, notifications: { bedtime: false } }, [], new Date(2027, 0, 5, 12), routine).some(n => n.id === 6), false);
 });
 

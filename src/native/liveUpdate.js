@@ -19,6 +19,21 @@ export async function markAppReady() {
   try { await (await mod()).CapacitorUpdater.notifyAppReady() } catch (_) { /* nothing to confirm */ }
 }
 
+// A version that was switched to but is not the one running failed to start and was undone by the
+// plugin. It is not tried again by itself (it would fail on every start); the button does.
+const TRY = "avida-update-try", BAD = "avida-update-bad";
+const get = k => { try { return localStorage.getItem(k) || "" } catch (_) { return "" } };
+const put = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k) } catch (_) { /* no storage */ } };
+export function noteFailedUpdate(running = APP_VERSION) {
+  const tried = get(TRY);
+  if (tried && tried !== running) put(BAD, tried);
+  put(TRY, "");
+}
+async function switchTo(U, next) {
+  put(TRY, next.version);
+  try { await U.set({ id: next.id }) } catch (e) { put(TRY, ""); throw e }
+}
+
 /** The last check, kept to show in Ajustes: { at, version, state: "up-to-date" | "ready" | "error", error }. */
 export function lastUpdateCheck() {
   try { return JSON.parse(localStorage.getItem("avida-update-check") || "null") } catch (_) { return null }
@@ -38,6 +53,7 @@ export async function checkForUpdate({ loud = false } = {}) {
     const latest = await r.json();
     if (!latest || !latest.version || !latest.file) throw new Error("resposta sem versão");
     if (latest.version === APP_VERSION) { remember({ state: "up-to-date", version: latest.version }); return null }
+    if (loud) put(BAD, ""); else if (latest.version === get(BAD)) { remember({ state: "error", error: "A versão " + latest.version + " não abriu e foi desfeita." }); return null }
     step = "abrir o atualizador";
     const U = (await mod()).CapacitorUpdater;
     const list = await U.list().catch(() => ({ bundles: [] }));
@@ -71,10 +87,11 @@ export async function checkForUpdate({ loud = false } = {}) {
  */
 export async function applyPendingUpdate() {
   if (!Capacitor.isNativePlatform()) return false;
+  noteFailedUpdate();
   try {
     const U = (await mod()).CapacitorUpdater;
     const next = await U.getNextBundle().catch(() => null);
-    if (next && next.id && next.version && next.version !== APP_VERSION && next.status !== "error") { await U.set({ id: next.id }); return true }
+    if (next && next.id && next.version && next.version !== APP_VERSION && next.version !== get(BAD) && next.status !== "error") { await switchTo(U, next); return true }
   } catch (_) { /* keep this version */ }
   return false;
 }
@@ -83,5 +100,5 @@ export async function applyPendingUpdate() {
 export async function applyUpdateNow() {
   const U = (await mod()).CapacitorUpdater;
   const next = await U.getNextBundle().catch(() => null);
-  if (next && next.id) await U.set({ id: next.id });
+  if (next && next.id) await switchTo(U, next);
 }

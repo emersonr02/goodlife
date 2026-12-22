@@ -4,6 +4,13 @@ import { getAuth } from "firebase/auth";
 
 const BASE = ((import.meta.env && import.meta.env.VITE_AI_URL) || "").replace(/\/$/, "");
 export const aiConfigured = () => !!BASE;
+/** The version of worker/ai.js this app expects (a test keeps the two equal). */
+export const BRIDGE_VERSION = "2026-12-22a";
+/** The version running on Cloudflare, or null when it does not answer. */
+export async function bridgeVersion() {
+  if (!BASE) return null;
+  try { const r = await fetch(BASE + "/version", { cache: "no-store" }); const j = await r.json(); return (j && j.version) || null } catch (_) { return null }
+}
 
 export class AiError extends Error {
   constructor(code, info = {}) { super(code); this.code = code; this.info = info }

@@ -28,7 +28,7 @@ export function widgetTexts(d, now = new Date()) {
 
 let lastSent = "";
 export async function updateWidget(d) {
-  if (!isNative() || !d.loaded) return;
+  if (!isNative() || !d.ready || !d.config) return;
   try {
     const t = widgetTexts(d);
     const key = JSON.stringify(t);

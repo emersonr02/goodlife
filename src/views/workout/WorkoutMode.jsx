@@ -115,7 +115,7 @@ function StartView({ plan, dayIdx, setDayIdx, atHome, setAtHome, canHome, day, w
           <div className="chipset small" role="group" aria-label="Versão do treino">
             <button type="button" aria-pressed={light} onClick={() => setLight(true)}>Versão leve</button>
             <button type="button" aria-pressed={!light} onClick={() => setLight(false)}>Treino normal</button>
-            {ready.alt && <button type="button" onClick={() => setDayIdx(ready.alt.idx)}>Fazer {ready.alt.name.replace(/ \(.*\)/, "")}</button>}
+            {ready.alt && <button type="button" onClick={() => { setDayIdx(ready.alt.idx); setLight(!!ready.short) }}>Fazer {ready.alt.name.replace(/ \(.*\)/, "")}</button>}
           </div>
         </div>
       )}
@@ -173,6 +173,7 @@ export function WorkoutMode({ arg, onClose }) {
   // muscles still tired from the last workouts also suggest the light version (or another day)
   const tired = plan.length ? fatigueAdvice(plan, dayIdx, d.workouts) : null;
   const ready = sleepReady && sleepReady.light ? (tired ? { ...sleepReady, text: sleepReady.text + " " + tired.text, alt: tired.alt } : sleepReady) : tired ? { light: true, text: tired.text, alt: tired.alt } : sleepReady;
+  if (ready && sleepReady && sleepReady.light) ready.short = true; // a short night: light on any day
   const [light, setLight] = useState(() => !!(ready && ready.light));
   // the week of the training cycle (volume, strength or deload); can be overridden for today
   const cw = cycleWeek(d.config, todayKey());
